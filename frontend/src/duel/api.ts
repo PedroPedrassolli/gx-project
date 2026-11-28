@@ -88,6 +88,8 @@ export type Rewards = {
   balance: number;
 };
 
+export type Frame = { step: number; view: View };
+
 export type MatchState = {
   id: number;
   status: "dueling" | "finished";
@@ -108,6 +110,7 @@ export type MatchState = {
   you: number;
   players: { team: number; nickname: string; emote?: string; emote_at?: string }[];
   view: View;
+  frames?: Frame[];
 };
 
 export const matchKey = (id: string) => ["match", id];
@@ -122,6 +125,7 @@ export function useMatch(id: string, mode: RealtimeMode, enabled: boolean) {
     refetchInterval: (query) => {
       const deadline = query.state.data?.deadline_at;
       if (deadline && Date.parse(deadline) < Date.now()) return POLL_MS;
+      if (query.state.data?.character) return false;
       return mode === "live" ? 10_000 : POLL_MS;
     },
     retry: false,

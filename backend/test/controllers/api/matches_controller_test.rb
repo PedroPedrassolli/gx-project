@@ -88,6 +88,23 @@ class Api::MatchesControllerTest < ActionDispatch::IntegrationTest
     assert_equal before, match.reload.responses.count
   end
 
+  it "contra o computador, a mesa traz os quadros da última jogada dele; na sala, não há quadros" do
+    duel = Match.create!(mode: "1x1", banlist: false, destiny_draw: false, seed: [ 1, 2, 3, 4 ], started_at: Time.current)
+    duel.players.create!(team: 0, seat: 0, character: "chumley", deck: { main: [ 44_430_454 ] * 40, extra: [] })
+    duel.players.create!(team: 1, seat: 1, user: jaden, deck: { main: [ 44_430_454 ] * 40, extra: [] })
+    Matches::Game.new(duel).start!
+    session = session_for(jaden)
+    session.get api_match_path(duel)
+
+    frames = session.response.parsed_body.dig("data", "frames")
+    assert_equal [ 1 ], frames.map { |frame| frame.dig("view", "you") }.uniq
+    session.post responses_api_match_path(duel), params: { seq: duel.reload.responses.count, response: { command: "end" } }, as: :json
+    assert_operator session.response.parsed_body.dig("data", "frames").first["step"], :>, frames.last["step"]
+    room_session = session_for(first)
+    room_session.get api_match_path(match)
+    assert_equal [], room_session.response.parsed_body.dig("data", "frames")
+  end
+
   it "a mesa traz o relógio: o prazo da pergunta, o banco do turno e o fim do duelo" do
     session = session_for(first)
     session.get api_match_path(match)

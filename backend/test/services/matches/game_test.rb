@@ -302,6 +302,32 @@ class Matches::GameTest < ActiveSupport::TestCase
     assert_equal 1, Matches::Game.new(match).view(1)[:sides][0][:monsters].compact.size
   end
 
+  it "contra o computador, cada ação dele que muda a mesa vira um quadro da mesa do jogador, sem a pergunta" do
+    duel = bot_match
+    Matches::Game.new(duel).start!
+
+    frames = duel.reload.frames
+    types = frames.map { |frame| frame.dig("view", "events").pluck("type") }
+    assert_equal [ [ 1 ], false ], [ frames.map { |frame| frame.dig("view", "you") }.uniq, frames.any? { |frame| frame["view"].key?("prompt") } ]
+    assert(types.none? { |step| (step - %w[phase turn]).empty? })
+    assert_includes types.flatten, "summon"
+    assert_equal frames.pluck("step").sort, frames.pluck("step").uniq
+  end
+
+  it "a jogada seguinte do jogador troca os quadros pelos da resposta do computador, e a sala não guarda quadros" do
+    duel = bot_match
+    game = Matches::Game.new(duel)
+    game.start!
+    last = duel.reload.frames.last["step"]
+
+    game.respond!(1, { command: "summon", index: 0 })
+    assert_equal [], duel.reload.frames
+    game.respond!(1, { command: "end" })
+    assert(duel.reload.frames.pluck("step").all? { |step| step > last })
+    assert_not_empty duel.frames
+    assert_equal [], match.frames
+  end
+
   it "quando a engine recusa a jogada do computador, ele tenta ao acaso entre as válidas" do
     Bots::Player.any_instance.stubs(:choose).returns({ command: "voar" })
     match = bot_match

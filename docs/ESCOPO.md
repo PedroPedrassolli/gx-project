@@ -160,6 +160,7 @@
 - Lista (21/11/2026): alunos da Academia (Chumley, Syrus, Blair, Alexis, Chazz, Bastion), chefes (Zane, Crowler, Jesse, Aster, Jaden) e lendas de Duel Monsters (Joey, Kaiba e o Yugi por último). Os vilões do GX ficam para depois, se o Pedro quiser.
 - **Prêmio:** o DP do duelo, como contra um amigo (sem o "vitória em rede"), mais um bônus na vitória que cresce com a ordem (60 DP no primeiro, 840 no Yugi). Na primeira vitória contra cada personagem, a carta-símbolo dele (ex.: vencer o Yugi dá um Mago Negro). Desistir ou deixar o tempo passar contra o computador paga como duelo curto.
 - A dificuldade vem do deck e de como o computador joga: os alunos erram de propósito às vezes, os chefes menos e as lendas jogam o melhor que sabem. Nunca de cartas a mais ou de ver o que o jogador tem.
+- A jogada do computador aparece uma ação de cada vez (GXP-156): uns 0,7 s por ação nas animações normais e 0,35 s nas rápidas, com "Pular"; com as animações desligadas, de uma vez. A sua pergunta só abre no fim, e recarregar mostra o fim sem repetir. O corte do duelo de menos de 2 minutos continua.
 - Sem banlist nos dois lados: os decks dos personagens no jogo de referência também não seguem a dele.
 
 ### 3.9 Fora do escopo

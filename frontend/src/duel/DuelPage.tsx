@@ -25,6 +25,7 @@ import {
   type ChainMode,
 } from "./chainSetting.ts";
 import { withEngineCards } from "./engineCards.ts";
+import { shownState, usePlayback } from "./frames.ts";
 import { chainReason } from "./log.ts";
 import { DuelBar, ResultDialog } from "./DuelStatus.tsx";
 import { EmotePicker, useEmoteBubbles } from "./Emotes.tsx";
@@ -76,7 +77,9 @@ export function DuelPage() {
     if (status) void client.invalidateQueries({ queryKey: SESSION_KEY });
   }, [client, status]);
   const [motion, setMotion] = useMotion();
-  const fresh = useFreshEvents(match.data?.view.events);
+  const playback = usePlayback(match.data, motion);
+  const shown = match.data && playback.frame ? shownState(match.data, playback.frame) : match.data;
+  const fresh = useFreshEvents(shown?.view.events);
   const page = useRef<HTMLElement>(null);
   // As animações de entrada (CSS, pelo data-motion) só valem a partir do quadro seguinte ao
   // da primeira mesa: ao abrir a página, as cartas aparecem paradas.
@@ -110,9 +113,10 @@ export function DuelPage() {
   const [resultClosed, setResultClosed] = useState(false);
   const wide = useMediaQuery("(width >= 72rem)");
   const engineCards = match.data?.view.cards;
+  const frameCards = playback.frame?.view.cards;
   const cards = useMemo(
-    () => withEngineCards(catalog.data?.byCode ?? NO_CARDS, [engineCards]),
-    [catalog.data, engineCards],
+    () => withEngineCards(catalog.data?.byCode ?? NO_CARDS, [engineCards, frameCards]),
+    [catalog.data, engineCards, frameCards],
   );
   const packs = catalog.data?.packNames ?? NO_PACKS;
   const emotes = useEmoteBubbles(match.data?.players ?? []);
@@ -187,11 +191,12 @@ export function DuelPage() {
     );
   }
 
-  const state = match.data;
+  const state = shown ?? match.data;
+  const live = state.status === "dueling";
   const names = [0, 1].map(
     (team) => state.players.find((player) => player.team === team)?.nickname ?? "Duelista",
   );
-  const prompt = dueling ? state.view.prompt : undefined;
+  const prompt = live ? state.view.prompt : undefined;
   const byPlace = commandsByPlace(prompt);
   const actingNow = acting?.seq === state.seq ? acting : null;
   const chain = state.view.chain ?? [];
@@ -248,7 +253,7 @@ export function DuelPage() {
       if (byPlace.has(place)) setActing({ place, code, seq: state.seq });
       else setSelected(code);
     },
-    finished: !dueling,
+    finished: !live,
     lpChanges: motion === "off" ? undefined : lpChanges(fresh),
     actionable: actionablePlaces(state.view.prompt),
     emotes,
@@ -263,6 +268,7 @@ export function DuelPage() {
         onAllCommands={() => setAllCommandsSeq(state.seq)}
         onRespond={() => setMinimizedSeq(null)}
         onResult={() => setResultClosed(false)}
+        onSkip={playback.frame ? playback.skip : undefined}
         title={prompt && !isCommandPrompt(prompt) ? promptTitle(prompt, common) : undefined}
       />
     ),
@@ -277,7 +283,7 @@ export function DuelPage() {
         onSurrender={() => giveUp.mutate()}
         onTimeUp={() => match.refetch()}
         chain={
-          dueling && (
+          live && (
             <ChainModeButton
               mode={chainMode}
               holding={holding}
@@ -349,7 +355,7 @@ export function DuelPage() {
           />
         </>
       )}
-      {!dueling && (
+      {!live && (
         <ResultDialog
           state={state}
           names={names}
@@ -374,6 +380,7 @@ function TurnActions(props: {
   onAllCommands: () => void;
   onRespond: () => void;
   onResult: () => void;
+  onSkip?: () => void;
 }) {
   const { state } = props;
   const prompt = state.status === "dueling" ? state.view.prompt : undefined;
@@ -411,7 +418,21 @@ function TurnActions(props: {
     );
   } else {
     const waiting = state.view.waiting_for ?? state.view.turn_team;
-    content = <span className="turn-waiting">Esperando {props.names[waiting]}…</span>;
+    content = (
+      <>
+        <span className="turn-waiting">Esperando {props.names[waiting]}…</span>
+        {props.onSkip && (
+          <button
+            type="button"
+            className="secondary"
+            aria-label={`Pular a jogada de ${props.names[waiting]}`}
+            onClick={props.onSkip}
+          >
+            Pular
+          </button>
+        )}
+      </>
+    );
   }
   return (
     <div className="turn-actions">
