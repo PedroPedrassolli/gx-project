@@ -17,7 +17,7 @@ import { DuelDetail } from "./DuelDetail.tsx";
 import { CardActionsDialog, CommandsDialog, PlainDialog, PromptDialog } from "./DuelDialogs.tsx";
 import { ChainStack, DuelLog } from "./DuelSide.tsx";
 import { ChainModeButton } from "./ChainModeButton.tsx";
-import { CHAIN_MODES, useChainMode, type ChainMode } from "./chainSetting.ts";
+import { CHAIN_MODES, useChainMode, useSelfChain, type ChainMode } from "./chainSetting.ts";
 import { withEngineCards } from "./engineCards.ts";
 import { DuelBar, ResultDialog } from "./DuelStatus.tsx";
 import { EmotePicker, useEmoteBubbles } from "./Emotes.tsx";
@@ -109,26 +109,30 @@ export function DuelPage() {
   );
   const packs = catalog.data?.packNames ?? NO_PACKS;
   const emotes = useEmoteBubbles(match.data?.players ?? []);
-  // O modo da corrente (GXP-145): o navegador guarda; quando a mesa diz outra coisa (duelo
-  // novo, ou a escolha mudou), manda a do navegador. Segurando o botão, vale "Sempre".
+  // O modo da corrente (GXP-145) e o encadear nos próprios efeitos (GXP-146): o navegador
+  // guarda; quando a mesa diz outra coisa (duelo novo, ou a escolha mudou), manda a do
+  // navegador. Segurando o botão da corrente, vale "Sempre".
   const [chainMode, setChainMode] = useChainMode();
+  const [selfChain, setSelfChain] = useSelfChain();
   const [holding, setHolding] = useState(false);
   const wanted: ChainMode = holding ? "always" : chainMode;
   const { mutate: saveChain, isPending: savingChain } = useMutation({
-    mutationFn: (value: ChainMode) =>
-      request("POST", `/api/matches/${id}/settings`, { chain_mode: value }),
+    mutationFn: (value: { chain_mode: ChainMode; self_chain: boolean }) =>
+      request("POST", `/api/matches/${id}/settings`, value),
     onSuccess: (_, value) =>
       client.setQueryData(matchKey(id), (old: MatchState | undefined) =>
-        old ? { ...old, chain_mode: value } : old,
+        old ? { ...old, ...value } : old,
       ),
   });
   const serverChain = match.data?.chain_mode;
+  const serverSelf = match.data?.self_chain;
   const dueling = match.data?.status === "dueling";
   useEffect(() => {
-    if (dueling && serverChain !== undefined && serverChain !== wanted && !savingChain) {
-      saveChain(wanted);
+    const differs = serverChain !== wanted || serverSelf !== selfChain;
+    if (dueling && serverChain !== undefined && differs && !savingChain) {
+      saveChain({ chain_mode: wanted, self_chain: selfChain });
     }
-  }, [dueling, serverChain, wanted, savingChain, saveChain]);
+  }, [dueling, serverChain, serverSelf, wanted, selfChain, savingChain, saveChain]);
   const say = useMutation({
     mutationFn: async (emote: string) =>
       (
@@ -204,6 +208,8 @@ export function DuelPage() {
         onMotion={setMotion}
         chainMode={chainMode}
         onChainMode={setChainMode}
+        selfChain={selfChain}
+        onSelfChain={setSelfChain}
       />
     </>
   );
@@ -403,6 +409,8 @@ function DuelSettings(props: {
   onMotion: (value: Motion) => void;
   chainMode: ChainMode;
   onChainMode: (value: ChainMode) => void;
+  selfChain: boolean;
+  onSelfChain: (value: boolean) => void;
 }) {
   return (
     <div className="duel-settings">
@@ -429,6 +437,15 @@ function DuelSettings(props: {
             {label}
           </option>
         ))}
+      </select>
+      <label htmlFor="duel-self-chain">Encadear nos meus efeitos</label>
+      <select
+        id="duel-self-chain"
+        value={props.selfChain ? "ask" : "skip"}
+        onChange={(event) => props.onSelfChain(event.target.value === "ask")}
+      >
+        <option value="skip">Não perguntar</option>
+        <option value="ask">Perguntar</option>
       </select>
     </div>
   );

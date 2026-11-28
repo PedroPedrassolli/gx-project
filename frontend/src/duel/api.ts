@@ -99,6 +99,7 @@ export type MatchState = {
   turn_time_left?: number;
   ends_at?: string | null; // null: duelo sem limite de tempo
   chain_mode?: ChainMode; // o modo da corrente, como o servidor guardou (GXP-145)
+  self_chain?: boolean; // perguntar para encadear nos próprios efeitos (GXP-146)
   rewards?: Rewards | null; // no fim: o DP do duelo, linha por linha
   seq: number;
   you: number;

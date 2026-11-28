@@ -387,42 +387,57 @@ test("as frases: a sua aparece no seu nome, e a do outro chega na consulta", asy
   expect(results.violations).toEqual([]);
 });
 
-// Os modos da corrente que a mesa recebeu (POST /settings), na ordem.
+// As configurações da corrente que a mesa recebeu (POST /settings), na ordem.
+type ChainSettings = { chain_mode: string; self_chain: boolean };
+
 async function mockChainSettings(page: Page, match: { set: (state: unknown) => void }) {
-  const sent: unknown[] = [];
+  const sent: ChainSettings[] = [];
+  match.set({ ...STATE, chain_mode: "auto", self_chain: false });
   await page.route("**/api/matches/5/settings", (route) => {
-    const body = route.request().postDataJSON();
-    sent.push(body.chain_mode);
-    match.set({ ...STATE, chain_mode: body.chain_mode });
+    const body = route.request().postDataJSON() as ChainSettings;
+    sent.push(body);
+    match.set({ ...STATE, ...body });
     return route.fulfill({ status: 204 });
   });
-  return sent;
+  return { modes: () => sent.map((body) => body.chain_mode), sent };
 }
 
 test("o modo da corrente fica no navegador e vai para cada duelo", async ({ page }) => {
   const match = await mockMatch(page);
-  match.set({ ...STATE, chain_mode: "auto" });
-  const sent = await mockChainSettings(page, match);
+  const { modes } = await mockChainSettings(page, match);
   await page.goto("/duelo/5");
 
   // O padrão é o Automático: pergunta só quando alguma carta tem motivo para responder.
   await expect(page.getByLabel("Perguntar na corrente")).toHaveValue("auto");
   await page.getByLabel("Perguntar na corrente").selectOption("Sempre");
-  await expect.poll(() => sent).toEqual(["always"]);
+  await expect.poll(modes).toEqual(["always"]);
 
   // Duelo novo: a mesa ainda não sabe, e o navegador manda a escolha de novo.
-  match.set({ ...STATE, chain_mode: "auto" });
+  match.set({ ...STATE, chain_mode: "auto", self_chain: false });
   await page.reload();
   await expect(page.getByLabel("Perguntar na corrente")).toHaveValue("always");
-  await expect.poll(() => sent).toEqual(["always", "always"]);
+  await expect.poll(modes).toEqual(["always", "always"]);
+});
+
+test("encadear nos próprios efeitos não pergunta por padrão e a escolha vai para a mesa", async ({
+  page,
+}) => {
+  const match = await mockMatch(page);
+  const { sent } = await mockChainSettings(page, match);
+  await page.goto("/duelo/5");
+
+  await expect(page.getByLabel("Encadear nos meus efeitos")).toHaveValue("skip");
+  await page.getByLabel("Encadear nos meus efeitos").selectOption("Perguntar");
+  await expect.poll(() => sent).toEqual([{ chain_mode: "auto", self_chain: true }]);
+  await page.reload();
+  await expect(page.getByLabel("Encadear nos meus efeitos")).toHaveValue("ask");
 });
 
 test("o botão da corrente troca o modo no toque e vale Sempre enquanto segura", async ({
   page,
 }) => {
   const match = await mockMatch(page);
-  match.set({ ...STATE, chain_mode: "auto" });
-  const sent = await mockChainSettings(page, match);
+  const { modes } = await mockChainSettings(page, match);
   await page.goto("/duelo/5");
   const button = page.getByRole("button", { name: /^Corrente:/ });
 
@@ -430,21 +445,21 @@ test("o botão da corrente troca o modo no toque e vale Sempre enquanto segura",
   await expect(button).toContainText("Corrente: Automático");
   await button.click();
   await expect(button).toContainText("Corrente: Sempre");
-  await expect.poll(() => sent).toEqual(["always"]);
+  await expect.poll(modes).toEqual(["always"]);
   await button.click();
   await expect(button).toContainText("Corrente: Nunca");
-  await expect.poll(() => sent).toEqual(["always", "never"]);
+  await expect.poll(modes).toEqual(["always", "never"]);
   await button.click();
-  await expect.poll(() => sent).toEqual(["always", "never", "auto"]);
+  await expect.poll(modes).toEqual(["always", "never", "auto"]);
 
   // Segurar: Sempre enquanto o botão fica apertado; ao soltar, volta ao Automático, sem trocar.
   await button.hover();
   await page.mouse.down();
   await expect(button).toContainText("Sempre (segurando)");
-  await expect.poll(() => sent).toEqual(["always", "never", "auto", "always"]);
+  await expect.poll(modes).toEqual(["always", "never", "auto", "always"]);
   await page.mouse.up();
   await expect(button).toContainText("Corrente: Automático");
-  await expect.poll(() => sent).toEqual(["always", "never", "auto", "always", "auto"]);
+  await expect.poll(modes).toEqual(["always", "never", "auto", "always", "auto"]);
 });
 
 test("o resultado mostra o DP do duelo linha por linha, com os cortes e o saldo", async ({
