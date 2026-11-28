@@ -58,6 +58,20 @@ Rails.application.routes.draw do
         post :kick
       end
     end
+    namespace :admin do
+      resources :users, only: %i[index show] do
+        member do
+          post :ban
+          post :unban
+          post :dp
+        end
+      end
+      resources :matches, only: [] do
+        post :finish, on: :member
+      end
+      resources :actions, only: :index
+      resource :confirmation, only: :create
+    end
     resources :decks, only: %i[index show create update destroy] do
       collection do
         post :validate

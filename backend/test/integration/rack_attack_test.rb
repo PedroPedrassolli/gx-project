@@ -49,6 +49,20 @@ class RackAttackTest < ActionDispatch::IntegrationTest
     end
   end
 
+  it "barra a 6ª confirmação de senha do admin no mesmo minuto, e o admin tem limite próprio" do
+    at_noon do
+      5.times { post api_admin_confirmation_path, params: { password: "x" }, as: :json }
+      _(response.status).must_equal 401
+
+      post api_admin_confirmation_path, params: { password: "x" }, as: :json
+      _(response.status).must_equal 429
+      114.times { get api_admin_actions_path, as: :json }
+      _(response.status).must_equal 401
+      get api_admin_actions_path, as: :json
+      _(response.status).must_equal 429
+    end
+  end
+
   it "barra o 11º cadastro do mesmo IP dentro de 1 hora" do
     at_noon do
       10.times { post api_registrations_path, params: { email: "x" }, as: :json }

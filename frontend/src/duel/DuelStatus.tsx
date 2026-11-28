@@ -35,6 +35,7 @@ const REASONS: Record<string, (loser: string) => string> = {
   surrender: (loser) => `${loser} desistiu.`,
   timeout: (loser) => `${loser} deixou o tempo acabar.`,
   time_limit: () => "Acabou o tempo do duelo: ganha quem tem mais PV.",
+  admin: () => "A moderação encerrou o duelo, sem prêmio.",
 };
 
 // chain: o botão do modo da corrente (GXP-145), na linha do relógio, à direita.
@@ -66,6 +67,7 @@ function turnText({ state, names }: Pick<Props, "state" | "names">) {
 
 function resultTitle({ state, names }: Pick<Props, "state" | "names">) {
   const winner = state.winner_team;
+  if (state.finish_reason === "admin") return "Duelo encerrado.";
   if (winner === null) return "Empate.";
   return winner === state.you ? "Você venceu!" : `${names[winner]} venceu.`;
 }

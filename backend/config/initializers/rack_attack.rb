@@ -100,6 +100,14 @@ Rack::Attack.throttle("tempo real por IP", limit: 30, period: 1.minute) do |requ
   client_ip.call(request) if request.post? && request.path == "/api/realtime/token"
 end
 
+Rack::Attack.throttle("admin por IP", limit: 120, period: 1.minute) do |request|
+  client_ip.call(request) if request.path.start_with?("/api/admin")
+end
+
+Rack::Attack.throttle("senha do admin por IP", limit: 5, period: 1.minute) do |request|
+  client_ip.call(request) if request.post? && request.path == "/api/admin/confirmation"
+end
+
 Rack::Attack.throttled_responder = lambda do |_request|
   body = { error: { status: 429, message: "Muitas tentativas. Espere um pouco e tente de novo." } }
   [ 429, { "content-type" => "application/json" }, [ body.to_json ] ]

@@ -147,11 +147,13 @@
 - Replay de todo duelo (guardado 30 dias). Botão "reportar bug de carta".
 - Sem chat livre: só emotes.
 
-### 3.8 Admin (dentro do próprio front, por papel)
-- Jogadores: busca, banimento e ajuste de DP (sempre com motivo).
-- Denúncias.
-- Banlists e pesos de raridade.
-- Valores do anti-farm e flags (ligar/desligar loja e personagens).
+### 3.8 Admin (dentro do próprio front, por papel; ADR 0016)
+- Papel só pelo workflow manual do banco (tasks `admin:promover` e `admin:rebaixar`), nunca pela API.
+- Jogadores: busca, detalhe, banimento com motivo e prazo, desbanimento e ajuste de DP, sempre com motivo; as ações pedem a senha de novo depois de 15 minutos de login. Encerrar partida travada, sem prêmio.
+- Histórico do admin: toda ação registrada, sem apagar.
+- Reports de problema (GXP-170), no lugar das denúncias enquanto o social não volta.
+- Banlists (só leitura) e pesos de raridade; valores do anti-farm e interruptores de loja, personagens, salas e cadastro (GXP-169).
+- Decisões do Pedro em 28/11: o social (amigos, convites, bloqueio, denúncia e perfil público) fica para depois; sem som.
 
 ### 3.10 Duelos contra personagens (F5)
 - Personagens do anime controlados pelo computador, cada um com o deck dele no jogo de referência (os do GX estão nele). Yugi, Kaiba e Joey não estão: usam o deck deles em outro jogo da série, com as cartas fora do pool trocadas. A lista, a fonte de cada deck e as trocas ficam em `db/seeds/jogo/personagens.yml` (ADR 0013).

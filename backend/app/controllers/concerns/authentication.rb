@@ -15,7 +15,8 @@ module Authentication
   end
 
   def find_session_by_cookie
-    Session.active.find_by(id: cookies.signed[:session_id]) if cookies.signed[:session_id]
+    session = Session.active.find_by(id: cookies.signed[:session_id]) if cookies.signed[:session_id]
+    session unless session&.user&.banned?
   end
 
   # Entrar troca a sessão do Rails, que só guarda o token CSRF: o token de antes do login

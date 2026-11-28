@@ -11,6 +11,7 @@ class Api::SessionsController < Api::BaseController
   def create
     user = User.authenticate_by(email: params[:email].to_s, password: params[:password].to_s)
     return render_error(:unauthorized, "E-mail ou senha incorretos.") unless user
+    return render_error(:forbidden, suspension(user)) if user.banned?
 
     start_new_session_for(user)
     render json: { user: }, status: :created
@@ -27,6 +28,11 @@ class Api::SessionsController < Api::BaseController
   def current_duel
     match = current_user && Match.current_for(current_user)
     { match_id: match.id, room_code: match.room&.code } if match
+  end
+
+  def suspension(user)
+    period = user.banned_until ? "até #{user.banned_until.strftime('%d/%m/%Y')}" : "por tempo indeterminado"
+    "Sua conta está suspensa #{period}. Motivo: #{user.ban_reason}."
   end
 
   def current_room

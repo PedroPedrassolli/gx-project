@@ -22,6 +22,16 @@ on:
       - "backend/app/services/supabase/**"
       - "backend/lib/tasks/banco.rake"
   workflow_dispatch:
+    inputs:
+      papel:
+        description: "Mudar o papel de um jogador depois das migrações"
+        type: choice
+        options: [nenhum, promover, rebaixar]
+        default: nenhum
+      apelido:
+        description: "Apelido do jogador (para promover ou rebaixar)"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -111,3 +121,13 @@ jobs:
         if: steps.secret.outputs.pronto == 'true'
         working-directory: backend
         run: bin/rails catalogo:importar
+
+      - name: Papel do jogador
+        if: steps.secret.outputs.pronto == 'true' && github.event_name == 'workflow_dispatch' && inputs.papel != 'nenhum'
+        working-directory: backend
+        env:
+          PAPEL: ${{ inputs.papel }}
+          APELIDO: ${{ inputs.apelido }}
+        run: |
+          resultado=$(bin/rails "admin:$PAPEL")
+          echo "::notice title=Papel::$resultado"

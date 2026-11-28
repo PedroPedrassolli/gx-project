@@ -23,6 +23,7 @@ class User < ApplicationRecord
   # Sala de duelo: a vaga do jogador e as salas que ele criou (apagar a conta apaga as duas).
   has_one :room_player, dependent: :delete
   has_many :owned_rooms, class_name: "Room", foreign_key: :owner_id, inverse_of: :owner, dependent: :destroy
+  has_many :admin_actions, dependent: nil
 
   normalizes :email, with: ->(email) { email.strip.downcase }
   normalizes :nickname, with: ->(nickname) { nickname.strip }
@@ -39,6 +40,10 @@ class User < ApplicationRecord
   # O que a API mostra do usuário: nunca a senha.
   # O saldo de DP sai do razão (ADR 0005): o topo e a conta mostram, com o nível.
   def as_json(*) = { id:, email:, email_verified: email_verified_at.present?, nickname:, age_group:, role:, level:, dp: Economy::Ledger.balance(self) }
+
+  def admin? = role == "admin"
+
+  def banned?(now = Time.current) = banned_at.present? && (banned_until.nil? || banned_until > now)
 
   private
 

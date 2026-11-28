@@ -19,6 +19,12 @@ class Economy::LedgerTest < ActiveSupport::TestCase
     assert_equal [ 400, 300 ], [ Economy::Ledger.balance(user), user.reload.dp_earned ]
   end
 
+  it "o ajuste do admin entra no saldo, mas não conta para o nível" do
+    Economy::Ledger.post!(user, 500, reason: "admin", key: "admin:1", note: "Compensação")
+
+    assert_equal [ 500, 0 ], [ Economy::Ledger.balance(user), user.reload.dp_earned ]
+  end
+
   it "a chave repetida devolve o lançamento que já existe, sem pagar de novo" do
     first = Economy::Ledger.post!(user, 300, reason: "duel", key: "partida:1")
     again = Economy::Ledger.post!(user, 300, reason: "duel", key: "partida:1")

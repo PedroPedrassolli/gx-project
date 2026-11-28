@@ -75,6 +75,23 @@ class Api::SessionsControllerTest < ActionDispatch::IntegrationTest
       _(Array(response.headers["Set-Cookie"]).join("\n")).must_match(/session_id=.*; httponly; samesite=lax/i)
     end
 
+    it "conta banida não entra: diz até quando e o motivo, só com a senha certa; depois do prazo, entra" do
+      until_time = 30.days.from_now.end_of_day
+      user.update!(banned_at: Time.current, banned_until: until_time, ban_reason: "Spam no chat")
+      log_in
+      assert_equal [ 403, "Sua conta está suspensa até #{until_time.strftime('%d/%m/%Y')}. Motivo: Spam no chat." ],
+                   [ response.status, response.parsed_body.dig("error", "message") ]
+      user.update!(banned_until: nil)
+      log_in
+      assert_equal "Sua conta está suspensa por tempo indeterminado. Motivo: Spam no chat.", response.parsed_body.dig("error", "message")
+      log_in(password: "errada")
+      assert_equal 401, response.status
+
+      user.update!(banned_until: until_time)
+      travel_to(until_time + 1.minute) { log_in }
+      assert_equal 201, response.status
+    end
+
     it "não conta se o erro foi no e-mail ou na senha" do
       log_in(password: "errada123")
       wrong_password = response.parsed_body

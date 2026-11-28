@@ -1554,3 +1554,12 @@ test("se o computador vence na jogada, o resultado só abre depois do último pa
   await page.clock.runFor(1400);
   await expect(page.getByRole("dialog", { name: "Chumley venceu." })).toBeVisible();
 });
+
+test("o duelo que a moderação encerrou diz isso, sem vencedor", async ({ page }) => {
+  const match = await mockMatch(page);
+  match.set({ ...STATE, status: "finished", winner_team: null, finish_reason: "admin" });
+  await page.goto("/duelo/5");
+
+  const result = page.getByRole("dialog", { name: "Duelo encerrado." });
+  await expect(result).toContainText("A moderação encerrou o duelo, sem prêmio.");
+});

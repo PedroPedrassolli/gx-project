@@ -10,7 +10,7 @@ module Accounts
       {
         exported_at: Time.current,
         account: @user.slice(:email, :email_verified_at, :nickname, :age_group, :role, :terms_accepted_at, :created_at,
-                             :level, :dp_earned),
+                             :level, :dp_earned, :banned_at, :banned_until, :ban_reason),
         sessions: @user.sessions.order(:created_at).map { |session| { created_at: session.created_at } },
         collection: @user.collection_cards.includes(:card).order(:obtained_at, :id).map do |row|
           { card: row.card.name, quantity: row.quantity, obtained_at: row.obtained_at }
@@ -31,7 +31,8 @@ module Accounts
         # As vitórias contra os personagens (ADR 0013).
         characters: @user.character_wins.order(:created_at, :id).map do |row|
           { character: Characters::Roster.find(row.character)&.name || row.character, wins: row.wins, first_win_at: row.created_at }
-        end
+        end,
+        admin_actions: @user.admin_actions.order(:id).map { |action| action.slice(:kind, :reason, :before, :after, :created_at) }
       }.as_json
     end
 

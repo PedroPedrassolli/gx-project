@@ -68,6 +68,14 @@ module Matches
       close(winner: 1 - team, reason: "surrender")
     end
 
+    def cancel!
+      raise NotYourTurn, "O duelo já acabou." unless @match.dueling?
+
+      @match.update!(status: "finished", winner_team: nil, finish_reason: "admin", finished_at: Time.current,
+                     prompt: nil, prompt_team: nil, deadline_at: nil)
+      reopen_room
+    end
+
     # Replay (Matches::Replay): refaz o duelo do começo com as respostas guardadas, numa
     # partida que não vai para o banco, e devolve a mesa do time depois de cada resposta do
     # turno pedido que mudou algo, com os eventos dela. Para no fim do turno.
