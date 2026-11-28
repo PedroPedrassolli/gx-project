@@ -111,7 +111,7 @@
 ### 3.4 Loja, pacotes e conversor
 - Pacotes, preço, conteúdo, raridade por carta e regra de disponibilidade **iguais ao jogo de referência** (dados levantados na F0).
 - Regras de disponibilidade suportadas: sempre; dia da semana, com nível que libera todos os dias; nível mínimo; % de outro pacote; % de todas as cartas; código secreto; desafio concluído; qualquer uma de várias regras. Pacote bloqueado aparece com a dica de como liberar. A regra de cada pacote está em `backend/db/seeds/jogo/disponibilidade.yml` (ADR 0006).
-- Compra de 1 ou 10 pacotes, abertos um por vez. O sorteio é feito no servidor, com semente registrada, e cada abertura fica guardada. Toda a compra roda numa transação, com chave de idempotência.
+- Compra de 1 ou 10 pacotes, abertos um por vez. Na de 10, "Ver tudo" pula as aberturas e mostra todas as cartas numa lista, as novas primeiro e depois por raridade, com quantas vieram; dali dá para voltar a qualquer pacote (GXP-151). O sorteio é feito no servidor, com semente registrada, e cada abertura fica guardada. Toda a compra roda numa transação, com chave de idempotência.
 - Probabilidade por raridade: o jogo de referência não informa (Anexo B). Cada carta do pacote sorteia primeiro a raridade, com os pesos comum 75, rara 18, super rara 5 e ultra rara 2 (padrão, no admin), só entre as raridades que o pacote tem, e depois uma carta dessa raridade. A última carta do pacote é a de raridade aumentada: sai rara ou melhor (ADR 0005).
 - **Conversor:** de 10 a 99 cartas repetidas (nunca uma carta que está num deck sem cópia sobrando) → 1 carta do grupo da quantidade, igual à tabela do jogo.
 
@@ -182,7 +182,7 @@
 | Salas | Lista das públicas, criar, entrar por código; sala de espera com vagas, deck escolhido e "pronto" |
 | Personagens | Os 14 na ordem (alunos, chefes, lendas), numa escada com a carta do prêmio e o bônus e o próximo em destaque; bloqueado com a dica de quem vencer antes; o deck escolhido num modal; o duelo em andamento com a volta para a mesa |
 | Deck Edit | Deck em grade (Main e Extra, com a conta de monstros, magias e armadilhas) + baú + detalhe da carta por cima, com os botões do deck; no celular, Deck e Baú em abas; filtros, Destiny, validação, importar/exportar |
-| Loja | Prateleira por disponibilidade, cada pacote com a capa (a carta mais rara dele); bloqueados com a dica e a barra do quanto falta; compra de 1 ou 10; abertura em tela cheia (a mais rara no meio, as outras viradas para tocar, "Virar todas" e "Abrir outro"); campo de código |
+| Loja | Prateleira por disponibilidade, cada pacote com a capa (a carta mais rara dele); bloqueados com a dica e a barra do quanto falta; compra de 1 ou 10; abertura em tela cheia (a mais rara no meio, as outras viradas para tocar, "Virar todas", "Abrir outro" e, na de 10, "Ver tudo"); campo de código |
 | Conversor | Escolher as repetidas, ver o grupo da quantidade e confirmar |
 | Coleção | Grade com filtros, % total e por pacote |
 | **Mesa de duelo** | Campo MR1 dos dois lados (5 + 5 + campo + cemitério + deck + extra + banidas). Mão em leque. Painel de detalhe. LP e fases (DP/SP/M1/BP/M2/EP). Pilha da cadeia. Log. Timer. Emotes. Botão do Destiny Draw. Desistir. A mesa cabe na tela, sem rolar, no computador e no celular |

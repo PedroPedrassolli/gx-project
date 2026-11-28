@@ -2972,6 +2972,59 @@ html:has(.deck-bar) {
   }
 }
 
+/* O resumo da compra de vários pacotes (GXP-151): uma carta por linha, com a imagem pequena,
+   e os botões de cada pacote embaixo. */
+.purchase-summary {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  margin: 1rem 0;
+
+  ul,
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  ul {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  ul li {
+    display: grid;
+    grid-template-columns: 3.5rem 1fr;
+    column-gap: 0.75rem;
+    align-items: center;
+  }
+
+  ol {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+    gap: 0.5rem;
+  }
+}
+
+.summary-art {
+  grid-row: span 2;
+
+  .card-img,
+  .card-placeholder {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+}
+
+.summary-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  color: var(--color-muted);
+}
+
 .pack-actions {
   display: grid;
   gap: 0.5rem;
