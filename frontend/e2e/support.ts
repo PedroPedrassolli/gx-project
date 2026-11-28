@@ -24,9 +24,11 @@ export async function mockSession(
     loggedIn = false,
     duel = null,
     room = null,
-  }: { loggedIn?: boolean; duel?: Duel | null; room?: SessionRoom | null } = {},
+    admin = false,
+  }: { loggedIn?: boolean; duel?: Duel | null; room?: SessionRoom | null; admin?: boolean } = {},
 ) {
-  let user: typeof PLAYER | null = loggedIn ? PLAYER : null;
+  const account = admin ? { ...PLAYER, role: "admin" } : PLAYER;
+  let user: typeof PLAYER | null = loggedIn ? account : null;
   let currentRoom = room;
 
   await page.route("**/api/session", async (route) => {
@@ -57,7 +59,7 @@ export async function mockSession(
         json: { error: { status: 401, message: "E-mail ou senha incorretos." } },
       });
     }
-    user = PLAYER;
+    user = account;
     return route.fulfill({ status: 201, json: { user } });
   });
   return { setRoom: (next: SessionRoom | null) => (currentRoom = next) };
