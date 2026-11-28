@@ -15,10 +15,14 @@ class Api::ShopController < Api::BaseController
 
   # GET /api/shop: o saldo, o nível e os pacotes na ordem da loja, com a dica de como liberar
   # os bloqueados. new: liberado e ainda não visto na prateleira (POST /api/shop/seen).
+  # card_count e missing: quantas cartas o pacote tem e quantas o jogador ainda não tem (GXP-152).
   def show
     seen = current_user.seen_pack_ids.to_set
+    progress = Collections::Progress.new(current_user).packs.index_by { |item| item[:id] }
     packs = shelf.map do |pack, state|
-      pack.slice(:id, :name, :price, :cards_per_pack).merge(state, new: state[:available] && !seen.include?(pack.id))
+      counts = progress.fetch(pack.id)
+      pack.slice(:id, :name, :price, :cards_per_pack)
+          .merge(state, new: state[:available] && !seen.include?(pack.id), card_count: counts[:cards], missing: counts[:cards] - counts[:owned])
     end
     render json: { data: { balance: Economy::Ledger.balance(current_user), level: current_user.level, packs: } }
   end

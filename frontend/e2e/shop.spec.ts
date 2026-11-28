@@ -24,6 +24,8 @@ const shop = {
       available: true,
       hint: null,
       new: true,
+      card_count: 3,
+      missing: 1,
     },
     {
       id: 11,
@@ -34,6 +36,8 @@ const shop = {
       hint: "Chegue ao nível 27.",
       progress: 11,
       new: false,
+      card_count: 3,
+      missing: 3,
     },
   ],
 };
@@ -95,6 +99,11 @@ test("a prateleira mostra a capa, o saldo, o preço, o selo de novo e o caminho 
   await seen;
   const open = page.getByRole("listitem").filter({ hasText: "Beginner Monsters" });
   await expect(open.locator(".pack-cover img")).toHaveAttribute("src", /46986414/);
+  // Quanto do pacote falta na coleção: o link abre a coleção nele, em "Todas" (GXP-152).
+  await expect(open.getByRole("link", { name: "Faltam 1 de 3 cartas" })).toHaveAttribute(
+    "href",
+    "/colecao?pacote=10&ver=todas",
+  );
   const locked = page.getByRole("listitem").filter({ hasText: "Making the Team 1" });
   await expect(locked).toContainText("Chegue ao nível 27.");
   await expect(
@@ -102,6 +111,7 @@ test("a prateleira mostra a capa, o saldo, o preço, o selo de novo e o caminho 
   ).toHaveAttribute("value", "11");
   await expect(locked).toContainText("11%");
   await expect(locked).not.toContainText("Novo");
+  await expect(locked).toContainText("Faltam 3 de 3 cartas");
   await expect(locked.getByRole("button")).toHaveCount(0);
   // 10 pacotes custam 500: o saldo não dá, e a prateleira diz quanto falta.
   await expect(page.getByRole("button", { name: "Comprar 10 (500 DP)" })).toBeDisabled();

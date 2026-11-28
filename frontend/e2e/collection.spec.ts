@@ -48,6 +48,38 @@ test("sem login, pede para entrar", async ({ page }) => {
   );
 });
 
+test("vindo da loja, a coleção abre no pacote e em Todas, com as que faltam apagadas", async ({
+  page,
+}) => {
+  await mockSession(page, { loggedIn: true });
+  await page.route("**/api/cards", (route) =>
+    route.fulfill({ json: { data: cards, meta: { total: 3 } } }),
+  );
+  // As cartas do Pack A: o Mago Negro, que o jogador tem, e o Pote da Ganância, que falta.
+  await page.route(/\/api\/cards\?pack=10$/, (route) =>
+    route.fulfill({
+      json: {
+        data: [
+          { ...cards[0], rarity: "ultra_rare" },
+          { ...cards[1], rarity: "common" },
+        ],
+      },
+    }),
+  );
+  await page.route("**/api/packs", (route) =>
+    route.fulfill({ json: { data: [{ id: 10, name: "Pack A" }] } }),
+  );
+  await page.route("**/api/collection", (route) => route.fulfill({ json: collection }));
+  await page.goto("/colecao?pacote=10&ver=todas");
+
+  await expect(page.getByRole("button", { name: "Todas" })).toHaveAttribute("aria-pressed", "true");
+  const results = page.getByRole("region", { name: "Cartas da coleção" });
+  await expect(results.getByRole("status")).toHaveText("2 cartas");
+  await expect(results.getByRole("button", { name: /Pote da Ganância/ })).toHaveClass(/missing/);
+  await expect(results.getByRole("button", { name: /Mago Negro/ })).not.toHaveClass(/missing/);
+  await expect(results.getByRole("button", { name: /Força Espelho/ })).toHaveCount(0);
+});
+
 test("mostra só as cartas do jogador, com as cópias e o progresso", async ({ page }) => {
   await mockSession(page, { loggedIn: true });
   await page.route("**/api/cards", (route) =>

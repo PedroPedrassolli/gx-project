@@ -1,4 +1,5 @@
 import { startTransition, useDeferredValue, useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
 import { useSession } from "../account/session.ts";
 import {
   EMPTY_FILTERS,
@@ -34,11 +35,13 @@ export function CollectionPage() {
   const catalog = useCatalog();
   const collection = useCollection(Boolean(user));
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
-  const [pack, setPack] = useState("");
+  // A loja abre a coleção já num pacote e em "Todas" (?pacote=10&ver=todas; GXP-152).
+  const [params] = useSearchParams();
+  const [pack, setPack] = useState(() => params.get("pacote") ?? "");
   const [language, setLanguage] = useCardLanguage();
   const [shown, setShown] = useState(PAGE);
   const [selected, setSelected] = useState(0);
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useState(() => params.get("ver") === "todas");
   const wide = useMediaQuery(WIDE);
   const rarities = usePackRarities(pack).data ?? null;
   const markSeen = useMarkSeen();

@@ -11,6 +11,8 @@ export type ShopPack = {
   hint: string | null; // como liberar, quando bloqueado
   progress: number | null; // quanto do caminho para liberar o jogador já fez (0 a 99)
   new: boolean; // liberado e ainda não visto na prateleira
+  card_count: number; // quantas cartas o pacote tem
+  missing: number; // quantas delas o jogador ainda não tem (GXP-152)
 };
 
 export type Shop = { balance: number; level: number; packs: ShopPack[] };

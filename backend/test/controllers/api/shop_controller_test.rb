@@ -30,8 +30,15 @@ class Api::ShopControllerTest < ActionDispatch::IntegrationTest
     data = response.parsed_body["data"]
     assert_equal [ 300, 1 ], data.values_at("balance", "level")
     assert_equal({ "id" => pack_a.id, "name" => "Pack A", "price" => 50, "cards_per_pack" => 5, "available" => true, "hint" => nil,
-                   "progress" => nil, "new" => true }, data["packs"].first)
+                   "progress" => nil, "new" => true, "card_count" => 2, "missing" => 2 }, data["packs"].first)
     assert_equal [ false, "Chegue ao nível 10.", 10, false ], data["packs"].second.values_at("available", "hint", "progress", "new")
+  end
+
+  it "cada pacote diz quantas cartas dele o jogador ainda não tem (GXP-152)" do
+    user.collection_cards.create!(card: Card.find_by!(name: "Night Assailant"), quantity: 2, obtained_at: Time.current)
+    get api_shop_path
+
+    assert_equal [ 2, 1 ], response.parsed_body.dig("data", "packs").first.values_at("card_count", "missing")
   end
 
   it "o pacote liberado aparece como novo até o jogador ver a prateleira" do
