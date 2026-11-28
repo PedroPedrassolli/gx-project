@@ -9,6 +9,7 @@ type Props = {
   hint?: string;
   type?: string;
   autoComplete?: string;
+  required?: boolean;
 };
 
 // Campo de formulário com rótulo, dica e erros ligados ao campo para o leitor de tela.
@@ -20,6 +21,7 @@ export function TextField({
   hint,
   type = "text",
   autoComplete,
+  required = true,
 }: Props) {
   const id = useId();
   const hintId = hint ? `${id}-dica` : undefined;
@@ -38,7 +40,7 @@ export function TextField({
         type={type}
         value={value}
         autoComplete={autoComplete}
-        required
+        required={required}
         aria-invalid={errorId ? true : undefined}
         aria-describedby={[hintId, errorId].filter(Boolean).join(" ") || undefined}
         onChange={(event) => onChange(event.target.value)}

@@ -45,16 +45,18 @@ export function Layout() {
           <span className="brand-name">GX Project</span>
         </Link>
         <nav className="mainnav" aria-label="Principal">
-          {(visitor ? VISITOR_MENU : PLAYER_MENU).map((item) => (
-            <Link
-              key={item.to}
-              to={item.to}
-              aria-current={item.match.test(pathname) ? "page" : undefined}
-            >
-              {item.icon}
-              <span>{item.label}</span>
-            </Link>
-          ))}
+          {(visitor ? VISITOR_MENU : user?.role === "admin" ? ADMIN_MENU : PLAYER_MENU).map(
+            (item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                aria-current={item.match.test(pathname) ? "page" : undefined}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </Link>
+            ),
+          )}
         </nav>
         {user && (
           <div className="account">
@@ -166,6 +168,21 @@ const PLAYER_MENU: MenuItem[] = [
 ];
 
 // Sem conta: o começo, o catálogo, entrar e criar conta.
+const ADMIN_MENU: MenuItem[] = [
+  ...PLAYER_MENU,
+  {
+    to: "/admin",
+    label: "Admin",
+    match: /^\/admin/,
+    icon: (
+      <Icon>
+        <path d="M12 3 4.5 6v5.5c0 4.5 3.2 8.3 7.5 9.5 4.3-1.2 7.5-5 7.5-9.5V6z" />
+        <path d="m9 12 2 2 4-4" />
+      </Icon>
+    ),
+  },
+];
+
 const VISITOR_MENU: MenuItem[] = [
   HOME_ITEM,
   {

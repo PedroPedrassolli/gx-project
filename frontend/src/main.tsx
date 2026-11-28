@@ -61,6 +61,15 @@ const DuelPage = lazy(() => import("./duel/DuelPage.tsx").then((m) => ({ default
 const ReplayPage = lazy(() =>
   import("./duel/ReplayPage.tsx").then((m) => ({ default: m.ReplayPage })),
 );
+const AdminUsersPage = lazy(() =>
+  import("./admin/AdminPages.tsx").then((m) => ({ default: m.AdminUsersPage })),
+);
+const AdminUserPage = lazy(() =>
+  import("./admin/AdminPages.tsx").then((m) => ({ default: m.AdminUserPage })),
+);
+const AdminActionsPage = lazy(() =>
+  import("./admin/AdminPages.tsx").then((m) => ({ default: m.AdminActionsPage })),
+);
 const TermsPage = lazy(() =>
   import("./legal/LegalPages.tsx").then((m) => ({ default: m.TermsPage })),
 );
@@ -105,6 +114,9 @@ createRoot(root).render(
             <Route path="esqueci-a-senha" element={<ForgotPasswordPage />} />
             <Route path="nova-senha" element={<NewPasswordPage />} />
             <Route path="verificar-email" element={<VerifyEmailPage />} />
+            <Route path="admin" element={<AdminUsersPage />} />
+            <Route path="admin/jogadores/:id" element={<AdminUserPage />} />
+            <Route path="admin/historico" element={<AdminActionsPage />} />
             <Route path="termos" element={<TermsPage />} />
             <Route path="privacidade" element={<PrivacyPage />} />
             <Route path="*" element={<NotFound />} />
