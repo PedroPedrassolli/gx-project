@@ -37,7 +37,8 @@ const REASONS: Record<string, (loser: string) => string> = {
   time_limit: () => "Acabou o tempo do duelo: ganha quem tem mais PV.",
 };
 
-export function DuelBar(props: Props & { children?: ReactNode }) {
+// chain: o botão do modo da corrente (GXP-145), na linha do relógio, à direita.
+export function DuelBar(props: Props & { children?: ReactNode; chain?: ReactNode }) {
   const { state } = props;
   const finished = state.status === "finished";
   return (
@@ -49,6 +50,7 @@ export function DuelBar(props: Props & { children?: ReactNode }) {
       </p>
       {/* Pergunta nova, prazo novo: o relógio recomeça (e volta a avisar quando zerar). */}
       {!finished && <Timers key={state.deadline_at ?? "sem-prazo"} {...props} />}
+      {props.chain && <span className="duel-bar-chain">{props.chain}</span>}
       <span className="duel-bar-actions">
         {props.children}
         {!finished && <SurrenderButton {...props} />}

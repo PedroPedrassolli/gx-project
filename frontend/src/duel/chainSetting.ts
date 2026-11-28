@@ -1,30 +1,41 @@
 import { useState } from "react";
 
-// A pergunta da corrente (escopo 3.7): no Automático (GXP-143), a mesa só pergunta quando
-// alguma carta tem motivo para responder; com "Sempre" (GXP-84), pergunta em toda janela,
-// até sem nada para encadear, e o oponente não fica sabendo pelo passe automático. Fica no
-// navegador, como as animações; a mesa manda a escolha para cada duelo.
+// O modo da corrente (escopo 3.7; GXP-145), como no Master Duel:
+// - Automático (GXP-143): a mesa só pergunta quando alguma carta tem motivo para responder;
+// - Sempre (GXP-84): pergunta em toda janela, até sem nada para encadear, e o oponente não
+//   fica sabendo pelo passe automático;
+// - Nunca: só a ativação obrigatória pergunta.
+// Fica no navegador, como as animações; a mesa manda a escolha para cada duelo.
+export type ChainMode = "auto" | "always" | "never";
+
+export const CHAIN_MODES: [ChainMode, string][] = [
+  ["auto", "Automático"],
+  ["always", "Sempre"],
+  ["never", "Nunca"],
+];
+
 const KEY = "gx-corrente-do-duelo";
 
-function saved() {
+function saved(): ChainMode {
   try {
-    return localStorage.getItem(KEY) === "always";
+    const value = localStorage.getItem(KEY);
+    return CHAIN_MODES.find(([mode]) => mode === value)?.[0] ?? "auto";
   } catch {
-    return false;
+    return "auto";
   }
 }
 
-export function useAlwaysChain(): [boolean, (value: boolean) => void] {
-  const [always, setAlways] = useState(saved);
+export function useChainMode(): [ChainMode, (mode: ChainMode) => void] {
+  const [mode, setMode] = useState(saved);
 
-  function choose(value: boolean) {
-    setAlways(value);
+  function choose(value: ChainMode) {
+    setMode(value);
     try {
-      localStorage.setItem(KEY, value ? "always" : "auto");
+      localStorage.setItem(KEY, value);
     } catch {
       // Sem armazenamento (aba anônima, por exemplo): vale só nesta visita.
     }
   }
 
-  return [always, choose];
+  return [mode, choose];
 }

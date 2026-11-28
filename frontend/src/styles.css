@@ -3652,7 +3652,7 @@ button.pile {
   display: grid;
   grid-template-areas:
     "status actions"
-    "timers timers";
+    "timers chain";
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.15rem 0.75rem;
   align-items: center;
@@ -3686,6 +3686,32 @@ button.pile {
 .duel-bar-actions button {
   padding: 0.3rem 0.65rem;
   font-size: 0.875rem;
+}
+
+/* O modo da corrente (GXP-145), na linha do relógio: segurar o botão não pode abrir menu nem
+   selecionar texto. A borda diz o modo de longe: ciano no Sempre, vermelho no Nunca. */
+.duel-bar-chain {
+  grid-area: chain;
+  justify-self: end;
+}
+
+.duel-bar-chain .chain-mode {
+  padding: 0.2rem 0.6rem;
+  font-size: 0.8125rem;
+}
+
+.chain-mode {
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.chain-mode-always {
+  border-color: var(--color-accent);
+}
+
+.chain-mode-never {
+  border-color: var(--dorm-red);
 }
 
 .duel-bar-error {

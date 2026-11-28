@@ -96,11 +96,14 @@ semente, os decks e a lista de respostas: a engine refaz o resto (ADR 0001).
     jogador e manda `duel.emote` para o outro; a mesa traz a frase dos últimos 8 s, então quem
     está sem tempo real também vê. Uma frase a cada 3 s (429). Vale também depois do fim, para
     o "bom duelo".
-20. **"Sempre perguntar" na corrente** (escopo 3.7; GXP-84): por padrão o servidor passa
-    sozinho a corrente sem opção (item 7); com a opção, o jogador recebe a pergunta mesmo sem
-    o que encadear, e o oponente não descobre isso pelo passe automático. A escolha fica no
-    navegador (como as animações) e vai para cada duelo (`POST /api/matches/:id/settings`,
-    guardada em `match_players.always_chain`). O passe que o jogador dá entra nas respostas
+20. **Modo da corrente** (escopo 3.7; GXP-84, GXP-143 e GXP-145), como no Master Duel:
+    "auto" (o padrão) passa sozinho a janela em que nenhuma carta do jogador tem motivo para
+    responder (o `spe_count` da engine é zero); "always" pergunta em toda janela, até sem o que
+    encadear, e o oponente não descobre nada pelo passe automático; "never" só pergunta a
+    ativação obrigatória. A escolha fica no navegador (como as animações) e vai para cada duelo
+    (`POST /api/matches/:id/settings`, guardada em `match_players.chain_mode`). Na barra do
+    duelo, um botão troca o modo no toque; segurado, vale "always" enquanto está apertado (o
+    front manda o modo ao apertar e ao soltar). O passe que o jogador dá entra nas respostas
     como qualquer outra, então o replay não muda.
 21. **Mesa sem rolar, com modais** (pedido do Pedro em 20/11/2026; GXP-99): a página do duelo
     ocupa a tela que sobra embaixo da barra do topo, sem a faixa de confirmar e-mail e sem o
