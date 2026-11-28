@@ -1,13 +1,15 @@
 import { useState, type FormEvent } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate } from "react-router";
-import { request } from "../api.ts";
-import { useSession } from "../account/session.ts";
+import { isConflict } from "../api.ts";
+import { SESSION_KEY, useSession } from "../account/session.ts";
 import { SignInFirst } from "../PageNotice.tsx";
 import { usePageTitle } from "../pageTitle.ts";
-import { useOpenRooms, type Room, type RoomFlags, type RoomOptions } from "./api.ts";
+import { createRoom, ROOMS_KEY, useOpenRooms, type RoomFlags, type RoomOptions } from "./api.ts";
+import { CopyCode } from "./CopyCode.tsx";
+import { LeaveRoomDialog } from "./LeaveRoomDialog.tsx";
 import { RoomCard } from "./RoomCard.tsx";
-import { DECISION_SECONDS, DUEL_MINUTES, decisionText, fromSelect } from "./times.ts";
+import { DECISION_SECONDS, DUEL_MINUTES, decisionText, expiryText, fromSelect } from "./times.ts";
 
 const OPTIONS: { key: keyof RoomFlags; label: string }[] = [
   { key: "public", label: "Pública" },
@@ -32,11 +34,30 @@ export function RoomsPage() {
     duel_minutes: 60,
   });
   const [code, setCode] = useState("");
+  const [asking, setAsking] = useState(false);
+  const client = useQueryClient();
   const rooms = useOpenRooms(Boolean(user));
+  const mine = rooms.data?.mine;
   const create = useMutation({
-    mutationFn: async () => (await request<{ data: Room }>("POST", "/api/rooms", options)).data,
-    onSuccess: (room) => navigate(`/salas/${room.code}`),
+    mutationFn: (replace: boolean) => createRoom(replace ? { ...options, replace } : options),
+    onSuccess: (room) => {
+      void client.invalidateQueries({ queryKey: SESSION_KEY });
+      void client.invalidateQueries({ queryKey: ROOMS_KEY });
+      navigate(`/salas/${room.code}`);
+    },
+    onError: (error) => {
+      if (isConflict(error)) {
+        void client.invalidateQueries({ queryKey: SESSION_KEY }).then(() => setAsking(true));
+      }
+    },
   });
+
+  const createError = isConflict(create.error) ? null : create.error;
+
+  function startCreate() {
+    if (session.data?.room || session.data?.duel) setAsking(true);
+    else create.mutate(false);
+  }
 
   function enter(event: FormEvent) {
     event.preventDefault();
@@ -54,6 +75,29 @@ export function RoomsPage() {
       <p className="lead">
         Sem ninguém para duelar agora? <Link to="/personagens">Duele contra os personagens</Link>.
       </p>
+      {mine && (
+        <section aria-labelledby="mine-title" className="my-room">
+          <div>
+            <h2 id="mine-title">Sua sala</h2>
+            <p className="my-room-code">{mine.code}</p>
+            <ul className="room-chips" aria-label="Sala">
+              <li>{mine.public ? "Pública" : "Privada"}</li>
+              <li>{mine.status === "dueling" ? "Em duelo" : "Esperando"}</li>
+              <li>
+                {mine.players.length} de {mine.seats}
+              </li>
+            </ul>
+            <p>{mine.players.map((player) => player.nickname).join(" e ")}</p>
+            {mine.expires_at && <p className="hint">{expiryText(mine.expires_at)}</p>}
+          </div>
+          <div>
+            <Link className="cta" to={`/salas/${mine.code}`}>
+              Voltar para a sala
+            </Link>
+            <CopyCode code={mine.code} />
+          </div>
+        </section>
+      )}
 
       <div className="rooms-layout">
         <section aria-labelledby="code-title" className="rooms-code">
@@ -78,11 +122,11 @@ export function RoomsPage() {
 
         <section aria-labelledby="open-title" className="rooms-open">
           <h2 id="open-title">Salas abertas</h2>
-          {rooms.data && rooms.data.length === 0 && (
+          {rooms.data && rooms.data.open.length === 0 && (
             <p>Nenhuma sala aberta agora. Crie uma e mande o código para um amigo.</p>
           )}
           <ul className="room-cards">
-            {rooms.data?.map((room) => (
+            {rooms.data?.open.map((room) => (
               <RoomCard key={room.code} room={room} />
             ))}
           </ul>
@@ -144,22 +188,27 @@ export function RoomsPage() {
             quando o tempo do duelo acaba, ganha quem tem mais PV.
           </p>
           <p className="actions">
-            <button
-              type="button"
-              className="cta"
-              disabled={create.isPending}
-              onClick={() => create.mutate()}
-            >
+            <button type="button" className="cta" disabled={create.isPending} onClick={startCreate}>
               Criar sala
             </button>
-            {create.error && (
+            {createError && !asking && (
               <span role="alert" className="form-error">
-                {create.error.message}
+                {createError.message}
               </span>
             )}
           </p>
         </section>
       </div>
+      {asking && (
+        <LeaveRoomDialog
+          then="criar outra"
+          confirm="criar"
+          pending={create.isPending}
+          error={createError}
+          onConfirm={() => create.mutate(true)}
+          onClose={() => setAsking(false)}
+        />
+      )}
     </main>
   );
 }

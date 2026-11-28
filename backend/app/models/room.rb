@@ -8,6 +8,7 @@ class Room < ApplicationRecord
   SEATS = { "1x1" => 2 }.freeze
   # Sala parada há mais que isso sai da lista: ninguém entra numa sala esquecida.
   LISTED_FOR = 1.hour
+  IDLE_FOR = 24.hours
 
   belongs_to :owner, class_name: "User"
   has_many :players, -> { order(:seat) }, class_name: "RoomPlayer", inverse_of: :room, dependent: :delete_all
@@ -15,6 +16,9 @@ class Room < ApplicationRecord
   has_many :matches, dependent: nil
 
   scope :listed, -> { where(public: true, status: "waiting", updated_at: LISTED_FOR.ago..) }
+  scope :idle, -> { where(status: "waiting", updated_at: ...IDLE_FOR.ago) }
+  scope :alive, -> { where.not(status: "waiting").or(where(updated_at: IDLE_FOR.ago..)) }
+  scope :with_player, ->(user) { where(id: RoomPlayer.where(user:).select(:room_id)) }
 
   validates :code, presence: true, uniqueness: true
   validates :mode, inclusion: { in: SEATS.keys }
@@ -28,6 +32,10 @@ class Room < ApplicationRecord
   def seats = SEATS.fetch(mode)
 
   def waiting? = status == "waiting"
+
+  def expires_at = (updated_at + IDLE_FOR if waiting?)
+
+  def idle? = waiting? && expires_at.past?
 
   def free_seat = ((0...seats).to_a - players.map(&:seat)).first
 end

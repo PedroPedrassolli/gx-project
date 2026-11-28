@@ -50,6 +50,20 @@ class Api::CharactersControllerTest < ActionDispatch::IntegrationTest
     assert_equal %w[Chumley Jaden], data["players"].pluck("nickname").sort
   end
 
+  it "com uma sala aberta, pergunta antes (409 com o código); com replace, sai da sala e o duelo começa" do
+    load_starter_deck_cards
+    load_character_cards("chumley")
+    Decks::StarterDeck.give_to(jaden)
+    room = Room.create!(owner: jaden, code: "ABC234")
+    room.players.create!(user: jaden, seat: 0)
+    log_in
+    post duels_api_character_path("chumley"), params: { deck_id: jaden.decks.sole.id }, as: :json
+
+    assert_equal [ 409, "Você já está na sala ABC234.", 0 ], [ response.status, error, Match.count ]
+    post duels_api_character_path("chumley"), params: { deck_id: jaden.decks.sole.id, replace: true }, as: :json
+    assert_equal [ 201, false ], [ response.status, Room.exists?(room.id) ]
+  end
+
   it "recusa o personagem bloqueado, o que não existe e o deck de outro jogador" do
     load_starter_deck_cards
     syrus = player("Syrus")

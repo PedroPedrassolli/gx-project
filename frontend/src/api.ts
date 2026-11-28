@@ -19,6 +19,7 @@ export type Session = {
   user: User | null;
   csrf_token: string;
   duel?: { match_id: number; room_code: string | null } | null;
+  room?: { code: string; owner: boolean; status: "waiting" | "dueling" } | null;
 };
 
 // Erro da API: a mensagem para mostrar e, em formulário, as mensagens de cada campo.
@@ -32,6 +33,8 @@ export class ApiError extends Error {
     this.fields = fields;
   }
 }
+
+export const isConflict = (error: unknown) => error instanceof ApiError && error.status === 409;
 
 const GENERIC_ERROR = "Algo deu errado. Tente de novo em instantes.";
 

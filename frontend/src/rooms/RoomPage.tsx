@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
-import { ApiError } from "../api.ts";
-import { useSession } from "../account/session.ts";
+import { ApiError, isConflict } from "../api.ts";
+import { SESSION_KEY, useSession } from "../account/session.ts";
 import { catalogQuery } from "../catalog/data.ts";
 import { useDecks } from "../decks/api.ts";
 import { deckSizeProblem } from "../decks/deck.ts";
@@ -18,13 +18,19 @@ import {
   type Room,
   type RoomPlayer,
 } from "./api.ts";
+import { CopyCode } from "./CopyCode.tsx";
+import { LeaveRoomDialog } from "./LeaveRoomDialog.tsx";
 import { HANDS, handName, roundText } from "./opening.ts";
-import { decisionChip, duelChip } from "./times.ts";
+import { decisionChip, duelChip, expiryText } from "./times.ts";
 
 // Sala de espera (escopo 4, "Salas"): os lugares frente a frente, quem já está pronto e o
 // deck de cada um. O duelo começa quando todos estão prontos (GXP-48).
 export function RoomPage() {
   const code = (useParams().code ?? "").toUpperCase();
+  return <WaitingRoom key={code} code={code} />;
+}
+
+function WaitingRoom({ code }: { code: string }) {
   usePageTitle(`Sala ${code}`);
   const session = useSession();
   const user = session.data?.user;
@@ -36,22 +42,37 @@ export function RoomPage() {
     void import("../duel/DuelPage.tsx");
   }, [client]);
   const navigate = useNavigate();
-  const leaveTo = (notice: string) => navigate("/salas", { state: { notice } });
+  const refreshSession = () => client.invalidateQueries({ queryKey: SESSION_KEY });
+  const leaveTo = (notice: string) => {
+    void refreshSession();
+    navigate("/salas", { state: { notice } });
+  };
   const mode = useRealtime(user?.id, (event, data) => {
     // O canal é do jogador: o aviso pode ser de outra sala.
     if ((data as { code?: string } | null)?.code !== code) return;
     if (event === "room.updated") client.setQueryData(roomKey(code), data as Room);
     if (event === "match.started") navigate(`/duelo/${(data as { match_id: number }).match_id}`);
-    if (event === "room.closed") leaveTo("A sala fechou: quem criou saiu.");
+    if (event === "room.closed") leaveTo("O dono fechou a sala.");
     if (event === "room.kicked") leaveTo("Quem criou a sala tirou você dela.");
   });
   const room = useRoom(code, mode, Boolean(user));
   const decks = useDecks(Boolean(user));
   const [deckId, setDeckId] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [asking, setAsking] = useState(false);
 
   const update = (data: Room | undefined) => data && client.setQueryData(roomKey(code), data);
-  const join = useMutation({ mutationFn: () => roomAction(code, "join"), onSuccess: update });
+  const join = useMutation({
+    mutationFn: (replace: boolean) => roomAction(code, "join", replace ? { replace } : undefined),
+    onSuccess: (data) => {
+      update(data);
+      setAsking(false);
+      void refreshSession();
+    },
+    onError: (error) => {
+      if (isConflict(error)) void refreshSession().then(() => setAsking(true));
+    },
+  });
+  const joinError = isConflict(join.error) ? null : join.error;
   const ready = useMutation({
     mutationFn: (body: { deck_id?: string; ready: boolean }) => roomAction(code, "ready", body),
     onSuccess: update,
@@ -62,16 +83,30 @@ export function RoomPage() {
   });
   const leave = useMutation({
     mutationFn: () => roomAction(code, "leave"),
-    onSuccess: () => navigate("/salas"),
+    onSuccess: () => {
+      void refreshSession();
+      navigate("/salas");
+    },
   });
+  const gone = room.error instanceof ApiError && room.error.status === 404;
+  const loaded = Boolean(room.data);
+  useEffect(() => {
+    if (!gone) return;
+    void client.invalidateQueries({ queryKey: SESSION_KEY });
+    if (loaded) navigate("/salas", { state: { notice: "A sala fechou." } });
+  }, [gone, loaded, client, navigate]);
 
   if (session.isSuccess && !user) {
     return <SignInFirst title={`Sala ${code}`} reason="para jogar" />;
   }
-  if (room.error) {
+  if (room.error && !room.data) {
     return (
       <PageNotice title={`Sala ${code}`}>
-        <p role="alert">Não achamos esta sala. Confira o código ou crie outra.</p>
+        <p role="alert">
+          {gone
+            ? "Não achamos esta sala. Confira o código ou crie outra."
+            : "Não deu para abrir a sala agora. Confira a internet e tente de novo."}
+        </p>
         <p>
           <Link to="/salas">Ver as salas</Link>
         </p>
@@ -115,9 +150,9 @@ export function RoomPage() {
   const full = data.players.length >= data.seats;
   const deckErrors = ready.error instanceof ApiError ? (ready.error.fields.deck ?? []) : [];
 
-  async function copyCode() {
-    await navigator.clipboard.writeText(code);
-    setCopied(true);
+  function startJoin() {
+    if (session.data?.room || session.data?.duel) setAsking(true);
+    else join.mutate(false);
   }
 
   return (
@@ -130,11 +165,8 @@ export function RoomPage() {
         <span>{decisionChip(data.decision_seconds)}</span>
         <span>{duelChip(data.duel_minutes)}</span>
       </p>
-      <p className="room-copy">
-        <button type="button" onClick={copyCode}>
-          {copied ? "Código copiado" : "Copiar o código"}
-        </button>
-      </p>
+      <CopyCode code={code} />
+      {me && data.expires_at && <p className="hint">{expiryText(data.expires_at)}</p>}
 
       <ol className="seats" aria-label="Lugares">
         {Array.from({ length: data.seats }, (_, seat) => {
@@ -224,7 +256,7 @@ export function RoomPage() {
             className="cta"
             disabled={join.isPending || full}
             aria-describedby={full ? "join-reason" : undefined}
-            onClick={() => join.mutate()}
+            onClick={startJoin}
           >
             Entrar na sala
           </button>
@@ -233,12 +265,22 @@ export function RoomPage() {
               A sala está cheia.
             </span>
           )}
-          {join.error && (
+          {joinError && !asking && (
             <span role="alert" className="form-error">
-              {join.error.message}
+              {joinError.message}
             </span>
           )}
         </p>
+      )}
+      {asking && (
+        <LeaveRoomDialog
+          then="entrar nesta"
+          confirm="entrar"
+          pending={join.isPending}
+          error={joinError}
+          onConfirm={() => join.mutate(true)}
+          onClose={() => setAsking(false)}
+        />
       )}
       <p className="muted" role="status">
         {mode === "live" ? "Ao vivo." : "Sem tempo real agora: a sala atualiza a cada 2 segundos."}

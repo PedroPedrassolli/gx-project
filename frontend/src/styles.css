@@ -1990,6 +1990,10 @@ html:has(.deck-bar) {
 /* O botão de copiar fica numa linha só dele, em qualquer largura: as fichas mudam de
    quantidade (os tempos) e o botão não fica pulando de lugar. */
 .room-copy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
   margin: 0.75rem 0 0;
 }
 
@@ -2213,6 +2217,49 @@ html:has(.deck-bar) {
 
 .room-card:hover {
   border-color: rgb(158 230 255 / 0.5);
+}
+
+.my-room {
+  display: grid;
+  gap: 1rem;
+  margin: 1.25rem 0 0;
+  padding: 1rem;
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  background:
+    linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
+    var(--holo) border-box;
+
+  > div {
+    display: grid;
+    gap: 0.5rem;
+    justify-items: start;
+  }
+
+  h2,
+  p {
+    margin: 0;
+  }
+
+  h2 {
+    font-size: 1.125rem;
+  }
+
+  @media (width >= 40rem) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+
+    > div:last-child {
+      justify-items: end;
+    }
+  }
+}
+
+.my-room-code {
+  font-family: var(--font-title);
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
 }
 
 .room-chips {

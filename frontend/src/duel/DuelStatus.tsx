@@ -331,7 +331,7 @@ function BackToRoom({ code, matchId }: { code?: string | null; matchId: number }
       </p>
       {rematch.error && (
         <p role="alert" className="form-error duel-actions-error">
-          {closed ? "A sala fechou: quem criou saiu." : rematch.error.message}
+          {closed ? "O dono fechou a sala." : rematch.error.message}
         </p>
       )}
     </>

@@ -24,7 +24,10 @@ module Matches
         create_match(players, decks)
       end
       # Duelo novo é a hora de tirar do banco os replays vencidos.
-      Cleanup.call if started
+      if started
+        Cleanup.call
+        Rooms::Cleanup.call
+      end
       started
     end
 

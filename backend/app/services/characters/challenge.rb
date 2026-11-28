@@ -6,16 +6,18 @@ module Characters
     # O duelo não começa; a mensagem vai pronta para a tela.
     class Refused < StandardError; end
 
-    def initialize(user, character, deck)
+    def initialize(user, character, deck, replace: false)
       @user = user
       @character = character
       @deck = deck
+      @replace = replace
     end
 
     def call
       match = Match.transaction { create_match }
       # Duelo novo é a hora de tirar do banco os replays vencidos, como no duelo de sala.
       Matches::Cleanup.call
+      Rooms::Cleanup.call
       match
     end
 
@@ -25,6 +27,7 @@ module Characters
       # Dois toques seguidos no botão esperam um pelo outro: só um duelo começa.
       @user.lock!
       check!
+      Rooms::Departure.of(@user, replace: @replace)
       match = Match.create!(mode: "1x1", banlist: false, destiny_draw: true, decision_seconds: nil, duel_minutes: nil, turn_time_left: 0,
                             seed: Array.new(4) { SecureRandom.random_number(2**63) }, started_at: Time.current)
       player, bot = [ 0, 1 ].shuffle(random: SecureRandom)
@@ -37,7 +40,6 @@ module Characters
     def check!
       raise Refused, "Vença #{Roster.before(@character).name} para liberar #{@character.name}." unless Progress.new(@user).unlocked?(@character)
       raise Refused, "Termine o duelo que está em andamento antes de começar outro." if Match.current_for(@user)
-      raise Refused, "Saia da sala para duelar contra um personagem." if @user.room_player
 
       errors = Decks::Validator.for(@deck, banlist: false).errors
       raise Refused, "Esse deck não vale: #{errors.first}" if errors.any?
