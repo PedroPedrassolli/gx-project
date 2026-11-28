@@ -8,6 +8,8 @@ module Matches
   class Game
     # "Não encadear" (-1), a resposta da cadeia sem opção.
     PASS = [ -1 ].pack("l<")
+    # Na pergunta da ordem dos efeitos, fica a ordem em que a engine mandou.
+    ENGINE_ORDER = Duel::ResponseEncoder.encode(:sort_chain, {})
     # Quantos eventos a partida guarda para o log da mesa (GXP-65).
     MAX_EVENTS = 50
     # Quantas jogadas o computador tenta numa pergunta antes de desistir do duelo: quando a
@@ -297,8 +299,13 @@ module Matches
       case prompt&.fetch(:type)
       when :select_chain then PASS if pass_chain?(prompt)
       when :select_place then AutoPlace.pick(prompt)
+      when :sort_chain then ENGINE_ORDER unless chooses_order?(prompt[:player])
       end
     end
+
+    # A ordem dos efeitos que ativam juntos (GXP-148): como no Master Duel, fica a da engine, a
+    # menos que o jogador queira escolher (choose_order).
+    def chooses_order?(team) = @match.players.find { |player| player.team == team }&.choose_order
 
     # A corrente que o servidor passa sozinho, pelo modo de cada jogador (GXP-145). A
     # obrigatória sempre pergunta; "always" (GXP-84) vê toda janela e "never" passa o resto.

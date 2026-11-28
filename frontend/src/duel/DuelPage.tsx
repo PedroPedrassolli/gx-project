@@ -17,7 +17,13 @@ import { DuelDetail } from "./DuelDetail.tsx";
 import { CardActionsDialog, CommandsDialog, PlainDialog, PromptDialog } from "./DuelDialogs.tsx";
 import { ChainStack, DuelLog } from "./DuelSide.tsx";
 import { ChainModeButton } from "./ChainModeButton.tsx";
-import { CHAIN_MODES, useChainMode, useSelfChain, type ChainMode } from "./chainSetting.ts";
+import {
+  CHAIN_MODES,
+  useChainMode,
+  useChooseOrder,
+  useSelfChain,
+  type ChainMode,
+} from "./chainSetting.ts";
 import { withEngineCards } from "./engineCards.ts";
 import { chainReason } from "./log.ts";
 import { DuelBar, ResultDialog } from "./DuelStatus.tsx";
@@ -110,30 +116,34 @@ export function DuelPage() {
   );
   const packs = catalog.data?.packNames ?? NO_PACKS;
   const emotes = useEmoteBubbles(match.data?.players ?? []);
-  // O modo da corrente (GXP-145) e o encadear nos próprios efeitos (GXP-146): o navegador
-  // guarda; quando a mesa diz outra coisa (duelo novo, ou a escolha mudou), manda a do
-  // navegador. Segurando o botão da corrente, vale "Sempre".
+  // O modo da corrente (GXP-145), o encadear nos próprios efeitos (GXP-146) e a ordem dos
+  // efeitos que ativam juntos (GXP-148): o navegador guarda; quando a mesa diz outra coisa
+  // (duelo novo, ou a escolha mudou), manda a do navegador. Segurando o botão da corrente,
+  // vale "Sempre".
   const [chainMode, setChainMode] = useChainMode();
   const [selfChain, setSelfChain] = useSelfChain();
+  const [chooseOrder, setChooseOrder] = useChooseOrder();
   const [holding, setHolding] = useState(false);
   const wanted: ChainMode = holding ? "always" : chainMode;
   const { mutate: saveChain, isPending: savingChain } = useMutation({
-    mutationFn: (value: { chain_mode: ChainMode; self_chain: boolean }) =>
+    mutationFn: (value: { chain_mode: ChainMode; self_chain: boolean; choose_order: boolean }) =>
       request("POST", `/api/matches/${id}/settings`, value),
     onSuccess: (_, value) =>
       client.setQueryData(matchKey(id), (old: MatchState | undefined) =>
         old ? { ...old, ...value } : old,
       ),
   });
-  const serverChain = match.data?.chain_mode;
-  const serverSelf = match.data?.self_chain;
-  const dueling = match.data?.status === "dueling";
+  const server = match.data;
+  const dueling = server?.status === "dueling";
   useEffect(() => {
-    const differs = serverChain !== wanted || serverSelf !== selfChain;
-    if (dueling && serverChain !== undefined && differs && !savingChain) {
-      saveChain({ chain_mode: wanted, self_chain: selfChain });
-    }
-  }, [dueling, serverChain, serverSelf, wanted, selfChain, savingChain, saveChain]);
+    if (!dueling || server?.chain_mode === undefined || savingChain) return;
+    const differs =
+      server.chain_mode !== wanted ||
+      server.self_chain !== selfChain ||
+      server.choose_order !== chooseOrder;
+    if (differs)
+      saveChain({ chain_mode: wanted, self_chain: selfChain, choose_order: chooseOrder });
+  }, [dueling, server, wanted, selfChain, chooseOrder, savingChain, saveChain]);
   const say = useMutation({
     mutationFn: async (emote: string) =>
       (
@@ -221,6 +231,8 @@ export function DuelPage() {
         onChainMode={setChainMode}
         selfChain={selfChain}
         onSelfChain={setSelfChain}
+        chooseOrder={chooseOrder}
+        onChooseOrder={setChooseOrder}
       />
     </>
   );
@@ -422,6 +434,8 @@ function DuelSettings(props: {
   onChainMode: (value: ChainMode) => void;
   selfChain: boolean;
   onSelfChain: (value: boolean) => void;
+  chooseOrder: boolean;
+  onChooseOrder: (value: boolean) => void;
 }) {
   return (
     <div className="duel-settings">
@@ -457,6 +471,15 @@ function DuelSettings(props: {
       >
         <option value="skip">Não perguntar</option>
         <option value="ask">Perguntar</option>
+      </select>
+      <label htmlFor="duel-order">Ordem dos efeitos simultâneos</label>
+      <select
+        id="duel-order"
+        value={props.chooseOrder ? "choose" : "auto"}
+        onChange={(event) => props.onChooseOrder(event.target.value === "choose")}
+      >
+        <option value="auto">Automática</option>
+        <option value="choose">Eu escolho</option>
       </select>
     </div>
   );

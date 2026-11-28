@@ -96,7 +96,7 @@ semente, os decks e a lista de respostas: a engine refaz o resto (ADR 0001).
     jogador e manda `duel.emote` para o outro; a mesa traz a frase dos últimos 8 s, então quem
     está sem tempo real também vê. Uma frase a cada 3 s (429). Vale também depois do fim, para
     o "bom duelo".
-20. **Modo da corrente** (escopo 3.7; GXP-84, GXP-143 e GXP-145), como no Master Duel:
+20. **Modo da corrente** (escopo 3.7; GXP-84, GXP-143, GXP-145 e GXP-148), como no Master Duel:
     "auto" (o padrão) passa sozinho a janela em que nenhuma carta do jogador tem motivo para
     responder (o `spe_count` da engine é zero); "always" pergunta em toda janela, até sem o que
     encadear, e o oponente não descobre nada pelo passe automático; "never" só pergunta a
@@ -106,8 +106,10 @@ semente, os decks e a lista de respostas: a engine refaz o resto (ADR 0001).
     front manda o modo ao apertar e ao soltar). No "auto", o servidor também passa a janela em
     que o último elo da corrente é do próprio jogador, como o Self Chain do Master Duel, a
     menos que ele peça para encadear nos próprios efeitos (`match_players.self_chain`;
-    GXP-146). O passe que o jogador dá entra nas respostas como qualquer outra, então o replay
-    não muda.
+    GXP-146). Quando vários efeitos ativam juntos, o servidor responde a ordem da corrente
+    (`sort_chain`) com a ordem em que a engine mandou, a menos que o jogador peça para escolher
+    (`match_players.choose_order`; GXP-148). O passe e a ordem que o servidor dá entram nas
+    respostas como qualquer outra, então o replay não muda.
 21. **Mesa sem rolar, com modais** (pedido do Pedro em 20/11/2026; GXP-99): a página do duelo
     ocupa a tela que sobra embaixo da barra do topo, sem a faixa de confirmar e-mail e sem o
     rodapé. A zona da mesa cabe na largura e na altura (`--zone` com `cqi` e `cqh`, a parte fixa

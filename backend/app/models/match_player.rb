@@ -15,5 +15,5 @@ class MatchPlayer < ApplicationRecord
   belongs_to :user, optional: true
 
   validates :chain_mode, inclusion: { in: CHAIN_MODES }
-  validates :self_chain, inclusion: { in: [ true, false ] }
+  validates :self_chain, :choose_order, inclusion: { in: [ true, false ] }
 end
