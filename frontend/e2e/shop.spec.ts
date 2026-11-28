@@ -239,6 +239,43 @@ test("comprar 10 abre um pacote por vez, cada um com as 5 cartas dele", async ({
   await expect(page.getByRole("button", { name: "Comprar 1", exact: true })).toBeVisible();
 });
 
+test("na compra de 10, Ver tudo pula as aberturas e lista as cartas, as novas primeiro", async ({
+  page,
+}) => {
+  await mockShop(page);
+  await page.route("**/api/shop", (route) =>
+    route.fulfill({ json: { data: { ...shop, balance: 1000 } } }),
+  );
+  await page.goto("/loja");
+  await page.getByRole("button", { name: "Comprar 10 (500 DP)" }).click();
+
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Ver tudo" }).click();
+  await expect(
+    dialog.getByRole("heading", { name: "Beginner Monsters: 10 pacotes" }),
+  ).toBeVisible();
+  await expect(dialog.getByRole("status")).toHaveText("Todas as 50 cartas da compra.");
+  // Cada carta numa raridade é uma linha, com quantas vieram (GXP-151).
+  await expect(
+    dialog.getByRole("list", { name: "Cartas da compra" }).getByRole("listitem"),
+  ).toHaveText([
+    "Mago NegroUltra RaraNova20 cópias",
+    "Pote da GanânciaComumNova20 cópias",
+    "Mundo ClaroComum10 cópias",
+  ]);
+  await expect(dialog.getByRole("button", { name: "Pacote 1", exact: true })).toBeFocused();
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(results.violations).toEqual([]);
+
+  // Do resumo, volta para a abertura de qualquer pacote, já com as cartas viradas.
+  await dialog.getByRole("button", { name: "Pacote 3", exact: true }).click();
+  await expect(
+    dialog.getByRole("heading", { name: "Pacote 3 de 10: Beginner Monsters" }),
+  ).toBeVisible();
+  await expect(dialog.getByRole("status")).toHaveText("5 de 5 cartas viradas.");
+  await expect(dialog.getByRole("button", { name: "Abrir o próximo pacote" })).toBeFocused();
+});
+
 test("sem DP para mais um, Abrir outro desativa e diz quanto falta", async ({ page }) => {
   await mockShop(page);
   await page.route("**/api/shop/purchases", (route) =>
