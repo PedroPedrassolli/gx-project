@@ -28,7 +28,7 @@ class Matches::GameTest < ActiveSupport::TestCase
 
   it "com 'sempre perguntar', a corrente sem opção vira pergunta para aquele jogador" do
     match = Match.create!(mode: "1x1", banlist: true, destiny_draw: false, seed: [ 1, 2, 3, 4 ], started_at: Time.current)
-    2.times { |team| match.players.create!(team:, seat: team, always_chain: team == 0, deck: { main: [ CHAMBERLAIN ] * 40, extra: [] }) }
+    2.times { |team| match.players.create!(team:, seat: team, chain_mode: team == 0 ? "always" : "auto", deck: { main: [ CHAMBERLAIN ] * 40, extra: [] }) }
     Matches::Game.new(match).start!
 
     assert_equal [ "select_chain", 0, [] ], [ match.prompt["type"], match.prompt_team, match.prompt["chains"] ]
@@ -45,7 +45,7 @@ class Matches::GameTest < ActiveSupport::TestCase
   it "na corrente, passa sozinho quando nenhuma carta tem motivo para responder, como o modo Automático" do
     match = Match.create!(mode: "1x1", banlist: true, destiny_draw: false, seed: [ 1, 2, 3, 4 ], started_at: Time.current)
     match.players.create!(team: 0, seat: 0, deck: { main: [ CHAMBERLAIN ] * 40, extra: [] })
-    match.players.create!(team: 1, seat: 1, always_chain: true, deck: { main: [ CHAMBERLAIN ] * 40, extra: [] })
+    match.players.create!(team: 1, seat: 1, chain_mode: "always", deck: { main: [ CHAMBERLAIN ] * 40, extra: [] })
     game = Matches::Game.new(match)
 
     # Só a carta que dá para ativar a qualquer hora, fora do momento sugerido: passa.
@@ -53,9 +53,13 @@ class Matches::GameTest < ActiveSupport::TestCase
     # Com motivo (resposta ao que aconteceu, ou o momento sugerido), ou obrigatória: pergunta.
     assert_nil game.send(:automatic, chain_prompt(0, spe_count: 1))
     assert_nil game.send(:automatic, chain_prompt(0, spe_count: 0, forced: true))
-    # "Sempre perguntar" (GXP-84) vê toda janela, até a sem nada para encadear.
+    # "Sempre" (GXP-84) vê toda janela, até a sem nada para encadear.
     assert_nil game.send(:automatic, chain_prompt(1, spe_count: 0))
     assert_nil game.send(:automatic, chain_prompt(1, spe_count: 0, chains: []))
+    # "Nunca" (GXP-145) passa até a com motivo; a obrigatória continua perguntando.
+    match.players.find { |player| player.team == 1 }.update!(chain_mode: "never")
+    assert_equal Matches::Game::PASS, game.send(:automatic, chain_prompt(1, spe_count: 1))
+    assert_nil game.send(:automatic, chain_prompt(1, spe_count: 1, forced: true))
   end
 
   it "o computador decide a própria corrente: o passe automático dele é só sem nada para encadear" do

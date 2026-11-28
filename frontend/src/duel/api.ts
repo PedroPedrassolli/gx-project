@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { request } from "../api.ts";
 import type { CardDetail } from "../catalog/cards.ts";
+import type { ChainMode } from "./chainSetting.ts";
 import { POLL_MS, type RealtimeMode } from "../realtime/useRealtime.ts";
 
 // A partida pela API (ADR 0011). A mesa vem pronta do servidor, já sem o que o jogador não
@@ -97,7 +98,7 @@ export type MatchState = {
   deadline_at?: string | null;
   turn_time_left?: number;
   ends_at?: string | null; // null: duelo sem limite de tempo
-  always_chain?: boolean; // "sempre perguntar" na corrente, como o servidor guardou
+  chain_mode?: ChainMode; // o modo da corrente, como o servidor guardou (GXP-145)
   rewards?: Rewards | null; // no fim: o DP do duelo, linha por linha
   seq: number;
   you: number;

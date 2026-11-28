@@ -83,12 +83,13 @@ class Api::MatchesController < Api::BaseController
     render json: { data: }
   end
 
-  # POST /api/matches/:id/settings: { always_chain }. "Sempre perguntar" na corrente (escopo
-  # 3.7): vale das próximas perguntas em diante. O navegador guarda a escolha e manda em cada
-  # duelo.
+  # POST /api/matches/:id/settings: { chain_mode }. O modo da corrente (escopo 3.7; GXP-145):
+  # "auto", "always" ou "never", das próximas perguntas em diante. O navegador guarda a escolha
+  # e manda em cada duelo.
   def settings
-    @player.update!(always_chain: ActiveModel::Type::Boolean.new.cast(params[:always_chain]) || false)
-    head :no_content
+    return head :no_content if @player.update(chain_mode: params[:chain_mode])
+
+    render_error(:unprocessable_content, "Esse modo de corrente não existe.")
   end
 
   private
@@ -126,7 +127,7 @@ class Api::MatchesController < Api::BaseController
       seq: @match.responses.size, you: team, room_code: @match.room&.code,
       deadline_at: @match.deadline_at&.iso8601, turn_time_left: @match.turn_time_left,
       ends_at: @match.ends_at&.iso8601,
-      always_chain: @match.players.find { |player| player.team == team }&.always_chain,
+      chain_mode: @match.players.find { |player| player.team == team }&.chain_mode,
       # No fim, o DP que o jogador ganhou, linha por linha (GXP-85; Economy::DuelRewards).
       rewards: @match.players.find { |player| player.team == team }&.rewards,
       # Contra o computador: o personagem (ADR 0013).

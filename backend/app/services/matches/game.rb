@@ -300,21 +300,24 @@ module Matches
       end
     end
 
-    # A corrente que o servidor passa sozinho (GXP-143), como o modo Automático do YGOPro e do
-    # Master Duel: sem nada para encadear ou, para quem joga, sem carta com motivo para
-    # responder naquele momento. O spe_count da engine conta as cartas que respondem ao que
-    # aconteceu (invocação, ataque, ativação) e as que estão no momento que o script sugere; a
-    # carta que dá para ativar a qualquer hora (Scapegoat) não pergunta a cada passo. O
-    # computador decide a corrente dele, e "sempre perguntar" (GXP-84) vê toda janela.
+    # A corrente que o servidor passa sozinho, pelo modo de cada jogador (GXP-145). A
+    # obrigatória sempre pergunta; "always" (GXP-84) vê toda janela e "never" passa o resto.
+    # No "auto" (GXP-143), como no YGOPro e no Master Duel: passa sem nada para encadear ou,
+    # para quem joga, sem carta com motivo para responder. O spe_count da engine conta as
+    # cartas que respondem ao que aconteceu (invocação, ataque, ativação) e as que estão no
+    # momento que o script sugere; a que dá para ativar a qualquer hora (Scapegoat) não
+    # pergunta a cada passo. O computador decide a corrente dele.
     def pass_chain?(prompt)
-      return false if prompt[:forced] || always_asks?(prompt[:player])
+      return false if prompt[:forced]
 
-      prompt[:chains].empty? || (prompt[:spe_count].to_i.zero? && !bot?(prompt[:player]))
+      case chain_mode(prompt[:player])
+      when "always" then false
+      when "never" then true
+      else prompt[:chains].empty? || (prompt[:spe_count].to_i.zero? && !bot?(prompt[:player]))
+      end
     end
 
-    # "Sempre perguntar" (GXP-84): esse time quer a pergunta da corrente mesmo sem o que
-    # encadear, para o oponente não saber pelo passe automático.
-    def always_asks?(team) = @match.players.any? { |player| player.team == team && player.always_chain }
+    def chain_mode(team) = @match.players.find { |player| player.team == team }&.chain_mode
 
     # 2 é empate: ninguém vence.
     def finish(win)

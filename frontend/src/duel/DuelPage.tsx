@@ -16,7 +16,8 @@ import { commandsByPlace, isCommandPrompt, phaseCommands } from "./commands.ts";
 import { DuelDetail } from "./DuelDetail.tsx";
 import { CardActionsDialog, CommandsDialog, PlainDialog, PromptDialog } from "./DuelDialogs.tsx";
 import { ChainStack, DuelLog } from "./DuelSide.tsx";
-import { useAlwaysChain } from "./chainSetting.ts";
+import { ChainModeButton } from "./ChainModeButton.tsx";
+import { CHAIN_MODES, useChainMode, type ChainMode } from "./chainSetting.ts";
 import { withEngineCards } from "./engineCards.ts";
 import { DuelBar, ResultDialog } from "./DuelStatus.tsx";
 import { EmotePicker, useEmoteBubbles } from "./Emotes.tsx";
@@ -108,24 +109,26 @@ export function DuelPage() {
   );
   const packs = catalog.data?.packNames ?? NO_PACKS;
   const emotes = useEmoteBubbles(match.data?.players ?? []);
-  // "Sempre perguntar" (GXP-84): o navegador guarda; quando a mesa diz outra coisa (duelo
-  // novo, ou a escolha mudou), manda a do navegador.
-  const [alwaysChain, setAlwaysChain] = useAlwaysChain();
+  // O modo da corrente (GXP-145): o navegador guarda; quando a mesa diz outra coisa (duelo
+  // novo, ou a escolha mudou), manda a do navegador. Segurando o botão, vale "Sempre".
+  const [chainMode, setChainMode] = useChainMode();
+  const [holding, setHolding] = useState(false);
+  const wanted: ChainMode = holding ? "always" : chainMode;
   const { mutate: saveChain, isPending: savingChain } = useMutation({
-    mutationFn: (value: boolean) =>
-      request("POST", `/api/matches/${id}/settings`, { always_chain: value }),
+    mutationFn: (value: ChainMode) =>
+      request("POST", `/api/matches/${id}/settings`, { chain_mode: value }),
     onSuccess: (_, value) =>
       client.setQueryData(matchKey(id), (old: MatchState | undefined) =>
-        old ? { ...old, always_chain: value } : old,
+        old ? { ...old, chain_mode: value } : old,
       ),
   });
-  const serverChain = match.data?.always_chain;
+  const serverChain = match.data?.chain_mode;
   const dueling = match.data?.status === "dueling";
   useEffect(() => {
-    if (dueling && serverChain !== undefined && serverChain !== alwaysChain && !savingChain) {
-      saveChain(alwaysChain);
+    if (dueling && serverChain !== undefined && serverChain !== wanted && !savingChain) {
+      saveChain(wanted);
     }
-  }, [dueling, serverChain, alwaysChain, savingChain, saveChain]);
+  }, [dueling, serverChain, wanted, savingChain, saveChain]);
   const say = useMutation({
     mutationFn: async (emote: string) =>
       (
@@ -199,8 +202,8 @@ export function DuelPage() {
       <DuelSettings
         motion={motion}
         onMotion={setMotion}
-        alwaysChain={alwaysChain}
-        onAlwaysChain={setAlwaysChain}
+        chainMode={chainMode}
+        onChainMode={setChainMode}
       />
     </>
   );
@@ -244,6 +247,16 @@ export function DuelPage() {
         surrendering={giveUp.isPending}
         onSurrender={() => giveUp.mutate()}
         onTimeUp={() => match.refetch()}
+        chain={
+          dueling && (
+            <ChainModeButton
+              mode={chainMode}
+              holding={holding}
+              onMode={setChainMode}
+              onHold={setHolding}
+            />
+          )
+        }
       >
         {/* Contra o computador, não há quem leia as frases. */}
         {!state.character && (
@@ -388,8 +401,8 @@ function TurnActions(props: {
 function DuelSettings(props: {
   motion: Motion;
   onMotion: (value: Motion) => void;
-  alwaysChain: boolean;
-  onAlwaysChain: (value: boolean) => void;
+  chainMode: ChainMode;
+  onChainMode: (value: ChainMode) => void;
 }) {
   return (
     <div className="duel-settings">
@@ -408,11 +421,14 @@ function DuelSettings(props: {
       <label htmlFor="duel-chain">Perguntar na corrente</label>
       <select
         id="duel-chain"
-        value={props.alwaysChain ? "always" : "auto"}
-        onChange={(event) => props.onAlwaysChain(event.target.value === "always")}
+        value={props.chainMode}
+        onChange={(event) => props.onChainMode(event.target.value as ChainMode)}
       >
-        <option value="auto">Automático</option>
-        <option value="always">Sempre</option>
+        {CHAIN_MODES.map(([value, label]) => (
+          <option key={value} value={value}>
+            {label}
+          </option>
+        ))}
       </select>
     </div>
   );

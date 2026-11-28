@@ -6,8 +6,16 @@ class MatchPlayer < ApplicationRecord
   # Uma frase a cada tanto, e por quanto tempo a última aparece na mesa de quem consulta.
   EMOTE_EVERY = 3.seconds
   EMOTE_SHOWN = 8.seconds
+  # O modo da corrente (GXP-145): "auto" só pergunta quando alguma carta tem motivo para
+  # responder (GXP-143), "always" pergunta em toda janela (GXP-84) e "never" só na obrigatória.
+  CHAIN_MODES = %w[auto always never].freeze
+
+  # O "sempre perguntar" virou o chain_mode "always"; a coluna sai no próximo deploy.
+  self.ignored_columns += [ "always_chain" ]
 
   belongs_to :match
   # Sem dono quando a conta foi apagada.
   belongs_to :user, optional: true
+
+  validates :chain_mode, inclusion: { in: CHAIN_MODES }
 end

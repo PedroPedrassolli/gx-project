@@ -175,15 +175,15 @@ class Api::MatchesControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ 200, "hello" ], [ session.response.status, match.players.find_by!(team: 0).emote ]
   end
 
-  it "'sempre perguntar' fica guardado no jogador e volta na mesa" do
+  it "o modo da corrente fica guardado no jogador e volta na mesa; modo que não existe é recusado" do
     session = session_for(first)
-    session.post settings_api_match_path(match), params: { always_chain: true }, as: :json
-    assert_equal [ 204, true ], [ session.response.status, match.players.find_by!(team: 0).always_chain ]
+    session.post settings_api_match_path(match), params: { chain_mode: "never" }, as: :json
+    assert_equal [ 204, "never" ], [ session.response.status, match.players.find_by!(team: 0).chain_mode ]
 
     session.get api_match_path(match)
-    assert_equal true, session.response.parsed_body.dig("data", "always_chain")
-    session.post settings_api_match_path(match), params: {}, as: :json
-    assert_equal false, match.players.find_by!(team: 0).always_chain
+    assert_equal "never", session.response.parsed_body.dig("data", "chain_mode")
+    session.post settings_api_match_path(match), params: { chain_mode: "talvez" }, as: :json
+    assert_equal [ 422, "never" ], [ session.response.status, match.players.find_by!(team: 0).chain_mode ]
   end
 
   it "no fim, a mesa traz o DP do duelo de quem consulta; durante o duelo, nada" do
