@@ -2678,7 +2678,8 @@ html:has(.deck-bar) {
 }
 
 .pack-price,
-.pack-hint {
+.pack-hint,
+.pack-missing {
   color: var(--color-muted);
   font-size: 0.875rem;
 }

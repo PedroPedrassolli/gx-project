@@ -106,6 +106,17 @@ export function ShopPage() {
             <p className="pack-price">
               {number(pack.price)} DP, {pack.cards_per_pack} cartas
             </p>
+            {/* Quanto do pacote falta na coleção (GXP-152): o link abre a coleção em "Todas",
+                só com as cartas dele, e as que faltam aparecem apagadas. */}
+            {pack.card_count > 0 && (
+              <p className="pack-missing">
+                <Link to={`/colecao?pacote=${pack.id}&ver=todas`}>
+                  {pack.missing === 0
+                    ? `Você tem todas as ${pack.card_count} cartas`
+                    : `Faltam ${pack.missing} de ${pack.card_count} cartas`}
+                </Link>
+              </p>
+            )}
             {pack.available ? (
               <>
                 <p className="pack-buy">
