@@ -19,6 +19,7 @@ import { ChainStack, DuelLog } from "./DuelSide.tsx";
 import { ChainModeButton } from "./ChainModeButton.tsx";
 import { CHAIN_MODES, useChainMode, useSelfChain, type ChainMode } from "./chainSetting.ts";
 import { withEngineCards } from "./engineCards.ts";
+import { chainReason } from "./log.ts";
 import { DuelBar, ResultDialog } from "./DuelStatus.tsx";
 import { EmotePicker, useEmoteBubbles } from "./Emotes.tsx";
 import { withEmote, type EmotePlayer } from "./emotes.ts";
@@ -188,6 +189,16 @@ export function DuelPage() {
     you: state.you,
     cards,
     language,
+    // O que abriu a janela de corrente (GXP-147).
+    reason:
+      prompt?.type === "select_chain"
+        ? chainReason(Number(prompt.hint_timing ?? 0), state.view.events ?? [], chain, {
+            you: state.you,
+            names,
+            cards,
+            language,
+          })
+        : undefined,
     pending: answer.isPending,
     error: answer.error?.message,
     onAnswer: (response: Record<string, unknown>) => answer.mutate(response),

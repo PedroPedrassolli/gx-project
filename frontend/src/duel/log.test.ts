@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { describe } from "./log.ts";
+import { chainReason, describe } from "./log.ts";
 
 const cards = new Map([
   [46986414, { id: 1, code: 46986414, name: "Dark Magician", name_pt: "Mago Negro" }],
@@ -62,4 +62,18 @@ test("corrente, ataque, PV e o fim", () => {
   assert.equal(line({ type: "lp", kind: "cost", team: 0, amount: 800 }), "Você pagou 800 PV.");
   assert.equal(line({ type: "win", player: 1, reason: 0 }), "Syrus venceu.");
   assert.equal(line({ type: "win", player: 2, reason: 0 }), "Empate.");
+});
+
+test("a janela de corrente diz o que a abriu: o elo, o que aconteceu ou o momento", () => {
+  const summon = { id: 7, type: "summon", kind: "normal", code: 89631139, ...at(1, 4, 2) };
+  const link = { code: 46986414, link: 2, ...at(0, 8, 1) };
+
+  assert.equal(chainReason(0, [summon], [link], ctx), "Elo 2: você ativou Mago Negro.");
+  assert.equal(chainReason(0x40, [summon], [], ctx), "Syrus invocou Blue-Eyes White Dragon.");
+  // A troca de fase não vale como motivo: vale o momento que a engine manda.
+  assert.equal(
+    chainReason(0x8, [summon, { id: 8, type: "phase", phase: 0x08 }], [], ctx),
+    "Começo da Fase de Batalha.",
+  );
+  assert.equal(chainReason(0, [], [], ctx), null);
 });

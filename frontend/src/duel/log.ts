@@ -1,11 +1,11 @@
 import { displayName, type CardSummary, type Language } from "../catalog/cards.ts";
-import type { DuelEvent, Place } from "./api.ts";
+import type { ChainLink, DuelEvent, Place } from "./api.ts";
 
 // Uma linha do log da mesa para cada evento do duelo (Duel::Events). Nil quando o evento não
 // vale uma linha (as fases que a trilha da mesa já mostra, a corrente que terminou, a carta
 // que entra no campo pela invocação, que já tem linha própria).
 
-type Context = {
+export type Context = {
   you: number;
   names: string[];
   cards: Map<number, CardSummary>;
@@ -167,4 +167,33 @@ export function describe(event: DuelEvent, ctx: Context): string | null {
     default:
       return null;
   }
+}
+
+// Os momentos da engine (TIMING_*) que abrem uma janela de corrente sem um evento novo: a
+// pergunta diz em que momento está. O primeiro que bate vale.
+const TIMINGS: [number, string][] = [
+  [0x1000, "Ataque declarado."],
+  [0x4000, "Cálculo de dano."],
+  [0x2000, "Etapa de Dano."],
+  [0x8, "Começo da Fase de Batalha."],
+  [0x10, "Fim da Fase de Batalha."],
+  [0x4, "Fim da Fase Principal."],
+  [0x20, "Fase Final."],
+  [0x2, "Fase de Apoio."],
+  [0x1, "Fase de Compra."],
+];
+
+// O que abriu a janela de corrente (GXP-147), como o Master Duel mostra: o último elo da
+// corrente aberta; senão, o que acabou de acontecer na mesa; senão, o momento do turno.
+export function chainReason(
+  timing: number,
+  events: DuelEvent[],
+  chain: ChainLink[],
+  ctx: Context,
+): string | null {
+  const link = chain.at(-1);
+  if (link) return describe({ id: 0, type: "chain", ...link }, ctx);
+  const last = events.at(-1);
+  const text = last && !["turn", "phase"].includes(last.type) ? describe(last, ctx) : null;
+  return text ?? TIMINGS.find(([bit]) => (timing & bit) !== 0)?.[1] ?? null;
 }

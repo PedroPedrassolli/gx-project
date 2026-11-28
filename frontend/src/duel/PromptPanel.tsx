@@ -103,19 +103,22 @@ function body(props: Props): ReactNode {
       return <CommandList {...props} />;
     case "select_chain":
       return (
-        <p className="actions">
-          {list(prompt, "chains").map((card, index) => (
-            <Choice
-              key={index}
-              label={`Encadear ${cardLabel(card, props)}`}
-              detail={card.text}
-              onClick={() => onAnswer({ index })}
-            />
-          ))}
-          {!prompt.forced && (
-            <Choice label="Não encadear" onClick={() => onAnswer({ index: -1 })} />
-          )}
-        </p>
+        <>
+          {props.reason && <p className="prompt-reason">{props.reason}</p>}
+          <p className="actions">
+            {list(prompt, "chains").map((card, index) => (
+              <Choice
+                key={index}
+                label={`Encadear ${cardLabel(card, props)}`}
+                detail={card.text}
+                onClick={() => onAnswer({ index })}
+              />
+            ))}
+            {!prompt.forced && (
+              <Choice label="Não encadear" onClick={() => onAnswer({ index: -1 })} />
+            )}
+          </p>
+        </>
       );
     case "select_effectyn":
     case "select_yesno":
