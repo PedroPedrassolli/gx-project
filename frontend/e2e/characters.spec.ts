@@ -62,6 +62,7 @@ async function mockCharacters(page: Page, { decks = DECKS } = {}) {
 test("o deck do personagem vencido vira receita: cria o deck e diz o que falta, com o pacote", async ({
   page,
 }) => {
+  await mockSession(page, { loggedIn: true });
   await mockCharacters(page);
   await page.route("**/api/cards", (route) =>
     route.fulfill({
