@@ -39,6 +39,7 @@ Rails.application.routes.draw do
     post "realtime/token" => "realtime_tokens#create", as: :realtime_token
     resources :characters, only: :index do
       post :duels, on: :member, action: :duel
+      post :recipe, on: :member
     end
     resources :matches, only: :show do
       post :responses, on: :member, action: :respond

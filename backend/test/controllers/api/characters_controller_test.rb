@@ -67,4 +67,19 @@ class Api::CharactersControllerTest < ActionDispatch::IntegrationTest
     post duels_api_character_path("chumley"), params: { deck_id: [ jaden.decks.sole.id ] }, as: :json
     assert_response :not_found
   end
+
+  it "a receita do personagem vencido cria o deck e diz o que falta; antes de vencer, recusa (GXP-154)" do
+    load_character_cards("chumley")
+    log_in
+    post recipe_api_character_path("chumley"), as: :json
+    assert_equal [ 422, "Vença Chumley para usar o deck dele como receita." ], [ response.status, error ]
+
+    jaden.character_wins.create!(character: "chumley", wins: 1)
+    post recipe_api_character_path("chumley"), as: :json
+    assert_response :created
+    data = response.parsed_body["data"]
+    assert_equal [ jaden.decks.sole.id, "Oz Show (Chumley)", 45 ], [ data["deck_id"], data["name"], data["missing"].sum { |item| item["quantity"] } ]
+    post recipe_api_character_path("pegasus"), as: :json
+    assert_response :not_found
+  end
 end

@@ -4517,6 +4517,14 @@ button.pile-card {
   color: var(--color-muted);
 }
 
+/* O que falta da receita (GXP-154): uma carta por linha, com as cópias e os pacotes. */
+.recipe-missing {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.5rem 0 0;
+  padding: 0 0 0 1.25rem;
+}
+
 /* Bloqueado: a carta do prêmio apagada e a borda tracejada; o texto continua legível. */
 .character.locked {
   border-style: dashed;

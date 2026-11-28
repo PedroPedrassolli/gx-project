@@ -57,6 +57,10 @@ aqui deve ser possível vencer."
    computador dá para pensar com calma, e o duelo largado fica esperando a volta do jogador (o
    aviso "Voltar para a mesa" aparece em todas as telas). As vitórias ficam em
    `character_wins` (uma linha por jogador e personagem), que também entram no arquivo da LGPD.
+10. **Receita** (`POST /api/characters/:id/recipe`; GXP-154), como no Link Evolution: depois de
+    vencer o personagem, o deck dele vira um deck do jogador (`Decks::Recipe`), só com as
+    cópias que ele tem, e pode ficar incompleto, como rascunho. A resposta traz o que falta,
+    com os pacotes onde cada carta sai. Conta no limite de decks da conta.
 
 ## Consequências
 

@@ -22,6 +22,18 @@ class Api::CharactersController < Api::BaseController
     render_error(:unprocessable_content, error.message)
   end
 
+  # POST /api/characters/:id/recipe: o deck do personagem vencido vira um deck do jogador, com
+  # as cartas que ele tem (GXP-154). As que faltam vêm na resposta, com os pacotes onde saem.
+  def recipe
+    character = Characters::Roster.find(params[:id].to_s) || raise(ActiveRecord::RecordNotFound)
+    recipe = Decks::Recipe.new(current_user, character)
+    return render_error(:unprocessable_content, "Confira o deck.", recipe.deck.errors.to_hash) unless recipe.save
+
+    render json: { data: { deck_id: recipe.deck.id, name: recipe.deck.name, missing: recipe.missing } }, status: :created
+  rescue Decks::Recipe::Refused => error
+    render_error(:unprocessable_content, error.message)
+  end
+
   private
 
   def character_json(character, progress, card)

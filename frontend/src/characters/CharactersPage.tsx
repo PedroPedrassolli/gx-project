@@ -4,7 +4,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { SESSION_KEY, useSession } from "../account/session.ts";
 import { CardImage } from "../catalog/CardImage.tsx";
 import { IMAGE_WIDTHS, displayName } from "../catalog/cards.ts";
-import { catalogQuery } from "../catalog/data.ts";
+import { catalogQuery, useCatalog } from "../catalog/data.ts";
 import { useCardLanguage } from "../catalog/language.ts";
 import { useDecks, type DeckSummary } from "../decks/api.ts";
 import { deckSizeProblem } from "../decks/deck.ts";
@@ -13,6 +13,7 @@ import { usePageTitle } from "../pageTitle.ts";
 import {
   byGroup,
   charactersKey,
+  createRecipe,
   nextCharacter,
   startDuel,
   useCharacters,
@@ -31,6 +32,7 @@ export function CharactersPage() {
   const characters = useCharacters(Boolean(user));
   const decks = useDecks(Boolean(user));
   const [params, setParams] = useSearchParams();
+  const [recipeFor, setRecipeFor] = useState<Character | null>(null);
   const client = useQueryClient();
   // Enquanto o jogador escolhe, chega o que o duelo vai usar: o catálogo (nome e imagem das
   // cartas da mesa) e o código da tela do duelo. A mesa abre pronta (GXP-107).
@@ -71,6 +73,7 @@ export function CharactersPage() {
                   character={character}
                   next={character.id === next?.id}
                   onDuel={() => setParams({ duelar: character.id })}
+                  onRecipe={() => setRecipeFor(character)}
                 />
               ))}
             </ol>
@@ -83,13 +86,19 @@ export function CharactersPage() {
           onClose={() => setParams({}, { replace: true })}
         />
       )}
+      {recipeFor && <RecipeDialog character={recipeFor} onClose={() => setRecipeFor(null)} />}
     </main>
   );
 }
 
 // Um degrau da escada (GXP-134): o número (ou o ✓ de quem já foi vencido), a carta do prêmio
 // grande e o texto. O próximo a vencer ganha o destaque.
-function CharacterItem(props: { character: Character; next: boolean; onDuel: () => void }) {
+function CharacterItem(props: {
+  character: Character;
+  next: boolean;
+  onDuel: () => void;
+  onRecipe: () => void;
+}) {
   const { character, onDuel } = props;
   const [language] = useCardLanguage();
   const card = character.signature;
@@ -125,6 +134,12 @@ function CharacterItem(props: { character: Character; next: boolean; onDuel: () 
             <button type="button" className="cta" onClick={onDuel}>
               Duelar<span className="visually-hidden"> contra {character.name}</span>
             </button>
+            {character.status === "beaten" && (
+              <button type="button" className="secondary" onClick={props.onRecipe}>
+                Usar como receita
+                <span className="visually-hidden"> o deck de {character.name}</span>
+              </button>
+            )}
           </>
         )}
       </div>
@@ -251,6 +266,96 @@ function DeckDialog(props: {
         )}
         <button type="button" className="secondary" onClick={() => dialog.current?.close()}>
           Cancelar
+        </button>
+      </p>
+    </dialog>
+  );
+}
+
+// A receita (GXP-154), como no Link Evolution: o deck do personagem vencido vira um deck seu,
+// com as cartas que você tem. Depois de criar, o modal diz o que falta e em que pacote sai.
+function RecipeDialog(props: { character: Character; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const client = useQueryClient();
+  const catalog = useCatalog();
+  const [language] = useCardLanguage();
+  const create = useMutation({
+    mutationFn: () => createRecipe(props.character.id),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["decks"] }),
+  });
+  useEffect(() => {
+    if (!dialog.current?.open) dialog.current?.showModal();
+  }, []);
+
+  const recipe = create.data;
+  const missing = recipe?.missing ?? [];
+  const total = missing.reduce((sum, item) => sum + item.quantity, 0);
+  const cardName = (id: number) => {
+    const card = catalog.data?.byId.get(id);
+    return card ? displayName(card, language) : `Carta ${id}`;
+  };
+  return (
+    <dialog
+      ref={dialog}
+      className="duel-dialog deck-dialog"
+      closedby="any"
+      aria-labelledby="recipe-title"
+      onClose={props.onClose}
+    >
+      <h2 id="recipe-title">Receita: {props.character.deck}</h2>
+      {!recipe ? (
+        <p className="hint">
+          Cria um deck novo com as cartas desse deck que você tem. As que faltarem aparecem aqui,
+          com o pacote onde saem.
+        </p>
+      ) : (
+        <>
+          <p role="status">Deck criado: {recipe.name}.</p>
+          {total === 0 ? (
+            <p>Você tem todas as cartas do deck.</p>
+          ) : (
+            <>
+              <h3 id="recipe-missing">Faltam {total === 1 ? "1 carta" : `${total} cartas`}</h3>
+              <ul className="recipe-missing" aria-labelledby="recipe-missing">
+                {missing.map((item) => (
+                  <li key={item.card_id}>
+                    {cardName(item.card_id)}{" "}
+                    <span className="hint">
+                      ({item.quantity === 1 ? "1 cópia" : `${item.quantity} cópias`},{" "}
+                      {item.packs.length > 0
+                        ? `sai em ${item.packs.map((pack) => pack.name).join(", ")}`
+                        : "não sai em pacote"}
+                      )
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </>
+      )}
+      {create.error && (
+        <p role="alert" className="form-error">
+          {create.error.message}
+        </p>
+      )}
+      <p className="actions">
+        {recipe ? (
+          <Link className="cta" to={`/decks/${recipe.deck_id}`}>
+            Abrir no Deck Edit
+          </Link>
+        ) : (
+          <button
+            type="button"
+            className="cta"
+            disabled={create.isPending}
+            onClick={() => create.mutate()}
+          >
+            {create.isPending ? "Criando…" : "Criar o deck"}
+          </button>
+        )}
+        <button type="button" className="secondary" onClick={() => dialog.current?.close()}>
+          {recipe ? "Fechar" : "Cancelar"}
         </button>
       </p>
     </dialog>

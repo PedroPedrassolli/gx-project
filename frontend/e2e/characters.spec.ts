@@ -59,6 +59,58 @@ async function mockCharacters(page: Page, { decks = DECKS } = {}) {
   await page.route("**/api/decks", (route) => route.fulfill({ json: { data: decks } }));
 }
 
+test("o deck do personagem vencido vira receita: cria o deck e diz o que falta, com o pacote", async ({
+  page,
+}) => {
+  await mockCharacters(page);
+  await page.route("**/api/cards", (route) =>
+    route.fulfill({
+      json: {
+        data: [
+          { id: 1, name: "Big Koala", card_type: "Monster" },
+          { id: 2, name: "Des Koala", card_type: "Monster" },
+        ],
+      },
+    }),
+  );
+  await page.route("**/api/packs", (route) => route.fulfill({ json: { data: [] } }));
+  // Faltam 1 Big Koala, que sai num pacote, e 2 Des Koala, que não sai em nenhum (GXP-154).
+  const recipe = {
+    deck_id: 7,
+    name: "Deck de Chumley (Chumley)",
+    missing: [
+      { card_id: 1, quantity: 1, packs: [{ id: 10, name: "Pacote dos Coalas" }] },
+      { card_id: 2, quantity: 2, packs: [] },
+    ],
+  };
+  const created = page.waitForRequest("**/api/characters/chumley/recipe");
+  await page.route("**/api/characters/chumley/recipe", (route) =>
+    route.fulfill({ status: 201, json: { data: recipe } }),
+  );
+  await page.goto("/personagens");
+
+  // Só o vencido tem a receita.
+  await expect(page.getByRole("button", { name: /Usar como receita/ })).toHaveCount(1);
+  await page.getByRole("button", { name: "Usar como receita o deck de Chumley" }).click();
+  const dialog = page.getByRole("dialog", { name: "Receita: Deck de Chumley" });
+  await dialog.getByRole("button", { name: "Criar o deck" }).click();
+  await created;
+
+  await expect(dialog.getByRole("status")).toHaveText("Deck criado: Deck de Chumley (Chumley).");
+  await expect(
+    dialog.getByRole("list", { name: "Faltam 3 cartas" }).getByRole("listitem"),
+  ).toHaveText([
+    "Big Koala (1 cópia, sai em Pacote dos Coalas)",
+    "Des Koala (2 cópias, não sai em pacote)",
+  ]);
+  await expect(dialog.getByRole("link", { name: "Abrir no Deck Edit" })).toHaveAttribute(
+    "href",
+    "/decks/7",
+  );
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(results.violations).toEqual([]);
+});
+
 test("sem login, pede para entrar", async ({ page }) => {
   await mockSession(page);
   await page.goto("/personagens");
