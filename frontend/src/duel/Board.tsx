@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CardImage } from "../catalog/CardImage.tsx";
 import { displayName, type CardSummary, type Language } from "../catalog/cards.ts";
 import type { ChainLink, DuelEvent, FieldCard, HandCard, Side, View } from "./api.ts";
+import { targetPlaces } from "./actionable.ts";
 
 // A mesa (escopo 4, "Mesa de duelo"), como numa mesa de verdade: o seu campo embaixo, com a
 // zona de campo e o Extra à esquerda e o cemitério e o deck à direita; o do outro em cima,
@@ -102,8 +103,11 @@ function SideArea(props: Props & { side: Side; opponent?: boolean; onPile: (pile
   const name = props.names[side.team] ?? "Duelista";
   const team = side.team;
   const label = (pile: string, own: string) => (props.opponent ? `${pile} de ${name}` : own);
-  // data-actionable só onde há carta para usar (o atributo some quando é falso).
+  // data-actionable só onde há carta para usar (o atributo some quando é falso); data-target
+  // nos alvos do último elo da corrente (GXP-149).
   const lit = (place: string) => props.actionable?.has(`${team}-${place}`) || undefined;
+  const targets = targetPlaces(props.chain);
+  const aimed = (place: string) => targets.has(`${team}-${place}`) || undefined;
   const open = (title: string, cards: HandCard[], location: number) => () =>
     props.onPile({
       title,
@@ -118,6 +122,7 @@ function SideArea(props: Props & { side: Side; opponent?: boolean; onPile: (pile
         role="group"
         aria-label={`Campo de ${name}`}
         data-actionable={lit("8-5")}
+        data-target={aimed("8-5")}
       >
         {side.field_spell && <CardView {...props} card={side.field_spell} place={`${team}-8-5`} />}
       </div>
@@ -128,6 +133,7 @@ function SideArea(props: Props & { side: Side; opponent?: boolean; onPile: (pile
             className="zone"
             data-place={`${team}-4-${index}`}
             data-actionable={lit(`4-${index}`)}
+            data-target={aimed(`4-${index}`)}
           >
             {card && <CardView {...props} card={card} place={`${team}-4-${index}`} />}
           </li>
@@ -140,6 +146,7 @@ function SideArea(props: Props & { side: Side; opponent?: boolean; onPile: (pile
             className="zone"
             data-place={`${team}-8-${index}`}
             data-actionable={lit(`8-${index}`)}
+            data-target={aimed(`8-${index}`)}
           >
             {card && <CardView {...props} card={card} place={`${team}-8-${index}`} />}
           </li>
@@ -150,6 +157,7 @@ function SideArea(props: Props & { side: Side; opponent?: boolean; onPile: (pile
         className="pile-grave"
         place={`${team}-16`}
         lit={lit("16")}
+        aimed={aimed("16")}
         label={label("Cemitério", "Seu cemitério")}
         pile={side.grave}
         onOpen={open(label("Cemitério", "Seu cemitério"), side.grave, 16)}
@@ -214,6 +222,7 @@ function SideArea(props: Props & { side: Side; opponent?: boolean; onPile: (pile
         type="button"
         className="pile-banished"
         data-actionable={lit("32")}
+        data-target={aimed("32")}
         onClick={open(label("Cartas banidas", "Suas cartas banidas"), side.banished, 32)}
       >
         Banidas {side.banished.length}
@@ -250,8 +259,9 @@ function PileButton(
     pile: HandCard[];
     hideTop?: boolean;
     place?: string;
-    // Tem carta para usar nesta pilha (brilha).
+    // Tem carta para usar nesta pilha (brilha) ou alvo do último elo (GXP-149).
     lit?: boolean;
+    aimed?: boolean;
     onOpen: () => void;
   },
 ) {
@@ -262,6 +272,7 @@ function PileButton(
       className={`zone pile ${props.className}`}
       data-place={props.place}
       data-actionable={props.lit}
+      data-target={props.aimed}
       aria-label={`${props.label}, ${count(props.pile.length)}`}
       onClick={props.onOpen}
     >
@@ -309,7 +320,11 @@ function PileDialog(props: Props & { pile: Pile | null; onClose: () => void }) {
           ) : (
             <ul className="pile-list">
               {props.pile.cards.map(({ card, place }) => (
-                <li key={place} data-actionable={props.actionable?.has(place) || undefined}>
+                <li
+                  key={place}
+                  data-actionable={props.actionable?.has(place) || undefined}
+                  data-target={targetPlaces(props.chain).has(place) || undefined}
+                >
                   <PileCard
                     {...props}
                     card={card}

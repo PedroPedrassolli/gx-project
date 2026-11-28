@@ -50,6 +50,8 @@ export type ChainLink = Place & {
   description?: number;
   text?: string | null;
   negated?: boolean;
+  // Os alvos do elo (GXP-149), só com o lugar: brilham na mesa enquanto a corrente está aberta.
+  targets?: Pick<Place, "controller" | "location" | "sequence">[];
 };
 
 // A carta que o catálogo não tem (uma ficha, uma carta criada por efeito): a mesa manda o

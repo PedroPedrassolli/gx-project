@@ -64,6 +64,16 @@ test("corrente, ataque, PV e o fim", () => {
   assert.equal(line({ type: "win", player: 2, reason: 0 }), "Empate.");
 });
 
+test("o alvo e as cartas que o efeito escolheu viram linha, com o nome só do que este lado vê", () => {
+  const card = (code: number, place = at(1, 4, 2)) => ({ ...place, code });
+  assert.equal(line({ type: "target", cards: [card(89631139)] }), "Alvo: Blue-Eyes White Dragon.");
+  assert.equal(
+    line({ type: "target", cards: [card(89631139), card(0, at(1, 8, 0, 0xa))] }),
+    "Alvos: Blue-Eyes White Dragon e uma carta.",
+  );
+  assert.equal(line({ type: "selected", cards: [card(46986414)] }), "Escolhida: Mago Negro.");
+});
+
 test("a janela de corrente diz o que a abriu: o elo, o que aconteceu ou o momento", () => {
   const summon = { id: 7, type: "summon", kind: "normal", code: 89631139, ...at(1, 4, 2) };
   const link = { code: 46986414, link: 2, ...at(0, 8, 1) };

@@ -69,6 +69,25 @@ class Duel::EventsTest < ActiveSupport::TestCase
     ], events
   end
 
+  it "lê os alvos e as cartas que o efeito escolheu, com o lugar de cada uma (GXP-149)" do
+    events = subject.from([
+      engine_message(83, [ 2 ].pack("L<") + loc(1, 4, 0, 1) + loc(1, 8, 2, 10)),
+      engine_message(80, [ 1 ].pack("L<") + loc(0, 16, 3, 1))
+    ])
+
+    assert_equal [
+      { type: "target", cards: [ at(1, 4, 0, 1), at(1, 8, 2, 10) ] },
+      { type: "selected", cards: [ at(0, 16, 3, 1) ] }
+    ], events
+  end
+
+  it "o alvo com a face para baixo só o dono vê qual é" do
+    target = { type: "target", cards: [ { code: 7, **at(1, 4, 0, 1) }, { code: 8, **at(1, 8, 2, 10) }, { code: 9, **at(1, 16, 0, 1) } ] }
+
+    assert_equal([ 7, 0, 9 ], subject.mask(target, 0)[:cards].pluck(:code))
+    assert_equal([ 7, 8, 9 ], subject.mask(target, 1)[:cards].pluck(:code))
+  end
+
   it "esconde de cada lado o que ele não vê, como a mesa" do
     draw = { type: "draw", team: 0, codes: [ 11, 12 ] }
     assert_equal draw, subject.mask(draw, 0)

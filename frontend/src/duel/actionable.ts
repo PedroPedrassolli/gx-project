@@ -1,4 +1,4 @@
-import type { Place, Prompt } from "./api.ts";
+import type { ChainLink, Place, Prompt } from "./api.ts";
 
 // As listas da pergunta que apontam cartas (Duel::View::PROMPT_LISTS, menos as que a carta
 // deixa de ser escolhida).
@@ -23,11 +23,24 @@ export function actionablePlaces(prompt?: Prompt): Set<string> {
   const places = new Set<string>();
   for (const key of LISTS) {
     const list = prompt?.[key];
-    if (!Array.isArray(list)) continue;
-    for (const card of list as Place[]) {
-      places.add(`${card.controller}-${card.location}-${card.sequence}`);
-      places.add(`${card.controller}-${card.location}`);
-    }
+    if (Array.isArray(list)) addPlaces(places, list as Place[]);
+  }
+  return places;
+}
+
+// Onde estão os alvos do último elo da corrente aberta (GXP-149), nas mesmas chaves: a mesa
+// marca essas cartas enquanto a corrente está aberta.
+export function targetPlaces(chain: ChainLink[] = []): Set<string> {
+  return addPlaces(new Set<string>(), chain.at(-1)?.targets ?? []);
+}
+
+function addPlaces(
+  places: Set<string>,
+  cards: Pick<Place, "controller" | "location" | "sequence">[],
+) {
+  for (const card of cards) {
+    places.add(`${card.controller}-${card.location}-${card.sequence}`);
+    places.add(`${card.controller}-${card.location}`);
   }
   return places;
 }

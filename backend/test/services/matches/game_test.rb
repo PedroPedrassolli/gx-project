@@ -174,6 +174,27 @@ class Matches::GameTest < ActiveSupport::TestCase
     assert_equal [ CHAMBERLAIN, 0x4 ], game.send(:with_codes, event)[:target].values_at(:code, :position)
   end
 
+  it "o alvo fica no último elo e a carta escolhida ganha o código, da mesa ou do movimento (GXP-149)" do
+    match = empty_match
+    game = Matches::Game.new(match)
+    engine = Struct.new(:cards) { def query_location(*) = cards }.new([ nil, nil, { code: CHAMBERLAIN, position: 0x1 } ])
+    game.instance_variable_get(:@session).define_singleton_method(:with_engine) { |&block| block.call(engine) }
+    place = ->(controller, location, sequence) { { controller:, location:, sequence:, position: 0x1 } }
+
+    # O alvo continua na mesa; a escolhida foi banida na mesma jogada.
+    game.send(:log, [
+      { type: "chain", code: 9, **place.call(1, 8, 0), description: 0, link: 1 },
+      { type: "target", cards: [ place.call(0, 4, 2) ] },
+      { type: "selected", cards: [ place.call(0, 16, 0) ] },
+      { type: "move", code: 7, from: place.call(0, 16, 0), to: place.call(0, 32, 0), reason: 0x40 }
+    ])
+    match.save!
+
+    target, selected = match.reload.events.select { |event| %w[target selected].include?(event["type"]) }
+    assert_equal [ CHAMBERLAIN, 7 ], [ target.dig("cards", 0, "code"), selected.dig("cards", 0, "code") ]
+    assert_equal [ { "controller" => 0, "location" => 4, "sequence" => 2 } ], match.chain.last["targets"]
+  end
+
   it "o prazo da pergunta é o da decisão ou o que sobra do banco do turno de quem joga" do
     travel_to(Time.zone.local(2026, 11, 15, 12)) do
       match = chamberlain_match

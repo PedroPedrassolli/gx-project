@@ -782,6 +782,29 @@ test("o histórico conta as jogadas e a corrente mostra os elos abertos", async 
   expect(results.violations).toEqual([]);
 });
 
+test("o histórico mostra o alvo do efeito e a carta alvo fica marcada na mesa", async ({
+  page,
+}) => {
+  const match = await mockMatch(page);
+  const spell = { code: 83764718, controller: 1, location: 8, sequence: 0, position: 1 };
+  // O Blue-Eyes da sua primeira zona de monstro é o alvo do elo 1 de Syrus (GXP-149).
+  const blueEyes = { controller: 0, location: 4, sequence: 0, position: 1, code: 89631139 };
+  const events = [
+    { id: 10, type: "chain", ...spell, link: 1, description: 1 },
+    { id: 11, type: "target", cards: [blueEyes] },
+  ];
+  const chain = [{ ...spell, link: 1, targets: [{ controller: 0, location: 4, sequence: 0 }] }];
+  match.set({ ...STATE, view: { ...STATE.view, events, chain } });
+  await page.goto("/duelo/5");
+
+  const history = page.getByRole("region", { name: "Histórico" }).getByRole("listitem");
+  await expect(history.first()).toHaveText("Alvo: Blue-Eyes White Dragon.");
+  await expect(page.locator('[data-place="0-4-0"]')).toHaveAttribute("data-target", "true");
+  await expect(page.locator("[data-target]")).toHaveCount(1);
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(results.violations).toEqual([]);
+});
+
 test("mostra quanto falta para responder e para o fim do duelo", async ({ page }) => {
   const match = await mockMatch(page);
   const now = Date.now();
