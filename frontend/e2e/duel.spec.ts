@@ -847,9 +847,14 @@ test("com o prazo vencido, a tela consulta e mostra quem venceu por tempo", asyn
 
 // A vez é do jogador: a mesa traz a pergunta e o servidor responde com a mesa nova.
 // A resposta vai depois do clique, sem esperar por ela: os testes conferem com expect.poll.
-async function mockPrompt(page: Page, prompt: Record<string, unknown>, reply = { status: 200 }) {
+async function mockPrompt(
+  page: Page,
+  prompt: Record<string, unknown>,
+  reply = { status: 200 },
+  view: Record<string, unknown> = {},
+) {
   const sent: unknown[] = [];
-  const mine = { ...STATE, view: { ...STATE.view, turn_team: 0, waiting_for: 0, prompt } };
+  const mine = { ...STATE, view: { ...STATE.view, turn_team: 0, waiting_for: 0, prompt, ...view } };
   await mockMatch(page);
   await page.route("**/api/matches/5", (route) => route.fulfill({ json: { data: mine } }));
   await page.route("**/api/matches/5/responses", (route) => {
@@ -992,6 +997,31 @@ test("jogada que o servidor recusa mostra o aviso", async ({ page }) => {
   await page.getByRole("button", { name: "Encerrar o turno" }).click();
 
   await expect(page.getByRole("alert")).toHaveText("Essa jogada não vale agora.");
+});
+
+test("a pergunta de corrente diz o que abriu a janela e a carta que responde brilha", async ({
+  page,
+}) => {
+  const summon = { id: 50, type: "summon", kind: "normal", code: 46986414 };
+  await mockPrompt(
+    page,
+    {
+      type: "select_chain",
+      player: 0,
+      forced: false,
+      spe_count: 1,
+      hint_timing: 0x40,
+      chains: [{ code: 83764718, controller: 0, location: 8, sequence: 0, description: 1 }],
+    },
+    { status: 200 },
+    { events: [{ ...summon, controller: 1, location: 4, sequence: 2, position: 1 }] },
+  );
+  await page.goto("/duelo/5");
+
+  const dialog = page.getByRole("dialog", { name: "Encadear?" });
+  await expect(dialog.getByText("Syrus invocou Mago Negro.")).toBeVisible();
+  // A carta que pode responder brilha na mesa, como as ações da fase principal.
+  await expect(page.locator("[data-actionable]")).toHaveCount(1);
 });
 
 test("cadeia, sim ou não e posição mandam a escolha certa", async ({ page }) => {

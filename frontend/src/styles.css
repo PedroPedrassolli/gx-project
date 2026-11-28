@@ -3634,6 +3634,12 @@ button.pile {
   line-height: 1.15;
 }
 
+/* O que abriu a janela de corrente (GXP-147), em cima das escolhas. */
+.prompt-reason {
+  margin: 0 0 0.6rem;
+  color: var(--color-muted);
+}
+
 .turn-waiting {
   align-self: center;
   color: var(--color-muted);

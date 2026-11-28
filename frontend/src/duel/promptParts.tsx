@@ -27,6 +27,8 @@ export type PromptProps = {
   onAnswer: Answer;
   // Mostra o detalhe da carta (o painel da esquerda no computador, a janela no celular).
   onCard?: (code: number) => void;
+  // Na pergunta de corrente: o que abriu a janela (GXP-147).
+  reason?: string | null;
 };
 
 // "Mago Negro (mão)", "Carta escondida (mão do oponente)" ou "Carta virada (zona de monstro
