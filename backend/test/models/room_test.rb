@@ -20,6 +20,18 @@ class RoomTest < ActiveSupport::TestCase
     assert_equal [ 2, 0 ], [ room.seats, room.free_seat ]
   end
 
+  it "esperando sem mudar nada por 24 horas, a sala fica parada; em duelo, não" do
+    room = Room.create!(owner:, code: "ABC234")
+    dueling = Room.create!(owner:, code: "DEF567", status: "dueling")
+    [ room, dueling ].each { |each_room| each_room.update_columns(updated_at: 24.hours.ago + 1.minute) }
+
+    assert_equal [ false, room.updated_at + 24.hours ], [ room.idle?, room.expires_at ]
+    travel 2.minutes do
+      assert_equal [ true, false, [ room ], [ dueling ] ], [ room.idle?, dueling.idle?, Room.idle.to_a, Room.alive.to_a ]
+    end
+    assert_nil dueling.expires_at
+  end
+
   it "apagar a conta apaga a sala que o jogador criou e a vaga dele" do
     room = Room.create!(owner:, code: "ABC234")
     room.players.create!(user: owner, seat: 0)

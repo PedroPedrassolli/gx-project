@@ -1,6 +1,8 @@
 # Duelos contra personagens (escopo 3.10; ADR 0013): a lista, com o que o jogador já liberou e
 # venceu, e o começo do duelo contra um deles.
 class Api::CharactersController < Api::BaseController
+  include RoomReplacement
+
   before_action :require_authentication
 
   # GET /api/characters: os personagens na ordem. O duelo em andamento vem na sessão.
@@ -16,7 +18,7 @@ class Api::CharactersController < Api::BaseController
   def duel
     character = Characters::Roster.find(params[:id].to_s) || raise(ActiveRecord::RecordNotFound)
     deck = current_user.decks.find(params[:deck_id].to_s)
-    match = Characters::Challenge.new(current_user, character, deck).call
+    match = Characters::Challenge.new(current_user, character, deck, replace: replace?).call
     render json: { data: { match_id: match.id } }, status: :created
   rescue Characters::Challenge::Refused => error
     render_error(:unprocessable_content, error.message)

@@ -4,7 +4,7 @@ class Api::SessionsController < Api::BaseController
   # X-CSRF-Token em todo pedido que muda algo, e o duelo em andamento, para a volta à mesa
   # de qualquer página (escopo 3.7, reconexão).
   def show
-    render json: { user: current_user, csrf_token: form_authenticity_token, duel: current_duel }
+    render json: { user: current_user, csrf_token: form_authenticity_token, duel: current_duel, room: current_room }
   end
 
   # POST /api/session. A resposta não conta se o erro foi no e-mail ou na senha.
@@ -27,5 +27,10 @@ class Api::SessionsController < Api::BaseController
   def current_duel
     match = current_user && Match.current_for(current_user)
     { match_id: match.id, room_code: match.room&.code } if match
+  end
+
+  def current_room
+    room = Room.alive.with_player(current_user).take if current_user
+    { code: room.code, owner: room.owner_id == current_user.id, status: room.status } if room
   end
 end

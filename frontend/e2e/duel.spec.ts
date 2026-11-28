@@ -349,7 +349,7 @@ test("revanche: um clique deixa pronto com o mesmo deck e volta para a sala", as
   closed = true;
   await page.goto("/duelo/5");
   await page.getByRole("button", { name: "Revanche" }).click();
-  await expect(page.getByRole("alert")).toHaveText("A sala fechou: quem criou saiu.");
+  await expect(page.getByRole("alert")).toHaveText("O dono fechou a sala.");
 
   closed = false;
   await page.getByRole("button", { name: "Revanche" }).click();

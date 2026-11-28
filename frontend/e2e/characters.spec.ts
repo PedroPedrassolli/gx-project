@@ -269,3 +269,41 @@ test("com um duelo em andamento, o modal não começa outro e leva de volta à m
     "/duelo/31",
   );
 });
+
+test("com uma sala aberta, duelar pergunta antes do modal do deck e manda trocar", async ({
+  page,
+}) => {
+  await mockSession(page, {
+    loggedIn: true,
+    room: { code: "ABC234", owner: true, status: "waiting" },
+  });
+  await mockCharacters(page);
+  let body: unknown = null;
+  await page.route("**/api/characters/syrus/duels", (route) => {
+    body = route.request().postDataJSON();
+    return route.fulfill({ status: 201, json: { data: { match_id: 77 } } });
+  });
+  await page.route("**/api/matches/77", (route) =>
+    route.fulfill({ status: 404, json: { error: { status: 404, message: "Não encontrado." } } }),
+  );
+  await page.goto("/personagens");
+
+  await page.getByRole("button", { name: "Duelar contra Syrus" }).click();
+  const question = page.getByRole("dialog", { name: "Você já está na sala ABC234" });
+  await expect(question).toContainText("Apagar essa sala e duelar contra Syrus?");
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(results.violations).toEqual([]);
+  await question.getByRole("button", { name: "Cancelar" }).click();
+  await expect(question).toBeHidden();
+  await expect(page).not.toHaveURL(/duelar=/);
+
+  await page.getByRole("button", { name: "Duelar contra Syrus" }).click();
+  await question.getByRole("button", { name: "Apagar e duelar" }).click();
+  const deck = page.getByRole("dialog", { name: "Duelar contra Syrus" });
+  await deck.getByRole("button", { name: "Começar o duelo" }).click();
+
+  await expect(page).toHaveURL(/\/duelo\/77$/);
+  expect(body).toEqual({ deck_id: "3", replace: true });
+});

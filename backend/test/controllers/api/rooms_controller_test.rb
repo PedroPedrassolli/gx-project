@@ -67,7 +67,7 @@ class Api::RoomsControllerTest < ActionDispatch::IntegrationTest
     session = session_for(player("Bastion"))
     session.get api_rooms_path
 
-    assert_equal [ second.code, first.code ], session.response.parsed_body["data"].pluck("code")
+    assert_equal [ [ second.code, first.code ], nil ], [ session.response.parsed_body["data"].pluck("code"), session.response.parsed_body["mine"] ]
     assert_equal({ "code" => first.code, "owner" => "Jaden", "players" => 1, "seats" => 2, "banlist" => true, "destiny_draw" => true,
                    "decision_seconds" => 90, "duel_minutes" => 60 },
                  session.response.parsed_body["data"].last)
@@ -97,14 +97,64 @@ class Api::RoomsControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ 422, "A sala está cheia." ], [ late.response.status, late.response.parsed_body.dig("error", "message") ]
   end
 
-  it "entrar ou criar outra sala tira o jogador da anterior" do
+  it "numa sala, criar ou entrar em outra pergunta antes (409 com o código); com replace, sai da anterior" do
     first = room_for(jaden)
+    chazz = player("Chazz")
+    second = room_for(chazz)
     guest = session_for(syrus)
     guest.post join_api_room_path(first.code), as: :json
-    guest.post api_rooms_path, as: :json
 
-    assert_equal [ jaden.id ], first.players.reload.map(&:user_id)
+    guest.post api_rooms_path, as: :json
+    assert_equal [ 409, "Você já está na sala #{first.code}." ], [ guest.response.status, guest.response.parsed_body.dig("error", "message") ]
+    guest.post join_api_room_path(second.code), as: :json
+    assert_equal [ 409, [ jaden.id, syrus.id ], 2 ], [ guest.response.status, first.players.reload.map(&:user_id), Room.count ]
+
+    guest.post join_api_room_path(second.code), params: { replace: true }, as: :json
+    assert_equal [ [ jaden.id ], [ chazz.id, syrus.id ] ], [ first.players.reload.map(&:user_id), second.players.reload.map(&:user_id) ]
+    guest.post api_rooms_path, params: { replace: true }, as: :json
+    assert_equal [ 201, [ chazz.id ] ], [ guest.response.status, second.players.reload.map(&:user_id) ]
     assert_equal syrus.id, Room.find_by!(code: guest.response.parsed_body.dig("data", "code")).owner_id
+  end
+
+  it "o dono que cria outra sala com replace apaga a anterior e avisa quem estava nela" do
+    room = room_for(jaden)
+    room.players.create!(user: syrus, seat: 1)
+    owner = session_for(jaden)
+    owner.post api_rooms_path, params: { replace: true }, as: :json
+
+    assert_equal [ 201, false, 1 ], [ owner.response.status, Room.exists?(room.id), Room.count ]
+    assert_equal [ "room.closed", { code: room.code } ], [ events(syrus).last.name, events(syrus).last.data ]
+    assert_nil syrus.reload.room_player
+  end
+
+  it "a lista traz a sala do jogador à parte, mesmo privada, com quem está nela e quando ela fecha" do
+    mine = room_for(jaden, public: false)
+    mine.players.create!(user: syrus, seat: 1)
+    other = room_for(player("Chazz"))
+    session = session_for(syrus)
+    session.get api_rooms_path
+
+    body = session.response.parsed_body
+    assert_equal [ [ other.code ], mine.code, false, "waiting", %w[Jaden Syrus] ],
+                 [ body["data"].pluck("code"), *body["mine"].values_at("code", "public", "status"), body["mine"]["players"].pluck("nickname") ]
+    assert_equal (mine.reload.updated_at + 24.hours).as_json, body["mine"]["expires_at"]
+  end
+
+  it "sala parada há 24 horas some: dá 404, sai da lista e da sessão e não prende ninguém" do
+    room = room_for(jaden)
+    room.update_columns(updated_at: 25.hours.ago)
+    owner = session_for(jaden)
+
+    owner.get api_room_path(room.code)
+    assert_equal 404, owner.response.status
+    owner.post join_api_room_path(room.code), as: :json
+    assert_equal 404, owner.response.status
+    owner.get api_rooms_path
+    assert_nil owner.response.parsed_body["mine"]
+    owner.get api_session_path
+    assert_nil owner.response.parsed_body["room"]
+    owner.post api_rooms_path, as: :json
+    assert_equal [ 201, false ], [ owner.response.status, Room.exists?(room.id) ]
   end
 
   it "sai da sala; se o dono sai, a sala fecha e avisa quem ficou" do
@@ -274,7 +324,7 @@ class Api::RoomsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 422, owner.response.status
 
     travel_to(match.reload.deadline_at + 1.second) do
-      owner.post api_rooms_path, as: :json
+      owner.post api_rooms_path, params: { replace: true }, as: :json
       assert_equal 201, owner.response.status
     end
     assert_equal [ "finished", "timeout", 1 - match.prompt_team ], match.reload.values_at(:status, :finish_reason, :winner_team)

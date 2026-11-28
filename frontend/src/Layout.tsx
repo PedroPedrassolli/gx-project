@@ -25,6 +25,7 @@ export function Layout() {
   // Fechou a aba ou o celular apagou no meio do duelo: de qualquer página, um toque volta
   // para a mesa (o prazo da resposta continua correndo no servidor).
   const duel = user ? session.data?.duel : null;
+  const room = user && !duel ? session.data?.room : null;
   const { pathname } = useLocation();
   const [firstPath] = useState(pathname);
   // Na mesa do duelo, nada além da barra do topo: a mesa ocupa o resto da tela (GXP-99).
@@ -74,6 +75,11 @@ export function Layout() {
         <p className="notice" role="status">
           Você tem um duelo em andamento.{" "}
           <Link to={`/duelo/${duel.match_id}`}>Voltar para a mesa</Link>
+        </p>
+      )}
+      {room && !pathname.startsWith("/salas") && (
+        <p className="notice" role="status">
+          Você está na sala {room.code}. <Link to={`/salas/${room.code}`}>Voltar para a sala</Link>
         </p>
       )}
       <div id="conteudo" tabIndex={-1}>

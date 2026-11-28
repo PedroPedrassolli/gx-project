@@ -36,11 +36,11 @@ export function useCharacters(enabled: boolean) {
   });
 }
 
-export async function startDuel(character: string, deckId: string) {
+export async function startDuel(character: string, deckId: string, replace = false) {
   const body = await request<{ data: { match_id: number } }>(
     "POST",
     `/api/characters/${character}/duels`,
-    { deck_id: deckId },
+    replace ? { deck_id: deckId, replace } : { deck_id: deckId },
   );
   return body.data.match_id;
 }

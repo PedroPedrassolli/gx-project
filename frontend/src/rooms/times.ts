@@ -19,3 +19,12 @@ export const duelChip = (minutes: number | null) =>
 
 // O valor do <select>: vazio é sem limite.
 export const fromSelect = (value: string) => (value === "" ? null : Number(value));
+
+export const expiryText = (expiresAt: string, timeZone?: string) =>
+  `Se ninguém mexer nela, a sala fecha sozinha em ${new Date(expiresAt).toLocaleString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone,
+  })}.`;

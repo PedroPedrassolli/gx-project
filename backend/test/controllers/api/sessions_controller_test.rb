@@ -42,6 +42,18 @@ class Api::SessionsControllerTest < ActionDispatch::IntegrationTest
       _(response.parsed_body["duel"]).must_be_nil
     end
 
+    it "numa sala, diz o código, se é o dono e o estado; a sala parada há 24 horas não conta" do
+      room = Room.create!(owner: user, code: "ABC234")
+      room.players.create!(user:, seat: 0)
+      log_in
+      get api_session_path
+
+      _(response.parsed_body["room"]).must_equal({ "code" => "ABC234", "owner" => true, "status" => "waiting" })
+      room.update_columns(updated_at: 25.hours.ago)
+      get api_session_path
+      _(response.parsed_body["room"]).must_be_nil
+    end
+
     it "no duelo contra personagem, a partida vem sem sala" do
       match = Match.create!(banlist: false, destiny_draw: true, seed: [ 1, 2, 3, 4 ], started_at: Time.current)
       match.players.create!(team: 0, seat: 0, user:, deck: {})

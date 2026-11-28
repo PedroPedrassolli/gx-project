@@ -14,7 +14,7 @@ export function PlayPage() {
   const user = useSession().data?.user;
   const characters = useCharacters(Boolean(user));
   const rooms = useOpenRooms(Boolean(user));
-  const open = rooms.data ?? [];
+  const open = rooms.data?.open ?? [];
 
   return (
     <main className="page play">

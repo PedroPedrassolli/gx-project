@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router";
+import { isConflict } from "../api.ts";
 import { SESSION_KEY, useSession } from "../account/session.ts";
 import { CardImage } from "../catalog/CardImage.tsx";
 import { IMAGE_WIDTHS, displayName } from "../catalog/cards.ts";
@@ -10,6 +11,7 @@ import { useDecks, type DeckSummary } from "../decks/api.ts";
 import { deckSizeProblem } from "../decks/deck.ts";
 import { SignInFirst } from "../PageNotice.tsx";
 import { usePageTitle } from "../pageTitle.ts";
+import { LeaveRoomDialog } from "../rooms/LeaveRoomDialog.tsx";
 import {
   byGroup,
   charactersKey,
@@ -33,6 +35,7 @@ export function CharactersPage() {
   const decks = useDecks(Boolean(user));
   const [params, setParams] = useSearchParams();
   const [recipeFor, setRecipeFor] = useState<Character | null>(null);
+  const [replace, setReplace] = useState(false);
   const client = useQueryClient();
   // Enquanto o jogador escolhe, chega o que o duelo vai usar: o catálogo (nome e imagem das
   // cartas da mesa) e o código da tela do duelo. A mesa abre pronta (GXP-107).
@@ -49,6 +52,11 @@ export function CharactersPage() {
     (character) => character.id === params.get("duelar") && character.status !== "locked",
   );
   const next = data && nextCharacter(data.characters);
+  const asking = Boolean(session.data?.room && !session.data.duel && !replace);
+  const closeDuel = () => {
+    setReplace(false);
+    setParams({}, { replace: true });
+  };
 
   return (
     <main className="page characters-page">
@@ -79,12 +87,16 @@ export function CharactersPage() {
             </ol>
           </section>
         ))}
-      {chosen && (
-        <DeckDialog
-          character={chosen}
-          decks={decks.data}
-          onClose={() => setParams({}, { replace: true })}
+      {chosen && asking && (
+        <LeaveRoomDialog
+          then={`duelar contra ${chosen.name}`}
+          confirm="duelar"
+          onConfirm={() => setReplace(true)}
+          onClose={closeDuel}
         />
+      )}
+      {chosen && !asking && (
+        <DeckDialog character={chosen} decks={decks.data} replace={replace} onClose={closeDuel} />
       )}
       {recipeFor && <RecipeDialog character={recipeFor} onClose={() => setRecipeFor(null)} />}
     </main>
@@ -160,6 +172,7 @@ function savedDeck() {
 function DeckDialog(props: {
   character: Character;
   decks: DeckSummary[] | undefined;
+  replace: boolean;
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -176,7 +189,7 @@ function DeckDialog(props: {
   const chosenDeck = decks.find((deck) => String(deck.id) === chosen);
   const problem = chosenDeck && deckSizeProblem(chosenDeck.counts);
   const start = useMutation({
-    mutationFn: () => startDuel(props.character.id, chosen),
+    mutationFn: () => startDuel(props.character.id, chosen, props.replace),
     onSuccess: (matchId) => {
       try {
         localStorage.setItem(DECK_KEY, chosen);
@@ -186,6 +199,9 @@ function DeckDialog(props: {
       client.invalidateQueries({ queryKey: charactersKey });
       client.invalidateQueries({ queryKey: SESSION_KEY });
       navigate(`/duelo/${matchId}`);
+    },
+    onError: (error) => {
+      if (isConflict(error)) void client.invalidateQueries({ queryKey: SESSION_KEY });
     },
   });
 

@@ -14,11 +14,15 @@ export type RoomSummary = {
   duel_minutes: number | null;
 };
 
-// As salas abertas, conferidas de novo a cada 10 s (a lista das Salas e o resumo em Jogar).
+export type RoomList = { open: RoomSummary[]; mine: Room | null };
+
+export const ROOMS_KEY = ["rooms"];
+
 export function useOpenRooms(enabled: boolean) {
   return useQuery({
-    queryKey: ["rooms"],
-    queryFn: async () => (await request<{ data: RoomSummary[] }>("GET", "/api/rooms")).data,
+    queryKey: ROOMS_KEY,
+    queryFn: () => request<{ data: RoomSummary[]; mine?: Room | null }>("GET", "/api/rooms"),
+    select: (body): RoomList => ({ open: body.data, mine: body.mine ?? null }),
     refetchInterval: 10_000,
     enabled,
   });
@@ -59,6 +63,7 @@ export type Room = {
   players: RoomPlayer[];
   match_id?: number; // em duelo: a partida
   opening?: Opening;
+  expires_at?: string;
 };
 
 export type RoomFlags = { public: boolean; banlist: boolean; destiny_draw: boolean };
@@ -78,6 +83,9 @@ export function useRoom(code: string, mode: RealtimeMode, enabled: boolean) {
     enabled,
   });
 }
+
+export const createRoom = async (body: RoomOptions & { replace?: boolean }) =>
+  (await request<{ data: Room }>("POST", "/api/rooms", body)).data;
 
 export const roomAction = async (code: string, action: string, body?: unknown) =>
   (await request<{ data: Room } | undefined>("POST", `/api/rooms/${code}/${action}`, body))?.data;

@@ -12,7 +12,7 @@ class Characters::ChallengeTest < ActiveSupport::TestCase
   end
   let(:chumley) { Characters::Roster.find("chumley") }
 
-  def challenge(character = chumley, with: deck) = Characters::Challenge.new(user, character, with).call
+  def challenge(character = chumley, with: deck, replace: false) = Characters::Challenge.new(user, character, with, replace:).call
 
   it "começa o duelo sem sala, sem relógio e sem banlist, com o deck do personagem no lugar do computador" do
     load_character_cards("chumley")
@@ -26,12 +26,13 @@ class Characters::ChallengeTest < ActiveSupport::TestCase
     assert_equal Card.where(name: "Master of Oz").pick(:engine_code), bot.deck["extra"].first
   end
 
-  it "tira do banco os replays vencidos, como o duelo de sala" do
+  it "tira do banco os replays vencidos e as salas paradas, como o duelo de sala" do
     load_character_cards("chumley")
     old = Match.create!(banlist: false, destiny_draw: true, seed: [ 1, 2, 3, 4 ], started_at: 40.days.ago, status: "finished", finished_at: 31.days.ago)
+    idle = Room.create!(owner: user, code: "ABC234").tap { |room| room.update_columns(updated_at: 2.days.ago) }
     challenge
 
-    assert_not Match.exists?(old.id)
+    assert_equal [ false, false ], [ Match.exists?(old.id), Room.exists?(idle.id) ]
   end
 
   it "recusa o personagem ainda bloqueado" do
@@ -46,8 +47,12 @@ class Characters::ChallengeTest < ActiveSupport::TestCase
 
     assert_raises(Characters::Challenge::Refused) { challenge }
     Match.update_all(status: "finished")
-    Room.create!(owner: user, code: "ABC234").players.create!(user:, seat: 0)
-    assert_equal "Saia da sala para duelar contra um personagem.", assert_raises(Characters::Challenge::Refused) { challenge }.message
+    room = Room.create!(owner: user, code: "ABC234")
+    room.players.create!(user:, seat: 0)
+    assert_equal "Você já está na sala ABC234.", assert_raises(Rooms::Departure::Taken) { challenge }.message
+    assert_equal [ true, 1 ], [ Room.exists?(room.id), Match.count ]
+    assert challenge(replace: true)
+    assert_not Room.exists?(room.id)
   end
 
   it "recusa o deck que não vale, mesmo sem banlist" do

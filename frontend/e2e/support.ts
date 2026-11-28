@@ -14,19 +14,32 @@ export const PASSWORD = "duelista123";
 const TOKEN = "token-de-teste";
 
 type Duel = { match_id: number; room_code: string | null };
+export type SessionRoom = { code: string; owner: boolean; status: "waiting" | "dueling" };
 
 // API de sessão falsa: lembra quem está logado e confere o token CSRF, como o Rails. duel é
 // o duelo em andamento que o GET /api/session devolve.
 export async function mockSession(
   page: Page,
-  { loggedIn = false, duel = null }: { loggedIn?: boolean; duel?: Duel | null } = {},
+  {
+    loggedIn = false,
+    duel = null,
+    room = null,
+  }: { loggedIn?: boolean; duel?: Duel | null; room?: SessionRoom | null } = {},
 ) {
   let user: typeof PLAYER | null = loggedIn ? PLAYER : null;
+  let currentRoom = room;
 
   await page.route("**/api/session", async (route) => {
     const request = route.request();
     if (request.method() === "GET") {
-      return route.fulfill({ json: { user, csrf_token: TOKEN, duel: user ? duel : null } });
+      return route.fulfill({
+        json: {
+          user,
+          csrf_token: TOKEN,
+          duel: user ? duel : null,
+          room: user ? currentRoom : null,
+        },
+      });
     }
     if (request.headers()["x-csrf-token"] !== TOKEN) {
       return route.fulfill({
@@ -47,4 +60,5 @@ export async function mockSession(
     user = PLAYER;
     return route.fulfill({ status: 201, json: { user } });
   });
+  return { setRoom: (next: SessionRoom | null) => (currentRoom = next) };
 }
