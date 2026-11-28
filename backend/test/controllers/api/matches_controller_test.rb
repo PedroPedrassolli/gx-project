@@ -186,6 +186,18 @@ class Api::MatchesControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ 422, "never" ], [ session.response.status, match.players.find_by!(team: 0).chain_mode ]
   end
 
+  it "perguntar para encadear nos próprios efeitos fica guardado à parte do modo da corrente" do
+    session = session_for(first)
+    session.post settings_api_match_path(match), params: { self_chain: true }, as: :json
+    player = match.players.find_by!(team: 0)
+    assert_equal [ 204, true, "auto" ], [ session.response.status, player.self_chain, player.chain_mode ]
+
+    session.get api_match_path(match)
+    assert_equal true, session.response.parsed_body.dig("data", "self_chain")
+    session.post settings_api_match_path(match), params: { self_chain: nil }, as: :json
+    assert_equal [ 422, true ], [ session.response.status, match.players.find_by!(team: 0).self_chain ]
+  end
+
   it "no fim, a mesa traz o DP do duelo de quem consulta; durante o duelo, nada" do
     session = session_for(second)
     session.get api_match_path(match)

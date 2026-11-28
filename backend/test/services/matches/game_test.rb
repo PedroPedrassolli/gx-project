@@ -62,6 +62,22 @@ class Matches::GameTest < ActiveSupport::TestCase
     assert_nil game.send(:automatic, chain_prompt(1, spe_count: 1, forced: true))
   end
 
+  it "no Automático, não pergunta para encadear no próprio efeito, a menos que o jogador peça" do
+    # O último elo da corrente é do jogador 0.
+    match = Match.create!(mode: "1x1", banlist: true, destiny_draw: false, seed: [ 1, 2, 3, 4 ], started_at: Time.current,
+                          chain: [ { code: 1, controller: 1, location: 0x8, sequence: 0 }, { code: 2, controller: 0, location: 0x8, sequence: 1 } ])
+    2.times { |team| match.players.create!(team:, seat: team, deck: { main: [ CHAMBERLAIN ] * 40, extra: [] }) }
+    game = Matches::Game.new(match)
+
+    assert_equal Matches::Game::PASS, game.send(:automatic, chain_prompt(0, spe_count: 1))
+    assert_nil game.send(:automatic, chain_prompt(1, spe_count: 1))
+    # Com "Encadear nos meus efeitos: perguntar" (GXP-146), ou no Sempre, pergunta.
+    match.players.find { |player| player.team == 0 }.update!(self_chain: true)
+    assert_nil game.send(:automatic, chain_prompt(0, spe_count: 1))
+    match.players.find { |player| player.team == 0 }.update!(self_chain: false, chain_mode: "always")
+    assert_nil game.send(:automatic, chain_prompt(0, spe_count: 1))
+  end
+
   it "o computador decide a própria corrente: o passe automático dele é só sem nada para encadear" do
     match = Match.create!(mode: "1x1", banlist: true, destiny_draw: false, seed: [ 1, 2, 3, 4 ], started_at: Time.current)
     match.players.create!(team: 0, seat: 0, deck: { main: [ CHAMBERLAIN ] * 40, extra: [] })

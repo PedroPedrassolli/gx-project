@@ -103,8 +103,11 @@ semente, os decks e a lista de respostas: a engine refaz o resto (ADR 0001).
     ativação obrigatória. A escolha fica no navegador (como as animações) e vai para cada duelo
     (`POST /api/matches/:id/settings`, guardada em `match_players.chain_mode`). Na barra do
     duelo, um botão troca o modo no toque; segurado, vale "always" enquanto está apertado (o
-    front manda o modo ao apertar e ao soltar). O passe que o jogador dá entra nas respostas
-    como qualquer outra, então o replay não muda.
+    front manda o modo ao apertar e ao soltar). No "auto", o servidor também passa a janela em
+    que o último elo da corrente é do próprio jogador, como o Self Chain do Master Duel, a
+    menos que ele peça para encadear nos próprios efeitos (`match_players.self_chain`;
+    GXP-146). O passe que o jogador dá entra nas respostas como qualquer outra, então o replay
+    não muda.
 21. **Mesa sem rolar, com modais** (pedido do Pedro em 20/11/2026; GXP-99): a página do duelo
     ocupa a tela que sobra embaixo da barra do topo, sem a faixa de confirmar e-mail e sem o
     rodapé. A zona da mesa cabe na largura e na altura (`--zone` com `cqi` e `cqh`, a parte fixa

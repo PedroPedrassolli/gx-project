@@ -39,3 +39,28 @@ export function useChainMode(): [ChainMode, (mode: ChainMode) => void] {
 
   return [mode, choose];
 }
+
+// Perguntar para encadear nos próprios efeitos (GXP-146): desligado, como o Self Chain do
+// Master Duel no Automático, a mesa não pergunta quando o último elo da corrente é seu.
+const SELF_KEY = "gx-corrente-propria";
+
+export function useSelfChain(): [boolean, (ask: boolean) => void] {
+  const [ask, setAsk] = useState(() => {
+    try {
+      return localStorage.getItem(SELF_KEY) === "ask";
+    } catch {
+      return false;
+    }
+  });
+
+  function choose(value: boolean) {
+    setAsk(value);
+    try {
+      localStorage.setItem(SELF_KEY, value ? "ask" : "skip");
+    } catch {
+      // Sem armazenamento: vale só nesta visita.
+    }
+  }
+
+  return [ask, choose];
+}

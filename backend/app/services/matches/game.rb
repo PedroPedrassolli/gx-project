@@ -302,19 +302,26 @@ module Matches
 
     # A corrente que o servidor passa sozinho, pelo modo de cada jogador (GXP-145). A
     # obrigatória sempre pergunta; "always" (GXP-84) vê toda janela e "never" passa o resto.
-    # No "auto" (GXP-143), como no YGOPro e no Master Duel: passa sem nada para encadear ou,
-    # para quem joga, sem carta com motivo para responder. O spe_count da engine conta as
-    # cartas que respondem ao que aconteceu (invocação, ataque, ativação) e as que estão no
-    # momento que o script sugere; a que dá para ativar a qualquer hora (Scapegoat) não
-    # pergunta a cada passo. O computador decide a corrente dele.
+    # No "auto", como no YGOPro e no Master Duel, passa sem nada para encadear e, para quem
+    # joga, sem motivo para responder (GXP-143) ou sobre o próprio elo (GXP-146). O
+    # computador decide a corrente dele.
     def pass_chain?(prompt)
       return false if prompt[:forced]
 
-      case chain_mode(prompt[:player])
+      team = prompt[:player]
+      case chain_mode(team)
       when "always" then false
       when "never" then true
-      else prompt[:chains].empty? || (prompt[:spe_count].to_i.zero? && !bot?(prompt[:player]))
+      else prompt[:chains].empty? || (!bot?(team) && (prompt[:spe_count].to_i.zero? || own_link?(team)))
       end
+    end
+
+    # O spe_count da engine conta as cartas que respondem ao que aconteceu (invocação, ataque,
+    # ativação) e as que estão no momento que o script sugere: a que dá para ativar a qualquer
+    # hora (Scapegoat) não pergunta a cada passo. Já o último elo da corrente sendo do próprio
+    # jogador não pergunta, como o Self Chain do Master Duel, a menos que ele peça (self_chain).
+    def own_link?(team)
+      chain.last&.dig(:controller) == team && !@match.players.find { |player| player.team == team }&.self_chain
     end
 
     def chain_mode(team) = @match.players.find { |player| player.team == team }&.chain_mode

@@ -10,12 +10,10 @@ class MatchPlayer < ApplicationRecord
   # responder (GXP-143), "always" pergunta em toda janela (GXP-84) e "never" só na obrigatória.
   CHAIN_MODES = %w[auto always never].freeze
 
-  # O "sempre perguntar" virou o chain_mode "always"; a coluna sai no próximo deploy.
-  self.ignored_columns += [ "always_chain" ]
-
   belongs_to :match
   # Sem dono quando a conta foi apagada.
   belongs_to :user, optional: true
 
   validates :chain_mode, inclusion: { in: CHAIN_MODES }
+  validates :self_chain, inclusion: { in: [ true, false ] }
 end

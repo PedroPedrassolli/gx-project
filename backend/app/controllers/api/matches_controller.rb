@@ -83,13 +83,14 @@ class Api::MatchesController < Api::BaseController
     render json: { data: }
   end
 
-  # POST /api/matches/:id/settings: { chain_mode }. O modo da corrente (escopo 3.7; GXP-145):
-  # "auto", "always" ou "never", das próximas perguntas em diante. O navegador guarda a escolha
-  # e manda em cada duelo.
+  # POST /api/matches/:id/settings: { chain_mode, self_chain }, um ou os dois. O modo da
+  # corrente (escopo 3.7; GXP-145: "auto", "always" ou "never") e se pergunta para encadear nos
+  # próprios efeitos (GXP-146), das próximas perguntas em diante. O navegador guarda as
+  # escolhas e manda em cada duelo.
   def settings
-    return head :no_content if @player.update(chain_mode: params[:chain_mode])
+    return head :no_content if @player.update(params.slice(:chain_mode, :self_chain).permit(:chain_mode, :self_chain))
 
-    render_error(:unprocessable_content, "Esse modo de corrente não existe.")
+    render_error(:unprocessable_content, "Essa configuração da mesa não existe.")
   end
 
   private
@@ -123,13 +124,14 @@ class Api::MatchesController < Api::BaseController
 
   # A partida vista por um time: quem joga, quantas respostas já houve, o relógio e a mesa.
   def state(game, team = @player.team)
+    player = @match.players.find { |item| item.team == team }
     { id: @match.id, status: @match.status, winner_team: @match.winner_team, finish_reason: @match.finish_reason,
       seq: @match.responses.size, you: team, room_code: @match.room&.code,
       deadline_at: @match.deadline_at&.iso8601, turn_time_left: @match.turn_time_left,
       ends_at: @match.ends_at&.iso8601,
-      chain_mode: @match.players.find { |player| player.team == team }&.chain_mode,
+      chain_mode: player&.chain_mode, self_chain: player&.self_chain,
       # No fim, o DP que o jogador ganhou, linha por linha (GXP-85; Economy::DuelRewards).
-      rewards: @match.players.find { |player| player.team == team }&.rewards,
+      rewards: player&.rewards,
       # Contra o computador: o personagem (ADR 0013).
       character: @match.bot&.character,
       players:, view: game.view(team) }
