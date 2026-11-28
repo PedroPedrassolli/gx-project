@@ -104,7 +104,11 @@ async function mockAdmin(page: Page, { stalePassword = false } = {}) {
     if (url.pathname === "/api/admin/matches/77/finish") {
       detail = {
         ...detail,
-        matches: [{ ...detail.matches[0], status: "finished", finish_reason: "admin" }],
+        matches: detail.matches.map((match) => ({
+          ...match,
+          status: "finished",
+          finish_reason: "admin",
+        })),
       };
       return route.fulfill({ status: 204 });
     }
