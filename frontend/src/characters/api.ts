@@ -45,6 +45,18 @@ export async function startDuel(character: string, deckId: string) {
   return body.data.match_id;
 }
 
+// A receita (GXP-154): o deck criado e as cartas que faltam, cada uma com os pacotes onde sai.
+export type RecipeMissing = {
+  card_id: number;
+  quantity: number;
+  packs: { id: number; name: string }[];
+};
+export type Recipe = { deck_id: number; name: string; missing: RecipeMissing[] };
+
+export async function createRecipe(character: string) {
+  return (await request<{ data: Recipe }>("POST", `/api/characters/${character}/recipe`)).data;
+}
+
 // Os personagens em grupos (alunos, chefes, lendas), na ordem em que vêm.
 export function byGroup(characters: Character[]) {
   const groups: { id: string; name: string; characters: Character[] }[] = [];
