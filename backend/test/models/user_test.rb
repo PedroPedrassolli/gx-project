@@ -5,6 +5,16 @@ class UserTest < ActiveSupport::TestCase
     User.new(email: "jaden@example.com", password: "duelista123", nickname: "JadenYuki", age_group: "13-17", **attributes)
   end
 
+  it "banido até uma data deixa de estar banido depois dela; sem data, fica até o desbanimento" do
+    user = build_user(banned_at: 1.day.ago, banned_until: 2.days.from_now, ban_reason: "Spam")
+
+    assert_equal [ true, false ], [ user.banned?, user.banned?(3.days.from_now) ]
+    user.banned_until = nil
+    assert user.banned?(10.years.from_now)
+    assert_not build_user.banned?
+    assert_equal [ true, false ], [ build_user(role: "admin").admin?, build_user.admin? ]
+  end
+
   # Mensagens de erro de um campo, depois de validar.
   def errors_on(user, attribute)
     user.validate

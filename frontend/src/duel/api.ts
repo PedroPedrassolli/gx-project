@@ -95,7 +95,7 @@ export type MatchState = {
   status: "dueling" | "finished";
   winner_team: number | null;
   // Por que acabou: o próprio duelo, desistência, tempo da resposta ou limite do duelo.
-  finish_reason?: "duel" | "surrender" | "timeout" | "time_limit" | null;
+  finish_reason?: "duel" | "surrender" | "timeout" | "time_limit" | "admin" | null;
   room_code?: string | null;
   character?: string | null; // contra o computador: o personagem (ADR 0013)
   // O relógio (escopo 3.7): até quando a pergunta da vez vale, o banco do turno e o fim.

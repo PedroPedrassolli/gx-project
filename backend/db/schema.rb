@@ -10,9 +10,24 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_28_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_28_210200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "admin_actions", force: :cascade do |t|
+    t.bigint "admin_id"
+    t.bigint "user_id"
+    t.bigint "match_id"
+    t.string "kind", null: false
+    t.text "reason", null: false
+    t.jsonb "before", default: {}, null: false
+    t.jsonb "after", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.index ["admin_id"], name: "index_admin_actions_on_admin_id"
+    t.index ["kind", "created_at"], name: "index_admin_actions_on_kind_and_created_at"
+    t.index ["match_id"], name: "index_admin_actions_on_match_id"
+    t.index ["user_id"], name: "index_admin_actions_on_user_id"
+  end
 
   create_table "banlist_entries", force: :cascade do |t|
     t.bigint "banlist_id", null: false
@@ -293,6 +308,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_200000) do
     t.bigint "user_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "confirmed_at"
     t.index ["user_id"], name: "index_sessions_on_user_id"
   end
 
@@ -329,10 +345,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_200000) do
     t.integer "level", default: 1, null: false
     t.integer "dp_earned", default: 0, null: false
     t.bigint "seen_pack_ids", default: [], null: false, array: true
+    t.datetime "banned_at"
+    t.datetime "banned_until"
+    t.text "ban_reason"
     t.index "lower((nickname)::text)", name: "index_users_on_lower_nickname", unique: true
     t.index ["email"], name: "index_users_on_email", unique: true
   end
 
+  add_foreign_key "admin_actions", "matches", on_delete: :nullify
+  add_foreign_key "admin_actions", "users", column: "admin_id", on_delete: :nullify
+  add_foreign_key "admin_actions", "users", on_delete: :nullify
   add_foreign_key "banlist_entries", "banlists"
   add_foreign_key "banlist_entries", "cards"
   add_foreign_key "card_conversions", "cards"

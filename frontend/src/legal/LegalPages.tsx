@@ -6,7 +6,7 @@ const SOURCE_URL = "https://github.com/PedroPedrassolli/gx-project";
 
 // Termos de uso e política de privacidade (GXP-40), aprovados pelo Pedro em 08/11/2026.
 // Mudou o texto? Troque a data da versão e avise no site, como os próprios textos prometem.
-export const LEGAL_VERSION = "08/11/2026";
+export const LEGAL_VERSION = "28/11/2026";
 export const CONTACT_EMAIL = "pedropedrassolli@outlook.com";
 
 // O que guardamos de cada jogador e para quê (precisa bater com o Accounts::DataExport).
@@ -23,6 +23,10 @@ const STORED_DATA = [
     "Funcionar e manter a conta segura. Não guardamos IP nem navegador do login",
   ],
   ["Coleção e decks", "O jogo em si"],
+  [
+    "Suspensões e ajustes de DP feitos pela moderação, com o motivo e a data",
+    "Fazer valer estas regras. Se a conta for excluída, o registro continua, sem ligação com ela",
+  ],
 ];
 
 function Email() {

@@ -1,0 +1,98 @@
+require "test_helper"
+
+class Admin::ModerationTest < ActiveSupport::TestCase
+  include StarterDeckCards
+  include CharacterCards
+
+  def player(name, **options) = User.create!(email: "#{name.downcase}@example.com", password: "duelista123", nickname: name, age_group: "18+", **options)
+
+  let(:admin) { player("Crowler", role: "admin") }
+  let(:jaden) { player("Jaden") }
+  let(:syrus) { player("Syrus") }
+
+  def moderation(reason = "Abuso no chat") = Admin::Moderation.new(admin, reason)
+
+  def events(user) = Realtime::Publisher.current.events_for(user.id)
+
+  def room_duel
+    load_starter_deck_cards
+    room = Room.create!(owner: jaden, code: "ABC234")
+    [ jaden, syrus ].each_with_index do |user, seat|
+      Decks::StarterDeck.give_to(user)
+      room.players.create!(user:, seat:, deck: user.decks.sole, ready: true)
+    end
+    [ room, Matches::Start.new(room).call ]
+  end
+
+  before { Realtime::Publisher.current.clear }
+
+  it "banir grava o motivo e o prazo, apaga as sessões e registra a ação com o antes e o depois" do
+    jaden.sessions.create!
+    moderation.ban!(jaden, 30.days.from_now.end_of_day)
+
+    assert_equal [ true, "Abuso no chat", 0 ], [ jaden.reload.banned?, jaden.ban_reason, jaden.sessions.count ]
+    action = AdminAction.sole
+    assert_equal [ "ban", admin.id, jaden.id, nil, "Abuso no chat" ],
+                 [ action.kind, action.admin_id, action.user_id, action.before["ban_reason"], action.after["ban_reason"] ]
+  end
+
+  it "não bane a si mesmo nem outro admin, não aceita prazo no passado e não age sem motivo" do
+    assert_equal "Você não pode banir a si mesmo.", assert_raises(Admin::Moderation::Refused) { moderation.ban!(admin, nil) }.message
+    other = player("Sheppard", role: "admin")
+    assert_equal "Admin não pode ser banido.", assert_raises(Admin::Moderation::Refused) { moderation.ban!(other, nil) }.message
+    assert_equal "O prazo precisa ser depois de agora.", assert_raises(Admin::Moderation::Refused) { moderation.ban!(jaden, 1.day.ago) }.message
+    assert_equal "Escreva o motivo.", assert_raises(Admin::Moderation::Refused) { moderation(" ") }.message
+    assert_equal [ 0, false ], [ AdminAction.count, jaden.reload.banned? ]
+  end
+
+  it "o banido no meio do duelo da sala perde por desistência, e a sala dele fecha para quem ficou" do
+    room, match = room_duel
+    moderation.ban!(jaden, nil)
+
+    team = match.players.find_by!(user: jaden).team
+    assert_equal [ "finished", "surrender", 1 - team ], match.reload.values_at(:status, :finish_reason, :winner_team)
+    assert_not Room.exists?(room.id)
+    assert_equal "room.closed", events(syrus).last.name
+  end
+
+  it "o banido no duelo contra personagem perde por desistência" do
+    load_starter_deck_cards
+    load_character_cards("chumley")
+    Decks::StarterDeck.give_to(jaden)
+    match = Characters::Challenge.new(jaden, Characters::Roster.find("chumley"), jaden.decks.sole).call
+    moderation.ban!(jaden, nil)
+
+    assert_equal [ "finished", "surrender", match.bot.team ], match.reload.values_at(:status, :finish_reason, :winner_team)
+  end
+
+  it "desbanir limpa o banimento e registra a ação" do
+    jaden.update!(banned_at: 1.day.ago, ban_reason: "Spam")
+    moderation("Engano").unban!(jaden)
+
+    action = AdminAction.sole
+    assert_equal [ false, nil ], [ jaden.reload.banned?, jaden.ban_reason ]
+    assert_equal [ "unban", "Engano", "Spam", nil ], [ action.kind, action.reason, action.before["ban_reason"], action.after["ban_reason"] ]
+  end
+
+  it "o ajuste de DP entra no extrato com o motivo, para mais ou para menos, sem deixar saldo negativo" do
+    moderation("Compensação do bug").adjust_dp!(jaden, 300)
+    moderation("Correção").adjust_dp!(jaden, -100)
+
+    assert_equal [ 200, 0 ], [ Economy::Ledger.balance(jaden), jaden.reload.dp_earned ]
+    assert_equal [ [ 300, "admin", "Compensação do bug" ], [ -100, "admin", "Correção" ] ], jaden.dp_transactions.order(:id).pluck(:amount, :reason, :note)
+    assert_equal [ [ { "dp" => 0 }, { "dp" => 300 } ], [ { "dp" => 300 }, { "dp" => 200 } ] ], AdminAction.order(:id).map { |action| [ action.before, action.after ] }
+    error = assert_raises(Admin::Moderation::Refused) { moderation.adjust_dp!(jaden, -201) }
+    assert_equal [ "O saldo não pode ficar negativo.", 2 ], [ error.message, AdminAction.count ]
+    assert_equal "Diga quanto DP muda.", assert_raises(Admin::Moderation::Refused) { moderation.adjust_dp!(jaden, 0) }.message
+  end
+
+  it "encerrar a partida travada acaba sem vencedor e sem prêmio, reabre a sala e registra a ação" do
+    room, match = room_duel
+    moderation("Travou").end_match!(match)
+
+    assert_equal [ "finished", "admin", nil ], match.reload.values_at(:status, :finish_reason, :winner_team)
+    assert_equal [ "waiting", 0 ], [ room.reload.status, DpTransaction.count ]
+    assert_equal [ "end_match", match.id, nil ], AdminAction.sole.values_at(:kind, :match_id, :user_id)
+    assert_equal "O duelo já acabou.", assert_raises(Admin::Moderation::Refused) { moderation.end_match!(match) }.message
+  end
+end

@@ -1,0 +1,12 @@
+class AdminAction < ApplicationRecord
+  KINDS = %w[promote demote ban unban adjust_dp end_match].freeze
+
+  belongs_to :admin, class_name: "User", optional: true
+  belongs_to :user, optional: true
+  belongs_to :match, optional: true
+
+  validates :kind, inclusion: { in: KINDS }
+  validates :reason, presence: true, length: { maximum: 500 }
+
+  def readonly? = persisted?
+end

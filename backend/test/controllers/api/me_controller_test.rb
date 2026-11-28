@@ -33,7 +33,8 @@ class Api::MeControllerTest < ActionDispatch::IntegrationTest
       _(response.headers["Content-Disposition"]).must_include "filename=\"gx-project-meus-dados.json\""
       file = JSON.parse(response.body)
       _(file["exported_at"]).must_equal "2026-11-08T12:00:00.000-03:00"
-      _(file["account"].keys).must_equal %w[email email_verified_at nickname age_group role terms_accepted_at created_at level dp_earned]
+      _(file["account"].keys).must_equal %w[email email_verified_at nickname age_group role terms_accepted_at created_at level dp_earned
+                                            banned_at banned_until ban_reason]
       _(file["account"]["email"]).must_equal "jaden@example.com"
       _(file["sessions"].size).must_equal 1
       _(file["collection"].sum { |card| card["quantity"] }).must_equal 55
@@ -72,6 +73,18 @@ class Api::MeControllerTest < ActionDispatch::IntegrationTest
       _(file["secret_codes"].map { |row| row["code"] }).must_equal [ "↑↑↓↓" ]
       _(file["conversions"].map { |row| row.slice("spent", "card") }).must_equal [ { "spent" => { "D.D. Assailant" => 10 }, "card" => "D.D. Assailant" } ]
       _(file["characters"].map { |row| row.slice("character", "wins") }).must_equal [ { "character" => "Chumley", "wins" => 3 }, { "character" => "gx-antigo", "wins" => 1 } ]
+    end
+
+    it "traz o banimento e as ações do admin na conta, sem dizer quem foi o admin" do
+      admin = User.create!(email: "crowler@example.com", password: "duelista123", nickname: "Crowler", age_group: "18+", role: "admin")
+      AdminAction.create!(admin:, user:, kind: "adjust_dp", reason: "Compensação", before: { "dp" => 0 }, after: { "dp" => 50 })
+      log_in
+      user.update_columns(banned_until: 3.days.from_now)
+      get export_api_me_path
+
+      file = JSON.parse(response.body)
+      _(file["admin_actions"]).must_equal [ { "kind" => "adjust_dp", "reason" => "Compensação", "before" => { "dp" => 0 }, "after" => { "dp" => 50 },
+                                              "created_at" => AdminAction.sole.created_at.as_json } ]
     end
   end
 

@@ -11,7 +11,7 @@ test("o rodapé de todas as páginas leva aos termos e à privacidade", async ({
   await footer(page).getByRole("link", { name: "Termos de uso" }).click();
   await expect(page).toHaveURL("/termos");
   await expect(page.getByRole("heading", { level: 1, name: "Termos de uso" })).toBeVisible();
-  await expect(page.getByText("Versão de 08/11/2026.")).toBeVisible();
+  await expect(page.getByText("Versão de 28/11/2026.")).toBeVisible();
 
   await footer(page).getByRole("link", { name: "Privacidade" }).click();
   await expect(page).toHaveURL("/privacidade");
