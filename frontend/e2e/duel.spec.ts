@@ -1407,3 +1407,150 @@ test("no celular, as fases ficam no meio da mesa e o replay não se sobrepõe ao
   expect(board?.height ?? 0).toBeGreaterThan(300);
   expect((board?.y ?? 0) + (board?.height ?? 0)).toBeLessThanOrEqual(controls?.y ?? 0);
 });
+
+const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+async function endTurnAgainstBot(page: Page, after: unknown) {
+  const match = await mockMatch(page);
+  match.set({ ...AGAINST_BOT, frames: [] });
+  await page.route("**/api/matches/5/responses", (route) =>
+    route.fulfill({ json: { data: after } }),
+  );
+  await page.goto("/duelo/5");
+  const endTurn = page.getByRole("button", { name: "Encerrar o turno" });
+  await endTurn.waitFor();
+  await page.clock.install({ time: new Date("2026-11-28T12:00:00Z") });
+  await page.clock.pauseAt(new Date("2026-11-28T12:00:01Z"));
+  await Promise.all([page.waitForResponse("**/api/matches/5/responses"), endTurn.click()]);
+  await expect
+    .poll(async () => {
+      await page.clock.runFor(1);
+      return page.getByText("Esperando Chumley…").count();
+    })
+    .toBe(1);
+}
+const BLUE_EYES = { code: 89631139, face_down: false, defense: false, atk: 3000, def: 2500 };
+const SUMMON = {
+  id: 20,
+  type: "summon",
+  kind: "normal",
+  code: 89631139,
+  controller: 1,
+  location: 4,
+  sequence: 1,
+  position: 1,
+};
+const DAMAGE = { id: 21, type: "lp", kind: "damage", team: 0, amount: 1000 };
+const MY_TURN = { id: 22, type: "turn", team: 0 };
+const [MINE, THEIRS] = STATE.view.sides;
+const SUMMONED = { ...THEIRS, monsters: [null, BLUE_EYES, null, null, null] };
+const BOT_FRAMES = [
+  {
+    step: 4,
+    view: {
+      ...STATE.view,
+      phase: "main1",
+      waiting_for: undefined,
+      sides: [MINE, SUMMONED],
+      events: [SUMMON],
+    },
+  },
+  {
+    step: 6,
+    view: {
+      ...STATE.view,
+      waiting_for: undefined,
+      sides: [{ ...MINE, lp: 5500 }, SUMMONED],
+      events: [DAMAGE],
+    },
+  },
+];
+const AGAINST_BOT = {
+  ...STATE,
+  character: "chumley",
+  players: [
+    { team: 0, nickname: "JadenYuki" },
+    { team: 1, nickname: "Chumley" },
+  ],
+  frames: BOT_FRAMES,
+  view: {
+    ...STATE.view,
+    turn: 4,
+    turn_team: 0,
+    phase: "main1",
+    waiting_for: 0,
+    sides: [{ ...MINE, lp: 5500 }, SUMMONED],
+    events: [SUMMON, DAMAGE, MY_TURN],
+    prompt: IDLE,
+  },
+};
+
+test("contra o computador, a jogada dele aparece um passo por vez, e a sua pergunta só no fim", async ({
+  page,
+}) => {
+  await endTurnAgainstBot(page, AGAINST_BOT);
+
+  const history = page.getByRole("region", { name: "Histórico" }).getByRole("listitem");
+  await expect(history).toHaveText(["Chumley invocou Blue-Eyes White Dragon."]);
+  await expect(page.getByText("Esperando Chumley…")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Pular a jogada de Chumley" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ir para a Batalha" })).toHaveCount(0);
+
+  await page.clock.runFor(700);
+  await expect(history).toHaveText([
+    "Você perdeu 1.000 PV.",
+    "Chumley invocou Blue-Eyes White Dragon.",
+  ]);
+  await expect(page.getByRole("button", { name: "Ir para a Batalha" })).toHaveCount(0);
+
+  await page.clock.runFor(700);
+  await expect(history.first()).toHaveText("Novo turno: é a sua vez.");
+  await expect(page.getByRole("button", { name: "Ir para a Batalha" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Pular/ })).toHaveCount(0);
+});
+
+test("Pular vai direto para o fim, e recarregar não repete a jogada", async ({ page }) => {
+  const match = await mockMatch(page);
+  const long = Array.from({ length: 12 }, (_, index) => ({ ...BOT_FRAMES[0], step: index + 1 }));
+  match.set({ ...AGAINST_BOT, frames: long });
+  await page.goto("/duelo/5");
+
+  const skip = page.getByRole("button", { name: "Pular a jogada de Chumley" });
+  await expect(skip).toBeVisible();
+  const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+  expect(results.violations).toEqual([]);
+  await skip.click();
+  await expect(page.getByRole("button", { name: "Ir para a Batalha" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Ir para a Batalha" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Pular/ })).toHaveCount(0);
+});
+
+test("com as animações desligadas, a jogada do computador aparece de uma vez", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("gx-animacoes-do-duelo", "off"));
+  const match = await mockMatch(page);
+  match.set(AGAINST_BOT);
+  await page.goto("/duelo/5");
+
+  await expect(page.getByRole("button", { name: "Ir para a Batalha" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Histórico" }).getByRole("listitem")).toHaveCount(
+    3,
+  );
+});
+
+test("se o computador vence na jogada, o resultado só abre depois do último passo", async ({
+  page,
+}) => {
+  await endTurnAgainstBot(page, {
+    ...AGAINST_BOT,
+    status: "finished",
+    winner_team: 1,
+    finish_reason: "duel",
+    view: { ...AGAINST_BOT.view, prompt: undefined },
+  });
+
+  await expect(page.getByText("Esperando Chumley…")).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.clock.runFor(1400);
+  await expect(page.getByRole("dialog", { name: "Chumley venceu." })).toBeVisible();
+});

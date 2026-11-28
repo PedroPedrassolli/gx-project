@@ -92,10 +92,16 @@ module Matches
     private
 
     def settle(messages)
+      frames = Frames.new if @match.bot
+      @bot_moved = false
       loop do
-        messages = reply(record(messages))
+        before = @match.events_count
+        prompt = record(messages)
+        keep_frame(frames, before) if frames && @bot_moved
+        messages = reply(prompt)
         break unless messages
       end
+      @match.frames = frames.list if frames
       start_clock if @match.dueling?
       @match.save!
       return if @match.dueling?
@@ -199,6 +205,10 @@ module Matches
       { step:, view: }
     end
 
+    def keep_frame(frames, before)
+      frames.add(events.last(@match.events_count - before)) { |count| frame(1 - @match.bot.team, @session.responses.size, count) }
+    end
+
     # O jsonb do banco volta com as chaves em texto; aqui elas ficam com símbolos.
     def events = @match.events.map(&:deep_symbolize_keys)
     def chain = @match.chain.map(&:deep_symbolize_keys)
@@ -292,6 +302,7 @@ module Matches
       team = prompt[:player]
       table = view(team)
       choice = bot(team).choose(table)
+      @bot_moved = true
       BOT_TRIES.times do
         return answer(team, Duel::ResponseEncoder.encode(prompt[:type], choice))
       rescue Duel::ResponseEncoder::InvalidChoice, Duel::Session::InvalidResponse

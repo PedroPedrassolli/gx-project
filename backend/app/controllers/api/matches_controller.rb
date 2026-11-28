@@ -136,7 +136,7 @@ class Api::MatchesController < Api::BaseController
       rewards: player&.rewards,
       # Contra o computador: o personagem (ADR 0013).
       character: @match.bot&.character,
-      players:, view: game.view(team) }
+      players:, view: game.view(team), frames: @match.frames }
   end
 
   # O nome do personagem no lugar do computador; quem apagou a conta vira "Duelista".

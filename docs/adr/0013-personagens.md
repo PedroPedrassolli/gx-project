@@ -61,11 +61,23 @@ aqui deve ser possível vencer."
     vencer o personagem, o deck dele vira um deck do jogador (`Decks::Recipe`), só com as
     cópias que ele tem, e pode ficar incompleto, como rascunho. A resposta traz o que falta,
     com os pacotes onde cada carta sai. Conta no limite de decks da conta.
+11. **A jogada do computador aparece um passo por vez** (GXP-156). O `settle` guarda, depois de
+    cada resposta dele que mudou a mesa (mais que fase e turno), a mesa vista pelo jogador com
+    os eventos do passo (`Matches::Frames`, o mesmo quadro do replay) em `matches.frames`. A
+    lista troca a cada resposta do jogador e tem no máximo 60 quadros: passado isso, os passos
+    entram no último. A mesa e a resposta da jogada trazem os quadros; o front toca um por vez
+    (700 ms nas animações normais, 350 ms nas rápidas, tudo de uma vez com elas desligadas),
+    com "Pular", e a pergunta do jogador só abre no fim. O navegador guarda o último passo visto
+    na aba (`sessionStorage`): recarregar mostra o fim, sem repetir. Medido em três duelos
+    contra personagens: 4,2 quadros por jogada em média (12 no máximo), uns 2 KB por quadro e
+    31 KB na maior jogada, gravados na mesma escrita da partida. Contra o computador a mesa não
+    consulta o servidor sozinha: nada muda sem uma jogada do jogador.
 
 ## Consequências
 
 - Mudar um deck é editar o YAML; o teste diz se a lista nova vale.
-- O computador joga no mesmo pedido da jogada do jogador: o turno dele chega de uma vez e os
-  eventos animam na mesa como os de um oponente de verdade.
+- O computador joga no mesmo pedido da jogada do jogador, e a mesa mostra o turno dele aos
+  poucos (item 11). Com as animações desligadas, ele chega de uma vez e o corte do duelo curto
+  (2 minutos) pode valer, como antes.
 - O computador não vai jogar como uma pessoa. A dificuldade vem mais do deck (os das lendas e
   dos chefes são os mais fortes de cada um no jogo) do que da esperteza das escolhas.
