@@ -62,7 +62,11 @@ semente, os decks e a lista de respostas: a engine refaz o resto (ADR 0001).
     eventos ficam com os códigos no banco; cada lado recebe só o que vê, com as regras da
     mesa: a compra do outro sem as cartas, a carta baixada sem código e a carta que muda de
     lugar só aparece se estava ou fica à vista. O ataque leva o código das cartas com a face
-    para cima, lido da mesa logo depois da declaração (antes da batalha).
+    para cima, lido da mesa logo depois da declaração (antes da batalha). O alvo e as cartas
+    que o efeito escolheu (`MSG_BECOME_TARGET` e `MSG_CARD_SELECTED`; GXP-149) chegam só com o
+    lugar: o código vem do movimento que tirou a carta de lá na mesma jogada ou, se ela
+    ficou, da mesa; o outro lado só vê qual é quando ela estava à vista. Os alvos ficam no
+    último elo da corrente, só com o lugar, e a mesa marca essas cartas.
 14. **O tempo** (`Matches::Clock`, escopo 3.7): cada pergunta tem 90 s; o jogador da vez tem
     ainda um banco de 5 min para o turno inteiro, que só gasta enquanto a pergunta é dele e
     volta inteiro no turno seguinte; o duelo inteiro tem 60 min, e no fim ganha quem tem mais

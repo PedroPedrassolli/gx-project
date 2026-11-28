@@ -208,19 +208,36 @@ module Matches
       return if new_events.empty?
 
       first = @match.events_count
-      numbered = new_events.each_with_index.map { |event, index| with_codes(event).merge(id: first + index + 1) }
+      numbered = new_events.each_with_index.map do |event, index|
+        with_codes(event, new_events.drop(index + 1)).merge(id: first + index + 1)
+      end
       @match.assign_attributes(events: (events + numbered).last(MAX_EVENTS), events_count: first + new_events.size,
                                chain: new_events.reduce(chain) { |links, event| follow_chain(links, event) })
     end
 
-    # A mensagem do ataque só tem a posição das cartas. O código sai da mesa na hora, que
-    # ainda é de antes da batalha, e só das cartas com a face para cima (as que todos veem).
-    def with_codes(event)
-      return event unless event[:type] == "attack"
-
-      @session.with_engine do |engine|
-        event.merge(attacker: face_up_code(engine, event[:attacker]), target: (face_up_code(engine, event[:target]) if event[:target]))
+    # A mensagem do ataque e a dos alvos só têm a posição das cartas. O código do ataque sai
+    # da mesa na hora, que ainda é de antes da batalha, e só das cartas com a face para cima
+    # (as que todos veem). O dos alvos e das escolhidas, de quem estava no lugar (GXP-149).
+    def with_codes(event, later = [])
+      case event[:type]
+      when "attack"
+        @session.with_engine do |engine|
+          event.merge(attacker: face_up_code(engine, event[:attacker]), target: (face_up_code(engine, event[:target]) if event[:target]))
+        end
+      when "target", "selected"
+        @session.with_engine { |engine| event.merge(cards: event[:cards].map { |card| chosen_code(engine, card, later) }) }
+      else event
       end
+    end
+
+    # A carta escolhida, pelo lugar onde estava: se saiu de lá na mesma jogada (o efeito
+    # destruiu, baniu...), o código vem do movimento; senão, da mesa. O Duel::Events.mask
+    # esconde depois o que cada lado não vê.
+    def chosen_code(engine, card, later)
+      spot = card.slice(:controller, :location, :sequence)
+      moved = later.find { |event| event[:type] == "move" && event[:from].slice(*spot.keys) == spot }
+      code = moved ? moved[:code] : engine.query_location(card[:controller], card[:location])[card[:sequence]]&.dig(:code)
+      code ? card.merge(code:) : card
     end
 
     # A carta como está no fim da jogada: virada para cima, com o código e a posição de agora
@@ -235,10 +252,20 @@ module Matches
       case event[:type]
       when "chain" then links + [ event.slice(:code, :controller, :location, :sequence, :position, :description, :link) ]
       when "chain_negated" then links.map { |link| link[:link] == event[:link] ? link.merge(negated: true) : link }
+      when "target" then aim(links, event[:cards])
       when "chain_solved" then links.reject { |link| link[:link] == event[:link] }
       when "chain_end" then []
       else links
       end
+    end
+
+    # Os alvos ficam no último elo, o que está sendo ativado ou resolvido (GXP-149), só com o
+    # lugar: a mesa faz essas cartas brilharem enquanto a corrente está aberta.
+    def aim(links, cards)
+      return links if links.empty?
+
+      *rest, last = links
+      [ *rest, last.merge(targets: cards.map { |card| card.slice(:controller, :location, :sequence) }) ]
     end
 
     # O turno conta a partir de 1; o primeiro byte diz de quem é a vez.

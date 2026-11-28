@@ -3273,6 +3273,15 @@ button.pile {
   box-shadow: 0 0 0.75rem rgb(216 184 104 / 0.55);
 }
 
+/* O alvo do último elo da corrente (GXP-149): tracejado vermelho, para não se confundir com o
+   brilho da carta que dá para usar. */
+[data-target] > .card,
+.pile[data-target],
+.pile-banished[data-target] {
+  outline: 2px dashed var(--dorm-red);
+  outline-offset: 2px;
+}
+
 /* Defesa: a carta deitada. */
 .card.defense {
   transform: rotate(90deg);

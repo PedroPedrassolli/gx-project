@@ -148,6 +148,13 @@ export function describe(event: DuelEvent, ctx: Context): string | null {
         { damage: "perdeu", recover: "ganhou", cost: "pagou" }[String(event.kind)] ?? "mudou";
       return `${who(team, ctx)} ${verb} ${amount} PV.`;
     }
+    case "target":
+    case "selected": {
+      // O alvo e as cartas que o efeito escolheu (GXP-149): código 0 é a que este lado não vê.
+      const chosen = (event.cards as Place[]).map((card) => card.code ?? 0);
+      const [one, many] = event.type === "target" ? ["Alvo", "Alvos"] : ["Escolhida", "Escolhidas"];
+      return `${chosen.length > 1 ? many : one}: ${names(chosen, ctx)}.`;
+    }
     case "reveal": {
       const revealed = (event.cards as { code: number }[]).map((card) => card.code);
       return `${revealed.length > 1 ? "Reveladas" : "Revelada"}: ${names(revealed, ctx)}.`;

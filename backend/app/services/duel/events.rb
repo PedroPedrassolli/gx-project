@@ -14,6 +14,8 @@ module Duel
     CHAIN_SOLVED = 73
     CHAIN_END = 74
     CHAIN_NEGATED = [ 75, 76 ].freeze # o efeito negado e a ativação negada
+    CARD_SELECTED = 80 # as cartas que o efeito escolheu (Duel.HintSelection)
+    BECOME_TARGET = 83 # as cartas que o efeito tomou como alvo
     DRAW = 90
     LP = { 91 => "damage", 92 => "recover", 100 => "cost" }.freeze
     ATTACK = 110
@@ -79,6 +81,8 @@ module Duel
           cards: reader.list { { code: reader.u32, controller: reader.u8, location: reader.u8, sequence: reader.u32 } } }
       when *TOSSES.keys then { type: TOSSES.fetch(type), team: reader.u8, results: Array.new(reader.u8) { reader.u8 } }
       when HAND_RES then reader.u8.then { |hands| { type: "hands", hands: [ hands & 0b11, hands >> 2 ] } }
+      when BECOME_TARGET then { type: "target", cards: reader.list { reader.location } }
+      when CARD_SELECTED then { type: "selected", cards: reader.list { reader.location } }
       end
     end
 
@@ -89,6 +93,7 @@ module Duel
       when "set" then event[:controller] == viewer ? event : event.merge(code: 0)
       when "move" then visible_move?(event, viewer) ? event : event.merge(code: 0)
       when "position" then event[:controller] == viewer || (event[:from] | event[:to]).anybits?(FACE_UP) ? event : event.merge(code: 0)
+      when "target", "selected" then event.merge(cards: event[:cards].map { |card| seen?(card, viewer) ? card : card.merge(code: 0) })
       else event
       end
     end
@@ -98,6 +103,10 @@ module Duel
       from, to = event.values_at(:from, :to)
       [ from, to ].any? { |place| place[:controller] == viewer && place[:location].positive? } || public?(from) || public?(to)
     end
+
+    # O alvo e a carta escolhida (GXP-149): o dono sabe qual é; o outro lado, só se ela está à
+    # vista no lugar onde foi escolhida.
+    def seen?(place, viewer) = place[:controller] == viewer || public?(place)
 
     def public?(place)
       location = place[:location]
