@@ -24,7 +24,7 @@ const DETAIL = {
     {
       id: 77,
       status: "dueling",
-      finish_reason: null,
+      finish_reason: null as string | null,
       started_at: "2026-11-28T14:00:00Z",
       finished_at: null,
       won: null,
