@@ -64,3 +64,28 @@ export function useSelfChain(): [boolean, (ask: boolean) => void] {
 
   return [ask, choose];
 }
+
+// A ordem dos efeitos que ativam juntos (GXP-148): como no Master Duel, a engine decide; quem
+// liga "Eu escolho" ordena na tela, como antes.
+const ORDER_KEY = "gx-ordem-dos-efeitos";
+
+export function useChooseOrder(): [boolean, (choose: boolean) => void] {
+  const [choose, setChoose] = useState(() => {
+    try {
+      return localStorage.getItem(ORDER_KEY) === "choose";
+    } catch {
+      return false;
+    }
+  });
+
+  function update(value: boolean) {
+    setChoose(value);
+    try {
+      localStorage.setItem(ORDER_KEY, value ? "choose" : "auto");
+    } catch {
+      // Sem armazenamento: vale só nesta visita.
+    }
+  }
+
+  return [choose, update];
+}

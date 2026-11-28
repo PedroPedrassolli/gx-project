@@ -388,11 +388,12 @@ test("as frases: a sua aparece no seu nome, e a do outro chega na consulta", asy
 });
 
 // As configurações da corrente que a mesa recebeu (POST /settings), na ordem.
-type ChainSettings = { chain_mode: string; self_chain: boolean };
+type ChainSettings = { chain_mode: string; self_chain: boolean; choose_order: boolean };
+const CHAIN_DEFAULTS = { chain_mode: "auto", self_chain: false, choose_order: false };
 
 async function mockChainSettings(page: Page, match: { set: (state: unknown) => void }) {
   const sent: ChainSettings[] = [];
-  match.set({ ...STATE, chain_mode: "auto", self_chain: false });
+  match.set({ ...STATE, ...CHAIN_DEFAULTS });
   await page.route("**/api/matches/5/settings", (route) => {
     const body = route.request().postDataJSON() as ChainSettings;
     sent.push(body);
@@ -413,7 +414,7 @@ test("o modo da corrente fica no navegador e vai para cada duelo", async ({ page
   await expect.poll(modes).toEqual(["always"]);
 
   // Duelo novo: a mesa ainda não sabe, e o navegador manda a escolha de novo.
-  match.set({ ...STATE, chain_mode: "auto", self_chain: false });
+  match.set({ ...STATE, ...CHAIN_DEFAULTS });
   await page.reload();
   await expect(page.getByLabel("Perguntar na corrente")).toHaveValue("always");
   await expect.poll(modes).toEqual(["always", "always"]);
@@ -428,9 +429,21 @@ test("encadear nos próprios efeitos não pergunta por padrão e a escolha vai p
 
   await expect(page.getByLabel("Encadear nos meus efeitos")).toHaveValue("skip");
   await page.getByLabel("Encadear nos meus efeitos").selectOption("Perguntar");
-  await expect.poll(() => sent).toEqual([{ chain_mode: "auto", self_chain: true }]);
+  await expect.poll(() => sent).toEqual([{ ...CHAIN_DEFAULTS, self_chain: true }]);
   await page.reload();
   await expect(page.getByLabel("Encadear nos meus efeitos")).toHaveValue("ask");
+});
+
+test("a ordem dos efeitos simultâneos é automática e quem quiser escolhe", async ({ page }) => {
+  const match = await mockMatch(page);
+  const { sent } = await mockChainSettings(page, match);
+  await page.goto("/duelo/5");
+
+  await expect(page.getByLabel("Ordem dos efeitos simultâneos")).toHaveValue("auto");
+  await page.getByLabel("Ordem dos efeitos simultâneos").selectOption("Eu escolho");
+  await expect.poll(() => sent).toEqual([{ ...CHAIN_DEFAULTS, choose_order: true }]);
+  await page.reload();
+  await expect(page.getByLabel("Ordem dos efeitos simultâneos")).toHaveValue("choose");
 });
 
 test("o botão da corrente troca o modo no toque e vale Sempre enquanto segura", async ({

@@ -186,6 +186,15 @@ class Api::MatchesControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ 422, "never" ], [ session.response.status, match.players.find_by!(team: 0).chain_mode ]
   end
 
+  it "escolher a ordem dos efeitos fica guardado e volta na mesa" do
+    session = session_for(first)
+    session.post settings_api_match_path(match), params: { choose_order: true }, as: :json
+    assert_equal [ 204, true ], [ session.response.status, match.players.find_by!(team: 0).choose_order ]
+
+    session.get api_match_path(match)
+    assert_equal true, session.response.parsed_body.dig("data", "choose_order")
+  end
+
   it "perguntar para encadear nos próprios efeitos fica guardado à parte do modo da corrente" do
     session = session_for(first)
     session.post settings_api_match_path(match), params: { self_chain: true }, as: :json

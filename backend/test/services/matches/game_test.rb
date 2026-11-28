@@ -78,6 +78,18 @@ class Matches::GameTest < ActiveSupport::TestCase
     assert_nil game.send(:automatic, chain_prompt(0, spe_count: 1))
   end
 
+  it "a ordem dos efeitos que ativam juntos fica com a engine, a menos que o jogador queira escolher" do
+    match = Match.create!(mode: "1x1", banlist: true, destiny_draw: false, seed: [ 1, 2, 3, 4 ], started_at: Time.current)
+    2.times { |team| match.players.create!(team:, seat: team, deck: { main: [ CHAMBERLAIN ] * 40, extra: [] }) }
+    game = Matches::Game.new(match)
+    order = { type: :sort_chain, player: 0, cards: [ { code: 1 }, { code: 2 } ] }
+
+    # Automática (GXP-148): a ordem em que a engine mandou, a mesma resposta do computador.
+    assert_equal Duel::ResponseEncoder.encode(:sort_chain, {}), game.send(:automatic, order)
+    match.players.find { |player| player.team == 0 }.update!(choose_order: true)
+    assert_nil game.send(:automatic, order)
+  end
+
   it "o computador decide a própria corrente: o passe automático dele é só sem nada para encadear" do
     match = Match.create!(mode: "1x1", banlist: true, destiny_draw: false, seed: [ 1, 2, 3, 4 ], started_at: Time.current)
     match.players.create!(team: 0, seat: 0, deck: { main: [ CHAMBERLAIN ] * 40, extra: [] })

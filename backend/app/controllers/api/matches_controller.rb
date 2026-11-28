@@ -83,12 +83,14 @@ class Api::MatchesController < Api::BaseController
     render json: { data: }
   end
 
-  # POST /api/matches/:id/settings: { chain_mode, self_chain }, um ou os dois. O modo da
-  # corrente (escopo 3.7; GXP-145: "auto", "always" ou "never") e se pergunta para encadear nos
-  # próprios efeitos (GXP-146), das próximas perguntas em diante. O navegador guarda as
-  # escolhas e manda em cada duelo.
+  # POST /api/matches/:id/settings: { chain_mode, self_chain, choose_order }, um ou mais. O modo
+  # da corrente (escopo 3.7; GXP-145: "auto", "always" ou "never"), se pergunta para encadear
+  # nos próprios efeitos (GXP-146) e se escolhe a ordem dos efeitos que ativam juntos
+  # (GXP-148), das próximas perguntas em diante. O navegador guarda e manda em cada duelo.
+  SETTINGS = %i[chain_mode self_chain choose_order].freeze
+
   def settings
-    return head :no_content if @player.update(params.slice(:chain_mode, :self_chain).permit(:chain_mode, :self_chain))
+    return head :no_content if @player.update(params.slice(*SETTINGS).permit(*SETTINGS))
 
     render_error(:unprocessable_content, "Essa configuração da mesa não existe.")
   end
@@ -129,7 +131,7 @@ class Api::MatchesController < Api::BaseController
       seq: @match.responses.size, you: team, room_code: @match.room&.code,
       deadline_at: @match.deadline_at&.iso8601, turn_time_left: @match.turn_time_left,
       ends_at: @match.ends_at&.iso8601,
-      chain_mode: player&.chain_mode, self_chain: player&.self_chain,
+      chain_mode: player&.chain_mode, self_chain: player&.self_chain, choose_order: player&.choose_order,
       # No fim, o DP que o jogador ganhou, linha por linha (GXP-85; Economy::DuelRewards).
       rewards: player&.rewards,
       # Contra o computador: o personagem (ADR 0013).
