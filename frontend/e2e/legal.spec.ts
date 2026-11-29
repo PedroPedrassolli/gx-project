@@ -23,7 +23,9 @@ test("o rodapé de todas as páginas leva aos termos e à privacidade", async ({
 test("o rodapé tem o aviso de fã e os créditos", async ({ page }) => {
   await page.goto("/entrar");
   await expect(footer(page)).toContainText("Yu-Gi-Oh! é marca registrada da Konami");
-  await expect(footer(page).getByRole("link", { name: "Yugipedia" })).toBeVisible();
+  const credit = footer(page).getByRole("link", { name: "Yugipedia (abre em outra aba)" });
+  await expect(credit).toHaveAttribute("target", "_blank");
+  await expect(credit).toHaveAttribute("rel", "noreferrer");
 });
 
 test("a política diz quem cuida dos dados e como falar com ele", async ({ page }) => {

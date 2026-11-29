@@ -20,6 +20,7 @@ import {
 } from "./profile.ts";
 import { SESSION_KEY, useLogOut, useSession } from "./session.ts";
 import { TextField } from "./TextField.tsx";
+import { InstallApp } from "../install/InstallApp.tsx";
 
 const AGE_GROUPS = { "13-17": "13 a 17 anos", "18+": "18 anos ou mais" };
 
@@ -96,6 +97,7 @@ export function ProfilePage() {
           <dd>{AGE_GROUPS[user.age_group]}</dd>
         </dl>
         <LogOutButton />
+        <InstallApp />
 
         <h3>Seus dados</h3>
         <p>Baixe tudo o que guardamos sobre você: conta, coleção e decks, num arquivo JSON.</p>

@@ -200,6 +200,7 @@
 
 - Layout: desktop e celular na horizontal (no celular na vertical, melhor esforço).
 - Acessibilidade: dá para jogar só com teclado, o contraste é AA e o log é lido por leitor de tela.
+- Instalar na tela inicial do celular e do computador (GXP-173; ADR 0019): manifesto e ícones próprios, botão discreto no início e no perfil (no iPhone, a instrução de Compartilhar), áreas seguras do notch e da barra de gesto; sem service worker.
 
 ---
 

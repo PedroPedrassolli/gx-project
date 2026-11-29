@@ -18,6 +18,7 @@
     "src",
     "e2e",
     "e2e-full",
+    "scripts",
     "vite.config.ts",
     "playwright.config.ts",
     "playwright.full.config.ts"
