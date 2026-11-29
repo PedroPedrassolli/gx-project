@@ -26,6 +26,11 @@ class BugReportTest < ActiveSupport::TestCase
     assert_equal [ "passou de 16 KB" ], errors_on(report(context: { "route" => "a" * 16.kilobytes }), :context)
   end
 
+  it "a observação e a nota do admin perdem caracteres de controle e de inversão de texto, e guardam as linhas" do
+    item = report(note: "Tela\u202E quebrada\u0007\nlinha 2", admin_note: " ok\u200B ")
+    assert_equal [ "Tela quebrada\nlinha 2", "ok" ], [ item.note, item.admin_note ]
+  end
+
   it "a carta precisa existir" do
     card = Card.create!(engine_code: 89631139, name: "Blue-Eyes White Dragon", source_revision: 1)
 

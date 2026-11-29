@@ -35,6 +35,10 @@ class Api::Admin::SettingsControllerTest < ActionDispatch::IntegrationTest
     session = session_for(admin)
     session.put api_admin_setting_path("shop"), params: { value: { enabled: false, message: "x" }, reason: " ", version: 0 }, as: :json
     assert_equal [ 422, "Escreva o motivo." ], error(session)
+    session.delete api_admin_setting_path("shop"), params: { reason: [ "Teste" ], version: [ 0 ] }, as: :json
+    assert_equal [ 422, "Escreva o motivo." ], error(session)
+    session.delete api_admin_setting_path("shop"), params: { reason: "x" * 501, version: 0 }, as: :json
+    assert_equal [ 422, "O motivo pode ter até 500 caracteres." ], error(session)
 
     travel 16.minutes do
       session.delete api_admin_setting_path("shop"), params: { reason: "Teste", version: 0 }, as: :json

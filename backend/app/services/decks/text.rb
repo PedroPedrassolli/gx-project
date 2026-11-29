@@ -31,7 +31,7 @@ module Decks
         elsif (card = CARD_LINE.match(line))
           result.rows << { section:, name: card[2], quantity: card[1].to_i, destiny: card[3].present? }
         else
-          result.errors << "Linha #{number}: não entendi \"#{line}\"."
+          result.errors << "Linha #{number}: não entendi \"#{line.truncate(60)}\"."
         end
       end
       result

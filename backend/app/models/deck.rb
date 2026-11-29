@@ -6,5 +6,7 @@ class Deck < ApplicationRecord
   belongs_to :user
   has_many :deck_cards, dependent: :delete_all
 
+  normalizes :name, with: ->(name) { PlainText.line(name) }
+
   validates :name, presence: true, length: { maximum: 40 }
 end

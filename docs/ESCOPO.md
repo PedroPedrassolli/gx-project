@@ -289,7 +289,7 @@ saiu na conferência: pede cartão para ativar e cobra o excedente (ADR 0004).
 ## 6. Qualidade
 - **Testes:** backend com Minitest (POROs, requests e transações de DP/loja); **contrato da engine** (duelos roteirizados com semente fixa → estado esperado, com um teste por mecânica: MR1, Fusão, Ritual, Sincro, Destiny Draw); um teste por bônus do Anexo A e por desafio; front com funções puras (reducer do duelo, filtros, validação) e Playwright + axe com 2 navegadores (1x1) e 4 (Tag).
 - **Consultas:** Bullet nos testes de API (N+1 e `includes` sem uso derrubam o teste).
-- **Segurança:** Brakeman e bundler-audit; Rack::Attack; cookie `SameSite` + token CSRF; sorteios e informação oculta só no servidor; segredos só nos painéis.
+- **Segurança:** Brakeman e bundler-audit; Rack::Attack; cookie `SameSite` + token CSRF; sorteios e informação oculta só no servidor; segredos só nos painéis. Entrada hostil (GXP-157): um teste manda listas, hashes, números enormes, textos gigantes, caracteres de controle e JSON quebrado para todas as rotas da API, sozinhos e junto de um pedido válido, e nenhuma pode responder 500 nem mostrar detalhe interno; o id da rota sai com `params.expect` (lista ou parâmetro faltando voltam 400), o RuboCop cobra isso (`Rails/StrongParametersExpect`), e nome de deck e textos de report perdem caracteres invisíveis, de controle e de inversão de texto.
 - **Desempenho:** p95 de ação < 300 ms; uma mensagem por jogador por ação; replay de 7 dias.
 - **Backup:** `pg_dump` semanal, criptografado, guardado como artefato do GitHub Actions por 30 dias (ADR 0004).
 - **Documentação:** README e CONTRIBUTING em português. ADRs em `docs/` sobre engine, realtime, AGPL, hospedagem e economia.

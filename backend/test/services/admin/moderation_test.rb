@@ -84,6 +84,8 @@ class Admin::ModerationTest < ActiveSupport::TestCase
     error = assert_raises(Admin::Moderation::Refused) { moderation.adjust_dp!(jaden, -201) }
     assert_equal [ "O saldo não pode ficar negativo.", 2 ], [ error.message, AdminAction.count ]
     assert_equal "Diga quanto DP muda.", assert_raises(Admin::Moderation::Refused) { moderation.adjust_dp!(jaden, 0) }.message
+    error = assert_raises(Admin::Moderation::Refused) { moderation.adjust_dp!(jaden, -1_000_001) }
+    assert_equal "O ajuste vai até 1.000.000 DP, para mais ou para menos.", error.message
   end
 
   it "encerrar a partida travada acaba sem vencedor e sem prêmio, reabre a sala e registra a ação" do
@@ -94,5 +96,12 @@ class Admin::ModerationTest < ActiveSupport::TestCase
     assert_equal [ "waiting", 0 ], [ room.reload.status, DpTransaction.count ]
     assert_equal [ "end_match", match.id, nil ], AdminAction.sole.values_at(:kind, :match_id, :user_id)
     assert_equal "O duelo já acabou.", assert_raises(Admin::Moderation::Refused) { moderation.end_match!(match) }.message
+  end
+
+  it "o motivo precisa ser texto, com até 500 caracteres" do
+    assert_equal "Escreva o motivo.", assert_raises(Admin::Moderation::Refused) { moderation([ "Spam" ]) }.message
+    assert_equal "O motivo pode ter até 500 caracteres.", assert_raises(Admin::Moderation::Refused) { moderation("x" * 501) }.message
+    moderation(" #{"x" * 500} ").unban!(jaden)
+    assert_equal "x" * 500, AdminAction.sole.reason
   end
 end

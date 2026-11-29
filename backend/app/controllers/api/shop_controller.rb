@@ -44,7 +44,7 @@ class Api::ShopController < Api::BaseController
       return render_error(:unprocessable_content, "Compre 1 ou 10 pacotes.")
     end
 
-    openings = Shop::Purchase.new(current_user, Pack.find(params[:pack_id].to_s), count:, key:).call
+    openings = Shop::Purchase.new(current_user, Pack.find(params.expect(:pack_id)), count:, key:).call
     render json: { data: { balance: Economy::Ledger.balance(current_user), openings: openings.map(&:cards) } }, status: :created
   end
 
@@ -65,7 +65,7 @@ class Api::ShopController < Api::BaseController
 
   # GET /api/shop/converter/groups/:amount: as cartas que podem sair com essa quantidade.
   def converter_group
-    group = ConverterGroup.find_by!(amount: params[:amount].to_i)
+    group = ConverterGroup.find_by!(amount: params.expect(:amount).to_i)
     render json: { data: { amount: group.amount, cards: group.cards.order(:id).ids } }
   end
 

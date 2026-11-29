@@ -28,14 +28,14 @@ class Api::Admin::UsersController < Api::Admin::BaseController
   end
 
   def dp
-    moderation.adjust_dp!(@user, Integer(params[:amount].to_s, exception: false).to_i)
+    moderation.adjust_dp!(@user, integer_param(params[:amount]).to_i)
     render json: { data: detail }
   end
 
   private
 
   def set_user
-    @user = User.find(params[:id].to_s)
+    @user = User.find(params.expect(:id))
   end
 
   def search
@@ -49,9 +49,7 @@ class Api::Admin::UsersController < Api::Admin::BaseController
   def ban_until
     return if params[:until].blank?
 
-    Date.iso8601(params[:until].to_s).in_time_zone.end_of_day
-  rescue Date::Error
-    :invalid
+    date_param(params[:until])&.in_time_zone&.end_of_day || :invalid
   end
 
   def latest_balances(user_ids)

@@ -10,6 +10,11 @@ class DeckTest < ActiveSupport::TestCase
     _(user.decks.build(name: "D" * 41).tap(&:validate).errors[:name]).must_include "é longo demais (máximo de 40 caracteres)"
   end
 
+  it "o nome perde caracteres invisíveis, de controle e de inversão de texto" do
+    _(user.decks.create!(name: " Herói\u202E\u200B Elemental\u0007 ").name).must_equal "Herói Elemental"
+    _(user.decks.build(name: "\u200B\u202E").tap(&:validate).errors[:name]).must_include "não pode ficar em branco"
+  end
+
   it "aceita só as seções main, extra e side, e de 1 a 3 cópias" do
     row = DeckCard.new(section: "baú", quantity: 4).tap(&:validate)
 

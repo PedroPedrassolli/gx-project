@@ -59,14 +59,16 @@ module GameSettings
 
   def write(key, admin:, reason:, version:)
     raise Invalid, "Valor desconhecido." unless DEFAULTS.key?(key)
-    raise Invalid, "Escreva o motivo." if reason.to_s.strip.empty?
+    text = reason.is_a?(String) ? reason.strip : ""
+    error = AdminAction.reason_error(text)
+    raise Invalid, error if error
 
     GameSetting.transaction do
       row = GameSetting.lock.find_or_initialize_by(key:)
       raise Conflict, "Outro admin mudou este valor. Confira o valor de agora." unless (row.persisted? ? row.version : 0) == version.to_i
 
       before, after = yield(row, row.value || DEFAULTS.fetch(key))
-      AdminAction.create!(admin:, kind: "setting", reason: reason.to_s.strip, before: { key => before }, after: { key => after })
+      AdminAction.create!(admin:, kind: "setting", reason: text, before: { key => before }, after: { key => after })
     end
     Current.game_settings = nil
   rescue ActiveRecord::RecordNotUnique
