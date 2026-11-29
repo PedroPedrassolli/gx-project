@@ -72,7 +72,8 @@ npm run test:e2e     # navegador + acessibilidade (axe)
 
 O workflow *Backup do banco* roda toda segunda: faz o `pg_dump` do banco de produção (só o
 schema `public`), criptografa com a senha do secret `BACKUP_PASSPHRASE` e guarda como
-artefato da Action por 30 dias. Para restaurar num Postgres local:
+artefato da Action por 30 dias. Na mesma execução, o job *restaurar* repete o passo a passo
+abaixo num Postgres local e confere que o backup volta inteiro. Para restaurar à mão:
 
 ```bash
 # 1. Baixe o artefato "banco-..." da execução que quiser (aba Actions) e descompacte o zip.
@@ -88,6 +89,8 @@ pg_restore --clean --if-exists --no-owner --dbname=gx_restaurado banco.dump
 - [Especificação](docs/ESCOPO.md): regras do produto, arquitetura, fases e dados a levantar.
 - [Decisões (ADRs)](docs/adr/): engine, tempo real, licença, hospedagem e planos gratuitos,
   economia, dados do jogo, API do catálogo, contas, decks, salas e partidas.
+- [Segredos](docs/SEGREDOS.md): onde cada um fica, como trocar e o que fazer se vazar.
+- [Segurança](SECURITY.md): como avisar de uma falha.
 
 ## Contribuir
 

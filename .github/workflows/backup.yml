@@ -3,7 +3,8 @@
 # guardado como artefato desta Action por 30 dias (uns 4 backups). O artefato do repositório
 # público pode ser baixado por qualquer pessoa: por isso só sai criptografado.
 #
-# Restaurar: README, "Backup do banco".
+# Restaurar: README, "Backup do banco". O job restaurar faz esse passo a passo num Postgres
+# local, sem a senha do banco, toda semana (ADR 0020).
 name: Backup do banco
 
 on:
@@ -21,18 +22,23 @@ jobs:
   backup:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    outputs:
+      pronto: ${{ steps.secrets.outputs.pronto }}
+      cartas: ${{ steps.gerar.outputs.cartas }}
+      migracao: ${{ steps.gerar.outputs.migracao }}
     env:
       # Pooler em modo sessão (porta 5432): aceita IPv4, como o runner do GitHub (ADR 0004).
       PGHOST: ${{ vars.DATABASE_HOST }}
       PGUSER: ${{ vars.DATABASE_USER }}
-      PGPASSWORD: ${{ secrets.DATABASE_PASSWORD }}
       PGPORT: "5432"
       PGDATABASE: postgres
       PGSSLMODE: require
-      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
     steps:
       - name: Conferir os secrets
         id: secrets
+        env:
+          PGPASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
           if [ -z "$PGPASSWORD" ] || [ -z "$PGHOST" ] || [ -z "$PGUSER" ]; then
             echo "::warning::Falta o secret DATABASE_PASSWORD ou as variáveis DATABASE_HOST e DATABASE_USER: sem backup."
@@ -54,13 +60,21 @@ jobs:
           pg_dump --version
 
       - name: Gerar e criptografar
+        id: gerar
         if: steps.secrets.outputs.pronto == 'true'
+        env:
+          PGPASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
           pg_dump --format=custom --no-owner --no-privileges --schema=public \
             --exclude-table-data=solid_cache_entries --file=banco.dump
           gpg --batch --yes --quiet --symmetric --cipher-algo AES256 --passphrase-fd 3 \
             --output banco.dump.gpg banco.dump 3<<< "$BACKUP_PASSPHRASE"
           rm banco.dump
+          {
+            echo "cartas=$(psql --no-psqlrc -tAc 'SELECT count(*) FROM cards')"
+            echo "migracao=$(psql --no-psqlrc -tAc 'SELECT max(version) FROM schema_migrations')"
+          } >> "$GITHUB_OUTPUT"
           echo "::notice title=Backup::banco.dump.gpg com $(du -h --apparent-size banco.dump.gpg | cut -f1)"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -71,3 +85,55 @@ jobs:
           retention-days: 30
           compression-level: 0 # já sai comprimido e criptografado
           if-no-files-found: error
+
+  restaurar:
+    needs: backup
+    if: needs.backup.outputs.pronto == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: banco-${{ github.run_id }}
+
+      - name: Instalar o Postgres
+        run: |
+          sudo apt-get install -y -qq postgresql-common > /dev/null
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y > /dev/null
+          sudo apt-get install -y -qq postgresql-client > /dev/null
+          versao=$(pg_restore --version | grep -oE '[0-9]+' | head -n 1)
+          sudo apt-get install -y -qq "postgresql-$versao" > /dev/null
+          sudo pg_ctlcluster "$versao" main start 2> /dev/null || true
+          porta=$(pg_lsclusters --no-header | awk -v versao="$versao" '$1 == versao { print $3 }')
+          echo "PGPORT=$porta" >> "$GITHUB_ENV"
+          echo "VERSAO=$versao" >> "$GITHUB_ENV"
+
+      - name: Abrir e restaurar
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          CARTAS: ${{ needs.backup.outputs.cartas }}
+          MIGRACAO: ${{ needs.backup.outputs.migracao }}
+        run: |
+          gpg --batch --yes --quiet --decrypt --passphrase-fd 3 \
+            --output banco.dump banco.dump.gpg 3<<< "$BACKUP_PASSPHRASE"
+          sudo install -m 600 -o postgres banco.dump /tmp/banco.dump
+          rm banco.dump
+          aqui() { sudo -u postgres "$@" --host=/var/run/postgresql --port="$PGPORT"; }
+          aqui createdb restaurado
+          aqui pg_restore --clean --if-exists --no-owner --no-privileges --exit-on-error \
+            --dbname=restaurado /tmp/banco.dump
+          sudo rm /tmp/banco.dump
+          consulta() { aqui psql --no-psqlrc --dbname=restaurado -tAc "$1"; }
+          tabelas=$(consulta "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'")
+          cartas=$(consulta "SELECT count(*) FROM cards")
+          contas=$(consulta "SELECT count(*) FROM users")
+          migracao=$(consulta "SELECT max(version) FROM schema_migrations")
+          if [ "$contas" -lt 1 ]; then
+            echo "::error title=Restauração::O backup voltou sem nenhuma conta."
+            exit 1
+          fi
+          if [ "$cartas" != "$CARTAS" ] || [ "$migracao" != "$MIGRACAO" ]; then
+            echo "::error title=Restauração::O backup não voltou inteiro: $cartas cartas (produção: $CARTAS) e migração $migracao (produção: $MIGRACAO)."
+            exit 1
+          fi
+          echo "::notice title=Restauração::Voltou inteiro num Postgres $VERSAO local: $tabelas tabelas, $cartas cartas, migração $migracao."
