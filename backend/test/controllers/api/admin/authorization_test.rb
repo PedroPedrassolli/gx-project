@@ -7,13 +7,10 @@ class Api::Admin::AuthorizationTest < ActionDispatch::IntegrationTest
     open_session.tap { |session| session.post api_session_path, params: { email: user.email, password: "duelista123" }, as: :json }
   end
 
-  ROUTES = [
-    [ :get, "/api/admin/users" ], [ :get, "/api/admin/users/%<id>s" ], [ :post, "/api/admin/users/%<id>s/ban" ],
-    [ :post, "/api/admin/users/%<id>s/unban" ], [ :post, "/api/admin/users/%<id>s/dp" ], [ :post, "/api/admin/matches/0/finish" ],
-    [ :get, "/api/admin/actions" ], [ :post, "/api/admin/confirmation" ], [ :get, "/api/admin/settings" ],
-    [ :put, "/api/admin/settings/shop" ], [ :delete, "/api/admin/settings/shop" ], [ :get, "/api/admin/bug_reports" ],
-    [ :get, "/api/admin/bug_reports/0" ], [ :patch, "/api/admin/bug_reports/0" ]
-  ].freeze
+  ROUTES = Rails.application.routes.routes.filter_map do |route|
+    path = route.path.spec.to_s.delete_suffix("(.:format)")
+    [ route.verb.downcase.to_sym, path.sub(":key", "shop") ] if path.start_with?("/api/admin/")
+  end.uniq.freeze
 
   it "toda rota de admin pede login (401) e o papel de admin (403); o admin passa" do
     jaden = player("Jaden")
@@ -21,8 +18,9 @@ class Api::Admin::AuthorizationTest < ActionDispatch::IntegrationTest
     as_player = session_for(jaden)
     as_admin = session_for(player("Crowler", role: "admin"))
 
+    assert_operator ROUTES.size, :>=, 16
     ROUTES.each do |verb, path|
-      url = format(path, id: jaden.id)
+      url = path.sub(":id", jaden.id.to_s)
       [ visitor, as_player, as_admin ].each { |session| session.public_send(verb, url, as: :json) }
 
       assert_equal [ 401, 403 ], [ visitor.response.status, as_player.response.status ], url
