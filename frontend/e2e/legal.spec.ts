@@ -33,7 +33,7 @@ test("a política diz quem cuida dos dados e como falar com ele", async ({ page 
     page.getByRole("main").getByRole("link", { name: "pedropedrassolli@outlook.com" }).first(),
   ).toHaveAttribute("href", "mailto:pedropedrassolli@outlook.com");
   await expect(page.getByRole("row", { name: /Coleção e decks/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Minha conta" })).toHaveAttribute("href", "/conta");
+  await expect(page.getByRole("link", { name: "Meu perfil" })).toHaveAttribute("href", "/perfil");
 });
 
 for (const path of ["/termos", "/privacidade"]) {

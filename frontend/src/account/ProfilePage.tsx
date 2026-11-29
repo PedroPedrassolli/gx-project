@@ -1,0 +1,366 @@
+import { useState, type FormEvent } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router";
+import { ApiError, request, type User } from "../api.ts";
+import { day, moment } from "../admin/format.ts";
+import { imageUrl } from "../catalog/cards.ts";
+import { PageNotice, SignInFirst } from "../PageNotice.tsx";
+import { usePageTitle } from "../pageTitle.ts";
+import { PlainDialog } from "../PlainDialog.tsx";
+import { AvatarBadge } from "./AvatarBadge.tsx";
+import { LEDGER } from "./ledger.ts";
+import {
+  chooseAvatar,
+  duelTotals,
+  levelProgress,
+  PROFILE_KEY,
+  useDpHistory,
+  useProfile,
+  type Profile,
+} from "./profile.ts";
+import { SESSION_KEY, useLogOut, useSession } from "./session.ts";
+import { TextField } from "./TextField.tsx";
+
+const AGE_GROUPS = { "13-17": "13 a 17 anos", "18+": "18 anos ou mais" };
+
+const number = (value: number) => value.toLocaleString("pt-BR");
+
+const count = (value: number, one: string, many: string) =>
+  `${number(value)} ${value === 1 ? one : many}`;
+
+const results = (side: Profile["record"]["player"]) =>
+  `${count(side.wins, "vitória", "vitórias")}, ${count(side.losses, "derrota", "derrotas")} e ${count(side.draws, "empate", "empates")}`;
+
+export function ProfilePage() {
+  usePageTitle("Meu perfil");
+  const session = useSession();
+  const user = session.data?.user;
+  const client = useQueryClient();
+  const [password, setPassword] = useState("");
+  const [confirming, setConfirming] = useState(false);
+  const destroy = useMutation({
+    mutationFn: () => request("DELETE", "/api/me", { password }),
+    onSuccess: () => client.invalidateQueries(),
+  });
+  const profile = useProfile(Boolean(user));
+
+  if (destroy.isSuccess) {
+    return (
+      <PageNotice title="Conta excluída">
+        <p role="status">Apagamos sua conta, sua coleção e seus decks.</p>
+        <p>
+          <Link to="/">Voltar para o começo</Link>
+        </p>
+      </PageNotice>
+    );
+  }
+  if (session.isSuccess && !user) {
+    return <SignInFirst title="Meu perfil" reason="para ver o seu perfil" />;
+  }
+  if (!user) return null;
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (confirming) destroy.mutate();
+    else setConfirming(true);
+  }
+  const fields = destroy.error instanceof ApiError ? destroy.error.fields : {};
+
+  return (
+    <main className="page profile-page">
+      <h1>Meu perfil</h1>
+      <ProfileHead user={user} profile={profile.data} />
+      {profile.isError && (
+        <p role="alert" className="form-error">
+          Não deu para carregar o perfil agora. {profile.error.message}
+        </p>
+      )}
+      {profile.data && (
+        <>
+          <DuelRecord profile={profile.data} />
+          <Progress profile={profile.data} />
+          <DpHistory />
+        </>
+      )}
+
+      <section aria-labelledby="conta" className="profile-section">
+        <h2 id="conta">Conta</h2>
+        <dl className="account-data">
+          <dt>E-mail</dt>
+          <dd>
+            {user.email} ({user.email_verified ? "confirmado" : "ainda não confirmado"})
+          </dd>
+          <dt>Apelido</dt>
+          <dd>{user.nickname}</dd>
+          <dt>Faixa de idade</dt>
+          <dd>{AGE_GROUPS[user.age_group]}</dd>
+        </dl>
+        <LogOutButton />
+
+        <h3>Seus dados</h3>
+        <p>Baixe tudo o que guardamos sobre você: conta, coleção e decks, num arquivo JSON.</p>
+        <p>
+          <a className="cta" href="/api/me/export" download>
+            Baixar meus dados
+          </a>
+        </p>
+
+        <h3>Excluir conta</h3>
+        <p>Apaga a conta, a coleção e os decks na hora. Não dá para desfazer.</p>
+        <form className="form" onSubmit={submit} noValidate>
+          <TextField
+            label="Senha"
+            type="password"
+            autoComplete="current-password"
+            hint="Para confirmar que é você."
+            value={password}
+            onChange={setPassword}
+            errors={fields.password}
+          />
+          {destroy.error && !fields.password && (
+            <p role="alert" className="form-error">
+              {destroy.error instanceof ApiError
+                ? destroy.error.message
+                : "Sem conexão. Tente de novo."}
+            </p>
+          )}
+          <button type="submit" className="danger" disabled={destroy.isPending || password === ""}>
+            {confirming ? "Confirmar: excluir minha conta" : "Excluir minha conta"}
+          </button>
+        </form>
+      </section>
+    </main>
+  );
+}
+
+function LogOutButton() {
+  const logOut = useLogOut();
+  return (
+    <p className="account-actions">
+      <Link to="/desafios">Ver as missões e os desafios</Link>
+      <button
+        type="button"
+        className="cta secondary"
+        disabled={logOut.isPending}
+        onClick={() => logOut.mutate()}
+      >
+        Sair da conta
+      </button>
+    </p>
+  );
+}
+
+function ProfileHead(props: { user: User; profile: Profile | undefined }) {
+  const { user, profile } = props;
+  const [choosing, setChoosing] = useState(false);
+  const progress = profile && levelProgress(profile.next_level);
+  return (
+    <div className="profile-head">
+      <AvatarBadge nickname={user.nickname} avatar={user.avatar} />
+      <p className="profile-name">{user.nickname}</p>
+      <p className="profile-chips">
+        <span className="level-chip">Nível {user.level}</span>
+        <span className="wallet-chip">{number(user.dp)} DP</span>
+      </p>
+      {profile && (
+        <div className="profile-more">
+          <p className="hint">Membro desde {day(profile.member_since)}</p>
+          {progress ? (
+            <p className="profile-level">
+              <progress value={progress.done} max={progress.span} aria-hidden="true" />
+              <span>
+                {number(progress.missing)} DP de duelos para o nível {user.level + 1}
+              </span>
+            </p>
+          ) : (
+            <p className="hint">Nível máximo.</p>
+          )}
+          <button type="button" className="secondary" onClick={() => setChoosing(true)}>
+            Trocar avatar
+          </button>
+        </div>
+      )}
+      {profile && (
+        <AvatarDialog
+          open={choosing}
+          user={user}
+          profile={profile}
+          onClose={() => setChoosing(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+function AvatarDialog(props: { open: boolean; user: User; profile: Profile; onClose: () => void }) {
+  const client = useQueryClient();
+  const choose = useMutation({
+    mutationFn: chooseAvatar,
+    onSuccess: (user) => {
+      client.setQueryData(SESSION_KEY, (old: object | undefined) => old && { ...old, user });
+      void client.invalidateQueries({ queryKey: PROFILE_KEY });
+    },
+  });
+  const current = props.user.avatar?.key;
+  return (
+    <PlainDialog id="avatar-title" title="Trocar avatar" open={props.open} onClose={props.onClose}>
+      <ul className="avatar-choices">
+        {props.profile.avatars.map((choice) => (
+          <li key={choice.key}>
+            <button
+              type="button"
+              aria-pressed={choice.key === current}
+              disabled={!choice.unlocked || choose.isPending}
+              aria-describedby={choice.unlocked ? undefined : `avatar-${choice.key}-dica`}
+              onClick={() => choose.mutate(choice.key)}
+            >
+              <AvatarBadge
+                nickname={props.user.nickname}
+                avatar={{ key: choice.key, image: choice.image ?? undefined }}
+              />
+              <span>{choice.label}</span>
+            </button>
+            {!choice.unlocked && (
+              <span id={`avatar-${choice.key}-dica`} className="hint">
+                Vença {choice.label} para liberar
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+      {choose.isError && (
+        <p role="alert" className="form-error">
+          {choose.error.message}
+        </p>
+      )}
+      {choose.isSuccess && <p role="status">Avatar trocado.</p>}
+    </PlainDialog>
+  );
+}
+
+function DuelRecord({ profile }: { profile: Profile }) {
+  const { record } = profile;
+  const totals = duelTotals(record);
+  return (
+    <section aria-labelledby="perfil-duelos" className="profile-section">
+      <h2 id="perfil-duelos">Duelos</h2>
+      {totals.duels === 0 ? (
+        <p>
+          Você ainda não duelou. <Link to="/jogar">Jogue seu primeiro duelo</Link>
+        </p>
+      ) : (
+        <>
+          <dl className="profile-stats">
+            <div>
+              <dt>Duelos</dt>
+              <dd>{number(totals.duels)}</dd>
+            </div>
+            <div>
+              <dt>Vitórias</dt>
+              <dd>{totals.rate}%</dd>
+            </div>
+            <div>
+              <dt>Sequência de vitórias</dt>
+              <dd>{number(record.streak)}</dd>
+            </div>
+            <div>
+              <dt>Melhor sequência</dt>
+              <dd>{number(record.best_streak)}</dd>
+            </div>
+            <div>
+              <dt>Desistências</dt>
+              <dd>{number(record.surrenders)}</dd>
+            </div>
+          </dl>
+          <ul className="profile-results">
+            <li>Contra jogadores: {results(record.player)}</li>
+            <li>Contra personagens: {results(record.character)}</li>
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
+function Progress({ profile }: { profile: Profile }) {
+  const { characters, challenges, collection } = profile;
+  return (
+    <section aria-labelledby="perfil-progresso" className="profile-section">
+      <h2 id="perfil-progresso">Progresso</h2>
+      <ul className="profile-progress">
+        <li>
+          <Link to="/personagens">Personagens vencidos</Link>: {characters.beaten} de{" "}
+          {characters.total}
+          {characters.cards.length > 0 && (
+            <ul className="profile-cards" aria-label="Cartas ganhas">
+              {characters.cards.map((card) => (
+                <li key={card.name}>
+                  {card.image ? (
+                    <img src={imageUrl(card.image, "p")} alt={card.name} width={56} height={82} />
+                  ) : (
+                    card.name
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </li>
+        <li>
+          <Link to="/desafios">Desafios</Link>: {challenges.done} de {challenges.total}
+        </li>
+        <li>
+          <Link to="/colecao">Coleção</Link>: {number(collection.owned)} de{" "}
+          {number(collection.cards)} cartas ({collection.percent.toLocaleString("pt-BR")}%)
+        </li>
+        <li>
+          <Link to="/decks">Decks</Link>: {profile.decks}
+        </li>
+      </ul>
+    </section>
+  );
+}
+
+function DpHistory() {
+  const history = useDpHistory(true);
+  const rows = history.data?.pages.flatMap((page) => page.data) ?? [];
+  return (
+    <section aria-labelledby="perfil-dp" className="profile-section">
+      <h2 id="perfil-dp">Extrato de DP</h2>
+      {history.isError && (
+        <p role="alert" className="form-error">
+          {history.error.message}
+        </p>
+      )}
+      {history.isSuccess && rows.length === 0 && <p>Nenhuma movimentação ainda.</p>}
+      <ul className="admin-rows">
+        {rows.map((row) => (
+          <li key={row.id}>
+            <span>
+              <strong>
+                {row.amount > 0 ? "+" : ""}
+                {number(row.amount)} DP
+              </strong>
+              : {LEDGER[row.reason] ?? row.reason}
+              {row.note && ` (${row.note})`}
+            </span>
+            <span className="hint">
+              Saldo {number(row.balance_after)} DP, em {moment(row.created_at)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {history.hasNextPage && (
+        <p className="actions">
+          <button
+            type="button"
+            className="secondary"
+            disabled={history.isFetchingNextPage}
+            onClick={() => history.fetchNextPage()}
+          >
+            Carregar mais
+          </button>
+        </p>
+      )}
+    </section>
+  );
+}

@@ -4,6 +4,8 @@
 
 import { noteFailedRequest } from "./report/journal.ts";
 
+export type Avatar = { key: string; image?: number };
+
 export type User = {
   id: number;
   email: string;
@@ -13,6 +15,7 @@ export type User = {
   role: string;
   level: number;
   dp: number; // o saldo de DP (razão, ADR 0005)
+  avatar?: Avatar | null;
 };
 
 // duel: o duelo em andamento (para a volta à mesa de qualquer página), ou null. Contra

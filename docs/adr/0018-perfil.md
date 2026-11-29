@@ -36,4 +36,8 @@ contada nelas na hora de mostrar.
 ## Consequências
 
 - O GXP-172 pode encurtar o replay para 7 dias sem perder estatística.
-- A página do perfil, a troca de avatar e o extrato na tela ficam no GXP-178.
+- **Telas (GXP-178):** a página é `/perfil`, aberta pelo círculo do topo; `/conta` leva para
+  ela, e a conta (dados, sair, baixar os dados e excluir) virou a última seção. O avatar é
+  trocado num modal: os bloqueados ficam desativados com "Vença X para liberar", e o topo muda
+  na hora. Os resultados contra jogadores e contra personagens saem em frases, porque a tabela
+  não cabia em 320 px. No celular, o nível continua aparecendo no perfil (só o topo o esconde).
