@@ -147,6 +147,7 @@ module Matches
       field = @session.with_engine { |engine| engine.query_field }
       Economy::DuelRewards.new(@match, field).call
       Characters::Victory.new(@match).call
+      PlayerRecord.count!(@match)
     end
 
     # A partida acabou: a sala volta a esperar, com todos "não pronto", para a revanche.

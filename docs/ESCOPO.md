@@ -90,7 +90,7 @@
 ### 3.1 Contas
 - Cadastro aberto com **idade mínima de 13 anos**. A data de nascimento é pedida só para checar a idade, e é guardada só a faixa.
 - Verificação de e-mail, recuperação de senha, exclusão da conta e exportação dos dados (LGPD).
-- Perfil: apelido único com filtro de palavrões, avatar de uma lista fixa, nível, DP, estatísticas e desafios.
+- Perfil (só o próprio jogador vê; ADR 0018): apelido único com filtro de palavrões, avatar de uma lista fixa (as três cores dos dormitórios e as cartas-símbolo dos personagens vencidos), nível com a barra até o próximo, DP, estatísticas que não somem com o replay (contra jogadores e personagens, sequência, desistências), progresso e extrato de DP.
 - Amigos, bloqueio e denúncia.
 - Uma partida ativa por conta.
 

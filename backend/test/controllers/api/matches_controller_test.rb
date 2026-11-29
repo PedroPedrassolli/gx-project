@@ -163,6 +163,13 @@ class Api::MatchesControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ 200, 1 ], [ session.response.status, session.response.parsed_body.dig("data", "turn") ]
   end
 
+  it "desistir conta derrota e desistência para quem desistiu e vitória para o outro" do
+    session_for(first).post surrender_api_match_path(match), as: :json
+
+    assert_equal [ 1, 1, 0 ], PlayerRecord.find_by!(user: first).values_at(:player_losses, :surrenders, :streak)
+    assert_equal [ 1, 1, 1 ], PlayerRecord.find_by!(user: second).values_at(:player_wins, :streak, :best_streak)
+  end
+
   it "o admin abre o replay de partida que não jogou, do lado que pedir, e só o replay" do
     session_for(first).post surrender_api_match_path(match), as: :json
     admin = User.create!(email: "crowler@example.com", password: "duelista123", nickname: "Crowler", age_group: "18+", role: "admin")

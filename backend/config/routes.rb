@@ -22,6 +22,9 @@ Rails.application.routes.draw do
     resource :password, only: %i[create update]
     resource :me, only: :destroy, controller: "me" do
       get :export
+      get :profile
+      patch :avatar
+      get :dp
     end
     resource :collection, only: :show do
       post :seen

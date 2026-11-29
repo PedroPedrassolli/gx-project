@@ -25,6 +25,7 @@ class User < ApplicationRecord
   has_many :owned_rooms, class_name: "Room", foreign_key: :owner_id, inverse_of: :owner, dependent: :destroy
   has_many :admin_actions, dependent: nil
   has_many :bug_reports, dependent: :delete_all
+  has_one :player_record, dependent: :delete
 
   normalizes :email, with: ->(email) { email.strip.downcase }
   normalizes :nickname, with: ->(nickname) { nickname.strip }
@@ -40,7 +41,10 @@ class User < ApplicationRecord
 
   # O que a API mostra do usuário: nunca a senha.
   # O saldo de DP sai do razão (ADR 0005): o topo e a conta mostram, com o nível.
-  def as_json(*) = { id:, email:, email_verified: email_verified_at.present?, nickname:, age_group:, role:, level:, dp: Economy::Ledger.balance(self) }
+  def as_json(*)
+    { id:, email:, email_verified: email_verified_at.present?, nickname:, age_group:, role:, level:, dp: Economy::Ledger.balance(self),
+      avatar: Accounts::Avatars.current(self) }
+  end
 
   def admin? = role == "admin"
 
