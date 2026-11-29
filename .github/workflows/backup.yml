@@ -101,7 +101,7 @@ jobs:
           sudo apt-get install -y -qq postgresql-common > /dev/null
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y > /dev/null
           sudo apt-get install -y -qq postgresql-client > /dev/null
-          versao=$(pg_restore --version | grep -oE '[0-9]+' | head -n 1)
+          versao=$(find /usr/lib/postgresql -mindepth 1 -maxdepth 1 -printf '%f\n' | sort -n | tail -n 1)
           sudo apt-get install -y -qq "postgresql-$versao" > /dev/null
           sudo pg_ctlcluster "$versao" main start 2> /dev/null || true
           porta=$(pg_lsclusters --no-header | awk -v versao="$versao" '$1 == versao { print $3 }')
@@ -114,16 +114,25 @@ jobs:
           CARTAS: ${{ needs.backup.outputs.cartas }}
           MIGRACAO: ${{ needs.backup.outputs.migracao }}
         run: |
+          set -o errtrace
+          trap 'echo "::error title=Restauração::Parou em: $BASH_COMMAND"' ERR
           gpg --batch --yes --quiet --decrypt --passphrase-fd 3 \
             --output banco.dump banco.dump.gpg 3<<< "$BACKUP_PASSPHRASE"
           sudo install -m 600 -o postgres banco.dump /tmp/banco.dump
           rm banco.dump
-          aqui() { sudo -u postgres "$@" --host=/var/run/postgresql --port="$PGPORT"; }
-          aqui createdb restaurado
-          aqui pg_restore --clean --if-exists --no-owner --no-privileges --exit-on-error \
-            --dbname=restaurado /tmp/banco.dump
+          pg="/usr/lib/postgresql/$VERSAO/bin"
+          conexao=(--host=/var/run/postgresql --port="$PGPORT")
+          sudo -u postgres "$pg/createdb" "${conexao[@]}" restaurado
+          restaurou=sim
+          sudo -u postgres "$pg/pg_restore" "${conexao[@]}" --clean --if-exists --no-owner --no-privileges \
+            --exit-on-error --dbname=restaurado /tmp/banco.dump 2> erro.txt || restaurou=nao
           sudo rm /tmp/banco.dump
-          consulta() { aqui psql --no-psqlrc --dbname=restaurado -tAc "$1"; }
+          if [ "$restaurou" = nao ]; then
+            etapa=$(grep -oE 'Command was: [A-Z]+( [A-Z]+)*( [a-z_."]+)?|COPY failed for table "[a-z_]+"' erro.txt | head -n 1 || true)
+            echo "::error title=Restauração::O pg_restore parou (${etapa:-sem detalhe}). A mensagem inteira fica fora do log público: ela pode trazer dados."
+            exit 1
+          fi
+          consulta() { sudo -u postgres "$pg/psql" "${conexao[@]}" --no-psqlrc --dbname=restaurado -tAc "$1"; }
           tabelas=$(consulta "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'")
           cartas=$(consulta "SELECT count(*) FROM cards")
           contas=$(consulta "SELECT count(*) FROM users")
