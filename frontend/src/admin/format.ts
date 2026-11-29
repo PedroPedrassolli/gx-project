@@ -1,4 +1,5 @@
-import type { AdminAction } from "./api.ts";
+import { reasonLabel } from "../report/reasons.ts";
+import type { AdminAction, BugReportDetail, ReportState } from "./api.ts";
 
 export const LEDGER: Record<string, string> = {
   duel: "Duelo",
@@ -15,7 +16,17 @@ export const KINDS: Record<AdminAction["kind"], string> = {
   adjust_dp: "Ajuste de DP",
   end_match: "Duelo encerrado",
   setting: "Valor do jogo",
+  bug_report: "Report",
 };
+
+export const STATES: Record<ReportState, string> = {
+  new: "Novo",
+  seen: "Visto",
+  resolved: "Resolvido",
+  discarded: "Descartado",
+};
+
+const stateLabel = (state: string | undefined) => STATES[state as ReportState] ?? state;
 
 export const SETTINGS: Record<string, string> = {
   rarity_weights: "Pesos de raridade",
@@ -74,5 +85,61 @@ export function change(action: AdminAction, timeZone?: string) {
     return Object.keys(action.after)
       .map((key) => SETTINGS[key] ?? key)
       .join(", ");
+  if (action.kind === "bug_report") return reportChange(action.before, action.after);
   return null;
+}
+
+export function reportChange(before: Record<string, unknown>, after: Record<string, unknown>) {
+  const parts: string[] = [];
+  if ("state" in after)
+    parts.push(`${stateLabel(String(before.state))} → ${stateLabel(String(after.state))}`);
+  if ("admin_note" in after) parts.push("nota interna");
+  return parts.join(", ");
+}
+
+const yesOrNo = (value: boolean | undefined) =>
+  value === undefined ? undefined : value ? "sim" : "não";
+
+export function issueMarkdown(report: BugReportDetail, appUrl: string, timeZone?: string) {
+  const context = report.context;
+  const duel = context.duel;
+  const facts: [string, string | null | undefined][] = [
+    ["Estado", stateLabel(report.state)],
+    ["Enviado em", moment(report.created_at, timeZone)],
+    ["Jogador", report.user?.nickname ?? "sem login"],
+    ["Carta", report.card && `${report.card.name} (id ${report.card.id})`],
+    ["Tela", context.route && `${context.screen ?? ""} (${context.route})`.trim()],
+    ["Versão do app", context.app_version],
+    ["Navegador", [context.browser, context.os, context.viewport].filter(Boolean).join(", ")],
+    ["Instalado", yesOrNo(context.installed)],
+    ["Tempo real", yesOrNo(context.realtime)],
+    ["Partida", report.match && `${report.match.id}, lado ${report.match.team ?? "?"}`],
+    [
+      "Duelo",
+      duel &&
+        `seq ${duel.seq}, turno ${duel.turn}, fase ${duel.phase ?? "?"}, pergunta ${duel.prompt ?? "nenhuma"}`,
+    ],
+    ["Erro da tela", context.error?.message],
+    ["Id do pedido do report", report.request_id],
+  ];
+  const lines = [
+    `## Report nº ${report.id}: ${reasonLabel(report.reason)}`,
+    "",
+    ...(report.note || "(sem texto)").split("\n").map((line) => `> ${line}`),
+    "",
+    ...facts.filter(([, value]) => value).map(([label, value]) => `- ${label}: ${value}`),
+  ];
+  const failed = context.failed_requests ?? [];
+  if (failed.length > 0) {
+    lines.push("- Pedidos que falharam:");
+    for (const item of failed) {
+      const id = item.request_id ? ` (${item.request_id})` : "";
+      lines.push(`  - ${item.method} ${item.path}: ${item.status} ${item.message}${id}`);
+    }
+  }
+  const errors = context.console_errors ?? [];
+  if (errors.length > 0)
+    lines.push("- Erros do console:", ...errors.map((item) => `  - ${item.message}`));
+  lines.push("", `[Abrir no admin](${appUrl}/admin/reports/${report.id})`);
+  return lines.join("\n");
 }

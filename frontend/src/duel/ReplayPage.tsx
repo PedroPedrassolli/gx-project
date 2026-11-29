@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { request } from "../api.ts";
 import { useSession } from "../account/session.ts";
 import { useMediaQuery } from "../catalog/CardPanel.tsx";
@@ -29,6 +29,7 @@ const STEP_MS = 1500;
 
 export function ReplayPage() {
   const id = useParams().id ?? "";
+  const side = useSearchParams()[0].get("lado");
   usePageTitle("Replay");
   const session = useSession();
   const user = session.data?.user;
@@ -39,9 +40,12 @@ export function ReplayPage() {
   const [frame, setFrame] = useState(0);
   const [playing, setPlaying] = useState(false);
   const replay = useQuery({
-    queryKey: ["replay", id, turn],
-    queryFn: async () =>
-      (await request<{ data: ReplayTurn }>("GET", `/api/matches/${id}/replay?turn=${turn}`)).data,
+    queryKey: ["replay", id, turn, side],
+    queryFn: async () => {
+      const params = new URLSearchParams({ turn: String(turn), ...(side && { team: side }) });
+      return (await request<{ data: ReplayTurn }>("GET", `/api/matches/${id}/replay?${params}`))
+        .data;
+    },
     staleTime: Infinity,
     placeholderData: keepPreviousData,
     retry: false,

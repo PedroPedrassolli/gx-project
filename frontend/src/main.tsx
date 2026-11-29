@@ -74,6 +74,12 @@ const AdminUserPage = lazy(() =>
 const AdminGamePage = lazy(() =>
   import("./admin/AdminGamePage.tsx").then((m) => ({ default: m.AdminGamePage })),
 );
+const AdminReportsPage = lazy(() =>
+  import("./admin/AdminReportsPage.tsx").then((m) => ({ default: m.AdminReportsPage })),
+);
+const AdminReportPage = lazy(() =>
+  import("./admin/AdminReportsPage.tsx").then((m) => ({ default: m.AdminReportPage })),
+);
 const AdminActionsPage = lazy(() =>
   import("./admin/AdminPages.tsx").then((m) => ({ default: m.AdminActionsPage })),
 );
@@ -133,6 +139,8 @@ createRoot(root).render(
               <Route path="admin" element={<AdminUsersPage />} />
               <Route path="admin/jogadores/:id" element={<AdminUserPage />} />
               <Route path="admin/historico" element={<AdminActionsPage />} />
+              <Route path="admin/reports" element={<AdminReportsPage />} />
+              <Route path="admin/reports/:id" element={<AdminReportPage />} />
               <Route path="admin/jogo" element={<AdminGamePage />} />
               <Route path="termos" element={<TermsPage />} />
               <Route path="privacidade" element={<PrivacyPage />} />

@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { request } from "../api.ts";
+import type { ReportContext } from "../report/journal.ts";
 
 export type Ban = { at: string; until: string | null; reason: string };
 
@@ -18,7 +19,8 @@ export type AdminUser = {
 
 export type AdminAction = {
   id: number;
-  kind: "promote" | "demote" | "ban" | "unban" | "adjust_dp" | "end_match" | "setting";
+  kind:
+    "promote" | "demote" | "ban" | "unban" | "adjust_dp" | "end_match" | "setting" | "bug_report";
   reason: string;
   before: Record<string, unknown>;
   after: Record<string, unknown>;
@@ -27,6 +29,7 @@ export type AdminAction = {
   admin: string | null;
   user?: string | null;
   user_id?: number | null;
+  bug_report_id?: number | null;
 };
 
 export type AdminMatch = {
@@ -138,3 +141,88 @@ export const resetSetting = async (setting: Setting, reason: string) =>
       version: setting.version,
     })
   ).data;
+
+export type ReportState = "new" | "seen" | "resolved" | "discarded";
+
+export type BugReport = {
+  id: number;
+  state: ReportState;
+  reason: string;
+  note: string;
+  route: string | null;
+  card: { id: number; name: string } | null;
+  user: { id: number; nickname: string } | null;
+  created_at: string;
+};
+
+export type BugReportDetail = BugReport & {
+  admin_note: string;
+  context: Partial<ReportContext>;
+  user_agent: string;
+  request_id: string;
+  updated_at: string;
+  closed_at: string | null;
+  match: { id: number; team: number | null } | null;
+  history: {
+    kind: string;
+    before: Record<string, string>;
+    after: Record<string, string>;
+    created_at: string;
+    admin: string | null;
+  }[];
+};
+
+export type ReportFilters = {
+  state?: string;
+  reason?: string;
+  card_id?: string;
+  from?: string;
+  to?: string;
+};
+
+type ReportPage = {
+  data: BugReport[];
+  meta: { next: number | null; counts: Record<ReportState, number> };
+};
+
+const reportsPath = (params: Record<string, string>) =>
+  `/api/admin/bug_reports?${new URLSearchParams(params)}`;
+
+export function useBugReports(filters: ReportFilters) {
+  const params = Object.fromEntries(Object.entries(filters).filter(([, value]) => value));
+  return useInfiniteQuery({
+    queryKey: ["admin", "bug_reports", params],
+    queryFn: ({ pageParam }) =>
+      request<ReportPage>(
+        "GET",
+        reportsPath(pageParam ? { ...params, before: String(pageParam) } : params),
+      ),
+    initialPageParam: 0,
+    getNextPageParam: (page) => page.meta.next ?? undefined,
+  });
+}
+
+export function useNewReportCount() {
+  return useQuery({
+    queryKey: ["admin", "bug_reports", "new"],
+    queryFn: async () =>
+      (await request<ReportPage>("GET", reportsPath({ state: "new" }))).meta.counts.new,
+    staleTime: 60_000,
+  });
+}
+
+export const bugReportKey = (id: string) => ["admin", "bug_report", id];
+
+export function useBugReport(id: string) {
+  return useQuery({
+    queryKey: bugReportKey(id),
+    queryFn: async () =>
+      (await request<{ data: BugReportDetail }>("GET", `/api/admin/bug_reports/${id}`)).data,
+    retry: false,
+  });
+}
+
+export const updateBugReport = async (
+  id: number,
+  body: { state: ReportState; admin_note: string },
+) => (await request<{ data: BugReportDetail }>("PATCH", `/api/admin/bug_reports/${id}`, body)).data;

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { AdminAction } from "./api.ts";
-import { banText, chances, change, day } from "./format.ts";
+import type { AdminAction, BugReportDetail } from "./api.ts";
+import { banText, chances, change, day, issueMarkdown } from "./format.ts";
 
 const action = (kind: AdminAction["kind"], fields: Partial<AdminAction> = {}): AdminAction => ({
   id: 1,
@@ -56,4 +56,117 @@ test("os pesos viram a chance de cada carta e a da última carta do pacote", () 
 
 test("a mudança de um valor do jogo diz qual foi", () => {
   assert.equal(change(action("setting", { after: { rarity_weights: {} } })), "Pesos de raridade");
+});
+
+test("a triagem do report sai como a mudança de estado e a nota", () => {
+  assert.deepEqual(
+    [
+      change(action("bug_report", { before: { state: "new" }, after: { state: "seen" } })),
+      change(
+        action("bug_report", {
+          before: { state: "seen", admin_note: "" },
+          after: { state: "resolved", admin_note: "Corrigido" },
+        }),
+      ),
+      change(action("bug_report", { before: { admin_note: "" }, after: { admin_note: "x" } })),
+    ],
+    ["Novo → Visto", "Visto → Resolvido, nota interna", "nota interna"],
+  );
+});
+
+const REPORT: BugReportDetail = {
+  id: 12,
+  state: "new",
+  reason: "card_rules",
+  note: "O efeito não ativou\nno meu turno",
+  route: "/duelo/5",
+  card: { id: 1, name: "Dark Magician" },
+  user: { id: 3, nickname: "Jaden" },
+  created_at: "2026-11-28T15:00:00Z",
+  admin_note: "",
+  context: {
+    screen: "Duelo · GX Project",
+    route: "/duelo/5",
+    app_version: "c9dfa3c",
+    browser: "Chrome 131",
+    os: "Android 14",
+    viewport: "390x844",
+    installed: true,
+    realtime: false,
+    failed_requests: [
+      {
+        method: "POST",
+        path: "/api/matches/5/responses",
+        status: 409,
+        message: "Não é a sua vez.",
+        request_id: "req-9",
+        at: "2026-11-28T14:59:00Z",
+      },
+    ],
+    console_errors: [{ message: "TypeError: x is undefined", at: "2026-11-28T14:59:30Z" }],
+    duel: { match_id: 5, seq: 7, turn: 4, phase: "main1", prompt: "select_chain", events: [] },
+  },
+  user_agent: "Mozilla/5.0",
+  request_id: "req-10",
+  updated_at: "2026-11-28T15:00:00Z",
+  closed_at: null,
+  match: { id: 5, team: 1 },
+  history: [],
+};
+
+test('"Copiar como issue" monta o Markdown com o texto citado e o que veio junto', () => {
+  assert.equal(
+    issueMarkdown(REPORT, "https://gx.example", "America/Sao_Paulo"),
+    [
+      "## Report nº 12: Carta com efeito ou regra errada",
+      "",
+      "> O efeito não ativou",
+      "> no meu turno",
+      "",
+      "- Estado: Novo",
+      "- Enviado em: 28/11/2026, 12:00",
+      "- Jogador: Jaden",
+      "- Carta: Dark Magician (id 1)",
+      "- Tela: Duelo · GX Project (/duelo/5)",
+      "- Versão do app: c9dfa3c",
+      "- Navegador: Chrome 131, Android 14, 390x844",
+      "- Instalado: sim",
+      "- Tempo real: não",
+      "- Partida: 5, lado 1",
+      "- Duelo: seq 7, turno 4, fase main1, pergunta select_chain",
+      "- Id do pedido do report: req-10",
+      "- Pedidos que falharam:",
+      "  - POST /api/matches/5/responses: 409 Não é a sua vez. (req-9)",
+      "- Erros do console:",
+      "  - TypeError: x is undefined",
+      "",
+      "[Abrir no admin](https://gx.example/admin/reports/12)",
+    ].join("\n"),
+  );
+});
+
+test("report sem login, sem texto e sem contexto vira uma issue curta", () => {
+  const bare = {
+    ...REPORT,
+    note: "",
+    user: null,
+    card: null,
+    match: null,
+    request_id: "",
+    context: {},
+  };
+  assert.equal(
+    issueMarkdown(bare, "https://gx.example", "America/Sao_Paulo"),
+    [
+      "## Report nº 12: Carta com efeito ou regra errada",
+      "",
+      "> (sem texto)",
+      "",
+      "- Estado: Novo",
+      "- Enviado em: 28/11/2026, 12:00",
+      "- Jogador: sem login",
+      "",
+      "[Abrir no admin](https://gx.example/admin/reports/12)",
+    ].join("\n"),
+  );
 });
