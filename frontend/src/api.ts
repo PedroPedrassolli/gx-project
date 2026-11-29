@@ -20,7 +20,10 @@ export type Session = {
   csrf_token: string;
   duel?: { match_id: number; room_code: string | null } | null;
   room?: { code: string; owner: boolean; status: "waiting" | "dueling" } | null;
+  maintenance?: Partial<Record<Switch, string>>;
 };
+
+export type Switch = "shop" | "characters" | "rooms" | "sign_up";
 
 // Erro da API: a mensagem para mostrar e, em formulário, as mensagens de cada campo.
 export class ApiError extends Error {

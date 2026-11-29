@@ -25,11 +25,19 @@ export async function mockSession(
     duel = null,
     room = null,
     admin = false,
-  }: { loggedIn?: boolean; duel?: Duel | null; room?: SessionRoom | null; admin?: boolean } = {},
+    maintenance = {},
+  }: {
+    loggedIn?: boolean;
+    duel?: Duel | null;
+    room?: SessionRoom | null;
+    admin?: boolean;
+    maintenance?: Record<string, string>;
+  } = {},
 ) {
   const account = admin ? { ...PLAYER, role: "admin" } : PLAYER;
   let user: typeof PLAYER | null = loggedIn ? account : null;
   let currentRoom = room;
+  let currentMaintenance = maintenance;
 
   await page.route("**/api/session", async (route) => {
     const request = route.request();
@@ -40,6 +48,7 @@ export async function mockSession(
           csrf_token: TOKEN,
           duel: user ? duel : null,
           room: user ? currentRoom : null,
+          maintenance: currentMaintenance,
         },
       });
     }
@@ -62,5 +71,8 @@ export async function mockSession(
     user = account;
     return route.fulfill({ status: 201, json: { user } });
   });
-  return { setRoom: (next: SessionRoom | null) => (currentRoom = next) };
+  return {
+    setRoom: (next: SessionRoom | null) => (currentRoom = next),
+    setMaintenance: (next: Record<string, string>) => (currentMaintenance = next),
+  };
 }

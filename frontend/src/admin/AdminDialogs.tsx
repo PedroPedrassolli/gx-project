@@ -82,6 +82,14 @@ export function ActionDialog<T>(props: {
   );
 }
 
+export function PasswordDialog(props: { onConfirmed: () => void; onClose: () => void }) {
+  return (
+    <PlainDialog id="admin-password-title" title="Confirme sua senha" open onClose={props.onClose}>
+      <PasswordForm onConfirmed={props.onConfirmed} />
+    </PlainDialog>
+  );
+}
+
 function PasswordForm(props: { onConfirmed: () => void }) {
   const [password, setPassword] = useState("");
   const confirm = useMutation({

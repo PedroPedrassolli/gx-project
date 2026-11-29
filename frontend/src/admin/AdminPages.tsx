@@ -20,7 +20,7 @@ import { banText, change, day, KINDS, LEDGER, moment } from "./format.ts";
 
 const REASON = { name: "reason", label: "Motivo" };
 
-function AdminOnly(props: { title: string; children: ReactNode }) {
+export function AdminOnly(props: { title: string; children: ReactNode }) {
   const session = useSession();
   const user = session.data?.user;
   if (session.isSuccess && !user)
@@ -42,12 +42,13 @@ function AdminOnly(props: { title: string; children: ReactNode }) {
   return props.children;
 }
 
-function AdminNav() {
+export function AdminNav() {
   return (
     <nav className="admin-nav" aria-label="Admin">
       <NavLink to="/admin" end>
         Jogadores
       </NavLink>
+      <NavLink to="/admin/jogo">Jogo</NavLink>
       <NavLink to="/admin/historico">Histórico</NavLink>
     </nav>
   );

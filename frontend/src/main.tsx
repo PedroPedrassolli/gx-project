@@ -1,10 +1,12 @@
 import { lazy, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes } from "react-router";
 import { App } from "./App.tsx";
 import { Layout, NotFound } from "./Layout.tsx";
 import { restoreStoredCatalog } from "./catalog/data.ts";
+import { ApiError } from "./api.ts";
+import { SESSION_KEY } from "./account/session.ts";
 // Fontes do tema Holo (ADR 0015), servidas pelo próprio site (a CSP só aceita fontes daqui):
 // Hanken Grotesk no texto e Oxanium nos títulos, números e botões. As duas são variáveis (um
 // arquivo para todos os pesos) e o navegador só baixa o alfabeto latino, que cobre o português.
@@ -67,6 +69,9 @@ const AdminUsersPage = lazy(() =>
 const AdminUserPage = lazy(() =>
   import("./admin/AdminPages.tsx").then((m) => ({ default: m.AdminUserPage })),
 );
+const AdminGamePage = lazy(() =>
+  import("./admin/AdminGamePage.tsx").then((m) => ({ default: m.AdminGamePage })),
+);
 const AdminActionsPage = lazy(() =>
   import("./admin/AdminPages.tsx").then((m) => ({ default: m.AdminActionsPage })),
 );
@@ -81,6 +86,13 @@ const PrivacyPage = lazy(() =>
 // manda qualquer caminho para o index.html.
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
+  mutationCache: new MutationCache({
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 503) {
+        void queryClient.invalidateQueries({ queryKey: SESSION_KEY });
+      }
+    },
+  }),
 });
 // O catálogo e os textos guardados da última visita aparecem já, sem esperar o servidor.
 void restoreStoredCatalog(queryClient);
@@ -117,6 +129,7 @@ createRoot(root).render(
             <Route path="admin" element={<AdminUsersPage />} />
             <Route path="admin/jogadores/:id" element={<AdminUserPage />} />
             <Route path="admin/historico" element={<AdminActionsPage />} />
+            <Route path="admin/jogo" element={<AdminGamePage />} />
             <Route path="termos" element={<TermsPage />} />
             <Route path="privacidade" element={<PrivacyPage />} />
             <Route path="*" element={<NotFound />} />

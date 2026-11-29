@@ -14,7 +14,40 @@ export const KINDS: Record<AdminAction["kind"], string> = {
   unban: "Desbanimento",
   adjust_dp: "Ajuste de DP",
   end_match: "Duelo encerrado",
+  setting: "Valor do jogo",
 };
+
+export const SETTINGS: Record<string, string> = {
+  rarity_weights: "Pesos de raridade",
+  anti_farm: "Anti-farm",
+  shop: "Loja",
+  characters: "Duelos contra personagem",
+  rooms: "Criação de salas",
+  sign_up: "Cadastro",
+};
+
+export const RARITIES: Record<string, string> = {
+  common: "Comum",
+  rare: "Rara",
+  super_rare: "Super rara",
+  ultra_rare: "Ultra rara",
+};
+
+const percent = (part: number, whole: number) =>
+  `${(whole ? (part * 100) / whole : 0).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
+
+export function chances(weights: Record<string, number>) {
+  const total = Object.values(weights).reduce((sum, weight) => sum + weight, 0);
+  const rares = Object.entries(weights).filter(([rarity]) => rarity !== "common");
+  const rareTotal = rares.reduce((sum, [, weight]) => sum + weight, 0);
+  return {
+    total,
+    card: Object.entries(weights).map(
+      ([rarity, weight]) => `${RARITIES[rarity]} ${percent(weight, total)}`,
+    ),
+    last: rares.map(([rarity, weight]) => `${RARITIES[rarity]} ${percent(weight, rareTotal)}`),
+  };
+}
 
 const DAY: Intl.DateTimeFormatOptions = { day: "2-digit", month: "2-digit", year: "numeric" };
 
@@ -37,5 +70,9 @@ export function change(action: AdminAction, timeZone?: string) {
   if (action.kind === "ban")
     return banText((action.after.banned_until as string | null) ?? null, timeZone);
   if (action.kind === "end_match" && action.match_id) return `Partida ${action.match_id}`;
+  if (action.kind === "setting")
+    return Object.keys(action.after)
+      .map((key) => SETTINGS[key] ?? key)
+      .join(", ");
   return null;
 }

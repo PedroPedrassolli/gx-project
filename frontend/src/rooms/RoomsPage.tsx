@@ -6,6 +6,7 @@ import { SESSION_KEY, useSession } from "../account/session.ts";
 import { SignInFirst } from "../PageNotice.tsx";
 import { usePageTitle } from "../pageTitle.ts";
 import { createRoom, ROOMS_KEY, useOpenRooms, type RoomFlags, type RoomOptions } from "./api.ts";
+import { useMaintenance } from "../Maintenance.tsx";
 import { CopyCode } from "./CopyCode.tsx";
 import { LeaveRoomDialog } from "./LeaveRoomDialog.tsx";
 import { RoomCard } from "./RoomCard.tsx";
@@ -35,6 +36,7 @@ export function RoomsPage() {
   });
   const [code, setCode] = useState("");
   const [asking, setAsking] = useState(false);
+  const roomsOff = useMaintenance("rooms");
   const client = useQueryClient();
   const rooms = useOpenRooms(Boolean(user));
   const mine = rooms.data?.mine;
@@ -133,70 +135,81 @@ export function RoomsPage() {
         </section>
         <section aria-labelledby="create-title" className="rooms-create">
           <h2 id="create-title">Criar sala</h2>
-          <fieldset className="room-create">
-            <legend>Opções</legend>
-            {OPTIONS.map(({ key, label }) => (
-              <label key={key} className="choice">
-                <input
-                  type="checkbox"
-                  checked={options[key]}
-                  onChange={(event) => setOptions({ ...options, [key]: event.target.checked })}
-                />
-                {label}
-              </label>
-            ))}
-          </fieldset>
-          <div className="room-times">
-            <div className="field">
-              <label htmlFor="room-decision">Tempo de resposta</label>
-              <select
-                id="room-decision"
-                value={options.decision_seconds ?? ""}
-                onChange={(event) =>
-                  setOptions({ ...options, decision_seconds: fromSelect(event.target.value) })
-                }
-              >
-                {DECISION_SECONDS.map((seconds) => (
-                  <option key={seconds} value={seconds}>
-                    {decisionText(seconds)}
-                  </option>
+          {roomsOff ? (
+            <p role="status">Em manutenção. {roomsOff}</p>
+          ) : (
+            <>
+              <fieldset className="room-create">
+                <legend>Opções</legend>
+                {OPTIONS.map(({ key, label }) => (
+                  <label key={key} className="choice">
+                    <input
+                      type="checkbox"
+                      checked={options[key]}
+                      onChange={(event) => setOptions({ ...options, [key]: event.target.checked })}
+                    />
+                    {label}
+                  </label>
                 ))}
-                <option value="">Sem limite</option>
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="room-duel">Tempo do duelo</label>
-              <select
-                id="room-duel"
-                value={options.duel_minutes ?? ""}
-                onChange={(event) =>
-                  setOptions({ ...options, duel_minutes: fromSelect(event.target.value) })
-                }
-              >
-                {DUEL_MINUTES.map((minutes) => (
-                  <option key={minutes} value={minutes}>
-                    {minutes} min
-                  </option>
-                ))}
-                <option value="">Sem limite</option>
-              </select>
-            </div>
-          </div>
-          <p className="hint">
-            A pública aparece em “Salas abertas” para qualquer um entrar; a privada, só com o
-            código. A banlist é a do jogo. Quem deixa o tempo de resposta passar perde o duelo;
-            quando o tempo do duelo acaba, ganha quem tem mais PV.
-          </p>
-          <p className="actions">
-            <button type="button" className="cta" disabled={create.isPending} onClick={startCreate}>
-              Criar sala
-            </button>
-            {createError && !asking && (
-              <span role="alert" className="form-error">
-                {createError.message}
-              </span>
-            )}
-          </p>
+              </fieldset>
+              <div className="room-times">
+                <div className="field">
+                  <label htmlFor="room-decision">Tempo de resposta</label>
+                  <select
+                    id="room-decision"
+                    value={options.decision_seconds ?? ""}
+                    onChange={(event) =>
+                      setOptions({ ...options, decision_seconds: fromSelect(event.target.value) })
+                    }
+                  >
+                    {DECISION_SECONDS.map((seconds) => (
+                      <option key={seconds} value={seconds}>
+                        {decisionText(seconds)}
+                      </option>
+                    ))}
+                    <option value="">Sem limite</option>
+                  </select>
+                </div>
+                <div className="field">
+                  <label htmlFor="room-duel">Tempo do duelo</label>
+                  <select
+                    id="room-duel"
+                    value={options.duel_minutes ?? ""}
+                    onChange={(event) =>
+                      setOptions({ ...options, duel_minutes: fromSelect(event.target.value) })
+                    }
+                  >
+                    {DUEL_MINUTES.map((minutes) => (
+                      <option key={minutes} value={minutes}>
+                        {minutes} min
+                      </option>
+                    ))}
+                    <option value="">Sem limite</option>
+                  </select>
+                </div>
+              </div>
+              <p className="hint">
+                A pública aparece em “Salas abertas” para qualquer um entrar; a privada, só com o
+                código. A banlist é a do jogo. Quem deixa o tempo de resposta passar perde o duelo;
+                quando o tempo do duelo acaba, ganha quem tem mais PV.
+              </p>
+              <p className="actions">
+                <button
+                  type="button"
+                  className="cta"
+                  disabled={create.isPending}
+                  onClick={startCreate}
+                >
+                  Criar sala
+                </button>
+                {createError && !asking && (
+                  <span role="alert" className="form-error">
+                    {createError.message}
+                  </span>
+                )}
+              </p>
+            </>
+          )}
         </section>
       </div>
       {asking && (
