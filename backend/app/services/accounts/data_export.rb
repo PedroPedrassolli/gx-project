@@ -1,6 +1,6 @@
 module Accounts
-  # Tudo o que guardamos de um jogador (LGPD, direito de acesso e portabilidade). Quando
-  # surgir dado novo da conta (amigos, fila), ele entra aqui também.
+  # Tudo o que guardamos de um jogador (LGPD, direito de acesso e portabilidade). Tabela nova
+  # ligada à conta faz o teste da exportação e da exclusão falhar até entrar aqui.
   class DataExport
     def initialize(user)
       @user = user
@@ -34,6 +34,8 @@ module Accounts
           { character: Characters::Roster.find(row.character)&.name || row.character, wins: row.wins, first_win_at: row.created_at }
         end,
         admin_actions: @user.admin_actions.order(:id).map { |action| action.slice(:kind, :reason, :before, :after, :created_at) },
+        moderation: AdminAction.where(admin_id: @user.id).order(:id).map { |action| action.slice(:kind, :reason, :created_at) },
+        room:,
         bug_reports:
       }.as_json
     end
@@ -78,8 +80,14 @@ module Accounts
         match = player.match
         result = if match.winner_team.nil? then "empate" elsif match.winner_team == player.team then "vitória" else "derrota" end
         { started_at: match.created_at, finished_at: match.finished_at, result: (result if match.finished_at),
-          dp: player.rewards&.dig("total") }
+          dp: player.rewards&.dig("total"), chain_mode: player.chain_mode, self_chain: player.self_chain,
+          choose_order: player.choose_order }
       end
+    end
+
+    def room
+      player = @user.room_player
+      { code: player.room.code, owner: player.room.owner_id == @user.id, joined_at: player.created_at } if player
     end
   end
 end

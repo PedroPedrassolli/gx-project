@@ -224,6 +224,7 @@ class Api::RoomsControllerTest < ActionDispatch::IntegrationTest
       [ jaden, syrus ].each do |user|
         assert_includes events(user).map { |event| [ event.name, event.data ] }, [ "match.started", { code: room.code, match_id: match.id } ]
       end
+      assert_equal [ jaden, syrus ].map { |user| Realtime::Publisher.channel_for(user.id) }.sort, Realtime::Publisher.current.channels.sort
     end
 
     it "deixar de estar pronto ou sair da sala recomeça a escolha" do

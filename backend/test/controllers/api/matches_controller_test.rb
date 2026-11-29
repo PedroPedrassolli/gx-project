@@ -56,6 +56,7 @@ class Api::MatchesControllerTest < ActionDispatch::IntegrationTest
     update = Realtime::Publisher.current.events_for(second.id).sole
     assert_equal [ "duel.updated", 1, data["seq"] ], [ update.name, update.data[:you], update.data[:seq] ]
     assert_equal "select_idlecmd", update.data.dig(:view, :prompt, :type).to_s
+    assert_equal [ Realtime::Publisher.channel_for(second.id) ], Realtime::Publisher.current.channels
   end
 
   it "sem o Ably no ar, a jogada vale do mesmo jeito" do

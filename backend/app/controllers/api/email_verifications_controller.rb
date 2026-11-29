@@ -6,7 +6,7 @@ class Api::EmailVerificationsController < Api::BaseController
   def create
     return render_error(:unprocessable_content, "Seu e-mail já está confirmado.") if current_user.email_verified_at
     unless Accounts::Mailing.deliver(AccountMailer.email_verification(current_user))
-      return render_error(:service_unavailable, "Não deu para enviar agora. Tente de novo em alguns minutos.")
+      return render_error(:service_unavailable, "Não deu para enviar agora. Tente de novo mais tarde.")
     end
 
     head :accepted

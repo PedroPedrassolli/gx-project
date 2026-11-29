@@ -138,6 +138,10 @@ Rack::Attack.throttle("exclusão da conta por conta", limit: 5, period: 10.minut
   account.call(request) if delete_account.call(request)
 end
 
+Rack::Attack.throttle("reenvio de confirmação por conta", limit: 5, period: 1.hour) do |request|
+  account.call(request) if request.post? && request.path == "/api/email_verification"
+end
+
 Rack::Attack.throttle("senha do admin por conta", limit: 5, period: 1.minute) do |request|
   account.call(request) if request.post? && request.path == "/api/admin/confirmation"
 end
@@ -155,7 +159,4 @@ ActiveSupport::Notifications.subscribe("throttle.rack_attack") do |_name, _start
   Rails.logger.warn("Limite estourado (#{request.env["rack.attack.matched"]}): #{request.request_method} #{request.path}")
 end
 
-Rack::Attack.throttled_responder = lambda do |_request|
-  body = { error: { status: 429, message: "Muitas tentativas. Espere um pouco e tente de novo." } }
-  [ 429, { "content-type" => "application/json" }, [ body.to_json ] ]
-end
+Rack::Attack.throttled_responder = ->(_request) { ErrorResponse.rack(429) }

@@ -18,6 +18,10 @@ module Realtime
       @mutex.synchronize { @events.select { |event| event.channel == channel } }
     end
 
+    def channels
+      @mutex.synchronize { @events.map(&:channel).uniq }
+    end
+
     def clear
       @mutex.synchronize { @events.clear }
     end
