@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_28_210200) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_28_220000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -162,6 +162,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_210200) do
     t.index ["ref_type", "ref_id"], name: "index_dp_transactions_on_ref"
     t.index ["user_id", "id"], name: "index_dp_transactions_on_user_id_and_id"
     t.index ["user_id", "key"], name: "index_dp_transactions_on_user_id_and_key", unique: true
+  end
+
+  create_table "game_settings", force: :cascade do |t|
+    t.string "key", null: false
+    t.jsonb "value", null: false
+    t.integer "version", default: 1, null: false
+    t.bigint "updated_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_game_settings_on_key", unique: true
+    t.index ["updated_by_id"], name: "index_game_settings_on_updated_by_id"
   end
 
   create_table "match_players", force: :cascade do |t|
@@ -369,6 +380,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_210200) do
   add_foreign_key "deck_cards", "decks"
   add_foreign_key "decks", "users"
   add_foreign_key "dp_transactions", "users"
+  add_foreign_key "game_settings", "users", column: "updated_by_id", on_delete: :nullify
   add_foreign_key "match_players", "matches"
   add_foreign_key "match_players", "users", on_delete: :nullify
   add_foreign_key "match_responses", "matches"

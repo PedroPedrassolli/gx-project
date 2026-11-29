@@ -74,7 +74,8 @@ module Economy
     def short?
       return true if @match.bot && %w[surrender timeout].include?(@match.finish_reason)
 
-      @match.turn < AntiFarm::SHORT_TURNS || (@match.finished_at - @match.started_at) < AntiFarm::SHORT_TIME
+      rules = GameSettings.anti_farm
+      @match.turn < rules["short_turns"] || (@match.finished_at - @match.started_at) < rules["short_minutes"].minutes
     end
 
     # O personagem do duelo contra o computador, com o bônus da vitória (nil entre jogadores).

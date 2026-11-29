@@ -4,6 +4,7 @@ class Api::ShopController < Api::BaseController
   MAX_CODE = 64
 
   before_action :require_authentication
+  before_action(only: %i[purchase code conversion]) { require_switch("shop") }
 
   rescue_from Economy::Ledger::InsufficientBalance do
     render_error(:unprocessable_content, "DP insuficiente para esta compra.")

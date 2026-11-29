@@ -34,6 +34,13 @@ class Shop::DrawTest < ActiveSupport::TestCase
     assert_nil only_common.last[:rare_slot]
   end
 
+  it "os pesos mudados pelo admin valem no sorteio" do
+    GameSettings.update!("rarity_weights", { "common" => 0, "rare" => 100, "super_rare" => 0, "ultra_rare" => 0 },
+                         admin: User.create!(email: "crowler@example.com", password: "duelista123", nickname: "Crowler", age_group: "18+", role: "admin"), reason: "Teste", version: 0)
+
+    assert_equal [ "rare" ], Shop::Draw.call(BY_RARITY, 50, Random.new(5)).pluck(:rarity).uniq
+  end
+
   it "só sorteia entre as raridades que o pacote tem" do
     cards = Shop::Draw.call({ "rare" => [ 3 ], "ultra_rare" => [ 5 ] }, 500, Random.new(1))
 

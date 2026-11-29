@@ -12,6 +12,14 @@ class Economy::AntiFarmTest < ActiveSupport::TestCase
     assert_equal [ 10, [ "short" ], -790 ], [ result[:total], result[:cuts].pluck(:key), result[:cuts].sole[:dp] ]
   end
 
+  it "os valores mudados pelo admin valem no corte e no texto" do
+    GameSettings.update!("anti_farm", { "short_turns" => 4, "short_minutes" => 5, "short_dp" => 25, "daily_cap" => 1_000 },
+                         admin: User.create!(email: "crowler@example.com", password: "duelista123", nickname: "Crowler", age_group: "18+", role: "admin"), reason: "Teste", version: 0)
+
+    assert_equal [ 25, "Duelo curto (menos de 4 turnos ou de 5 minutos)" ], apply(800, short: true).then { |result| [ result[:total], result[:cuts].first[:label] ] }
+    assert_equal 200, apply(800, earned_today: 800)[:total]
+  end
+
   it "teto diário de 15.000 DP em duelos, igual para conta nova" do
     assert_equal 300, apply(800, earned_today: 14_700)[:total]
     assert_equal 0, apply(800, earned_today: 15_200)[:total]

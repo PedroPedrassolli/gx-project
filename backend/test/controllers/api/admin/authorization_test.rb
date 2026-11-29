@@ -10,7 +10,8 @@ class Api::Admin::AuthorizationTest < ActionDispatch::IntegrationTest
   ROUTES = [
     [ :get, "/api/admin/users" ], [ :get, "/api/admin/users/%<id>s" ], [ :post, "/api/admin/users/%<id>s/ban" ],
     [ :post, "/api/admin/users/%<id>s/unban" ], [ :post, "/api/admin/users/%<id>s/dp" ], [ :post, "/api/admin/matches/0/finish" ],
-    [ :get, "/api/admin/actions" ], [ :post, "/api/admin/confirmation" ]
+    [ :get, "/api/admin/actions" ], [ :post, "/api/admin/confirmation" ], [ :get, "/api/admin/settings" ],
+    [ :put, "/api/admin/settings/shop" ], [ :delete, "/api/admin/settings/shop" ]
   ].freeze
 
   it "toda rota de admin pede login (401) e o papel de admin (403); o admin passa" do

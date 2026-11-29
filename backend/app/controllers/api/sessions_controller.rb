@@ -4,7 +4,8 @@ class Api::SessionsController < Api::BaseController
   # X-CSRF-Token em todo pedido que muda algo, e o duelo em andamento, para a volta à mesa
   # de qualquer página (escopo 3.7, reconexão).
   def show
-    render json: { user: current_user, csrf_token: form_authenticity_token, duel: current_duel, room: current_room }
+    render json: { user: current_user, csrf_token: form_authenticity_token, duel: current_duel, room: current_room,
+                   maintenance: GameSettings.maintenance }
   end
 
   # POST /api/session. A resposta não conta se o erro foi no e-mail ou na senha.

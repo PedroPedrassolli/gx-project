@@ -1,5 +1,5 @@
 class AdminAction < ApplicationRecord
-  KINDS = %w[promote demote ban unban adjust_dp end_match].freeze
+  KINDS = %w[promote demote ban unban adjust_dp end_match setting].freeze
 
   belongs_to :admin, class_name: "User", optional: true
   belongs_to :user, optional: true
