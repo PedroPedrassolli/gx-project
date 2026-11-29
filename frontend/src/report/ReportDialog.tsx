@@ -6,15 +6,15 @@ import { PlainDialog } from "../PlainDialog.tsx";
 import { currentContext } from "./collect.ts";
 import { REASONS, type Reason } from "./reasons.ts";
 import { closeReport, useReportRequest, type ReportedCard, type ReportRequest } from "./store.ts";
+import { PERSONAL } from "../browserData.ts";
 
 type Draft = { reason: Reason | ""; note: string; card?: ReportedCard };
 
 export const NOTE_LIMIT = 1000;
-const DRAFT_KEY = "gx-report-rascunho";
 
 function readDraft(): Draft | undefined {
   try {
-    const saved = localStorage.getItem(DRAFT_KEY);
+    const saved = localStorage.getItem(PERSONAL.reportDraft);
     return saved ? (JSON.parse(saved) as Draft) : undefined;
   } catch {
     return undefined;
@@ -23,8 +23,8 @@ function readDraft(): Draft | undefined {
 
 function keepDraft(draft: Draft | undefined) {
   try {
-    if (draft) localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-    else localStorage.removeItem(DRAFT_KEY);
+    if (draft) localStorage.setItem(PERSONAL.reportDraft, JSON.stringify(draft));
+    else localStorage.removeItem(PERSONAL.reportDraft);
   } catch {
     return;
   }

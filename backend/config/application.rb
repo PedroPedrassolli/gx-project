@@ -49,5 +49,15 @@ module Backend
     config.session_store :cookie_store, key: "_gx_session", same_site: :lax, secure: Rails.env.production?
     config.middleware.use ActionDispatch::Cookies
     config.middleware.use config.session_store, config.session_options
+
+    config.action_dispatch.default_headers = {
+      "Content-Security-Policy" => "default-src 'none'; frame-ancestors 'none'",
+      "Cross-Origin-Opener-Policy" => "same-origin",
+      "Permissions-Policy" => "camera=(), microphone=(), geolocation=(), browsing-topics=()",
+      "Referrer-Policy" => "strict-origin-when-cross-origin",
+      "X-Content-Type-Options" => "nosniff",
+      "X-Frame-Options" => "DENY",
+      "X-Permitted-Cross-Domain-Policies" => "none"
+    }
   end
 end

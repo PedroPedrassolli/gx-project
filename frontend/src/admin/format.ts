@@ -1,3 +1,4 @@
+import { day, moment } from "../dates.ts";
 import { reasonLabel } from "../report/reasons.ts";
 import type { AdminAction, BugReportDetail, ReportState } from "./api.ts";
 
@@ -54,14 +55,6 @@ export function chances(weights: Record<string, number>) {
     last: rares.map(([rarity, weight]) => `${RARITIES[rarity]} ${percent(weight, rareTotal)}`),
   };
 }
-
-const DAY: Intl.DateTimeFormatOptions = { day: "2-digit", month: "2-digit", year: "numeric" };
-
-export const day = (value: string, timeZone?: string) =>
-  new Date(value).toLocaleDateString("pt-BR", { ...DAY, timeZone });
-
-export const moment = (value: string, timeZone?: string) =>
-  new Date(value).toLocaleString("pt-BR", { ...DAY, hour: "2-digit", minute: "2-digit", timeZone });
 
 export const banText = (until: string | null, timeZone?: string) =>
   until ? `Banido até ${day(until, timeZone)}` : "Banido sem prazo";

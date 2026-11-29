@@ -29,4 +29,12 @@ class Api::BaseControllerTest < ActionDispatch::IntegrationTest
     get api_session_path, headers: { "Origin" => "https://outro.example" }
     assert_response :success
   end
+
+  it "toda resposta da API sai com os cabeçalhos de segurança, como as páginas" do
+    get api_session_path
+
+    assert_equal [ "default-src 'none'; frame-ancestors 'none'", "same-origin", "DENY", "nosniff" ],
+                 response.headers.values_at("Content-Security-Policy", "Cross-Origin-Opener-Policy", "X-Frame-Options", "X-Content-Type-Options")
+    assert_includes response.headers["Permissions-Policy"], "camera=()"
+  end
 end

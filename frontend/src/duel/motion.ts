@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { DuelEvent, Place } from "./api.ts";
+import { PERSONAL } from "../browserData.ts";
 
 // Animações da mesa (escopo 3.7, "velocidade das animações"): normais, rápidas ou
 // desligadas, escolha lembrada no navegador. Com "reduzir movimento" no aparelho, nada se
@@ -15,11 +16,9 @@ export const MOTIONS: [Motion, string][] = [
 // Quanto dura um movimento (o ataque, a pilha do cemitério), em milissegundos.
 export const DURATION: Record<Motion, number> = { normal: 300, fast: 150, off: 0 };
 
-const KEY = "gx-animacoes-do-duelo";
-
 export function savedMotion(): Motion {
   try {
-    const value = localStorage.getItem(KEY);
+    const value = localStorage.getItem(PERSONAL.motion);
     return value === "fast" || value === "off" ? value : "normal";
   } catch {
     return "normal";
@@ -32,7 +31,7 @@ export function useMotion(): [Motion, (value: Motion) => void] {
   function choose(value: Motion) {
     setMotion(value);
     try {
-      localStorage.setItem(KEY, value);
+      localStorage.setItem(PERSONAL.motion, value);
     } catch {
       // Sem armazenamento (aba anônima, por exemplo): vale só nesta visita.
     }

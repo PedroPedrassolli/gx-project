@@ -347,16 +347,31 @@ test("no iPhone com notch e barra de gesto, nada fica embaixo delas", async ({ p
   }
 });
 
+function recordViolations(page: Page) {
+  return page.addInitScript(() => {
+    const seen: string[] = [];
+    Object.assign(window, { violations: seen });
+    document.addEventListener("securitypolicyviolation", (event) =>
+      seen.push(`${event.effectiveDirective} ${event.blockedURI}`),
+    );
+  });
+}
+
+const violations = (page: Page) =>
+  page.evaluate(() => (window as unknown as { violations: string[] }).violations);
+
 for (const [path, name, loggedIn] of PAGES) {
-  test(`${name} fica inteira em todas as larguras`, async ({ page }) => {
+  test(`${name} fica inteira em todas as larguras, sem violar a CSP`, async ({ page }) => {
     await mockSession(page, { loggedIn });
     await mockApi(page);
+    await recordViolations(page);
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(path);
       await expect(page.locator("main h1").first()).toBeAttached();
       await page.waitForLoadState("networkidle");
       expect(await problems(page), `${name} em ${width}px`).toEqual([]);
+      expect(await violations(page), `${name} em ${width}px`).toEqual([]);
     }
   });
 }

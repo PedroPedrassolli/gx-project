@@ -16,6 +16,7 @@ import { AvatarBadge } from "./account/AvatarBadge.tsx";
 import { ErrorBoundary } from "./report/ErrorBoundary.tsx";
 import { FloatingReportButton } from "./report/ReportButtons.tsx";
 import { ReportRoot } from "./report/ReportDialog.tsx";
+import { ExternalLink } from "./ExternalLink.tsx";
 
 // Moldura de todas as páginas (ADR 0015): a barra do topo (a marca, o menu e a conta), os
 // avisos (e-mail por confirmar, duelo em andamento) e o rodapé. No celular, o menu vira a
@@ -287,15 +288,6 @@ function skipToContent(event: MouseEvent<HTMLAnchorElement>) {
 }
 
 // Aviso de fã, créditos, textos legais e o código-fonte (escopo, telas: "Legais").
-function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <a href={href} target="_blank" rel="noreferrer">
-      {children}
-      <span className="visually-hidden"> (abre em outra aba)</span>
-    </a>
-  );
-}
-
 function SiteFooter() {
   return (
     <footer className="site-footer">
