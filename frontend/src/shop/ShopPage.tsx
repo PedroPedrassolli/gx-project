@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { MaintenanceNotice, useMaintenance } from "../Maintenance.tsx";
 import { Link } from "react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "../account/session.ts";
@@ -30,6 +31,7 @@ export function ShopPage() {
   usePageTitle("Loja");
   const session = useSession();
   const user = session.data?.user;
+  const shopOff = useMaintenance("shop");
   const shop = useShop(Boolean(user));
   // O catálogo (nome e imagem de cada carta) traz as capas e já fica pronto para a abertura.
   const catalog = useCatalog();
@@ -73,6 +75,7 @@ export function ShopPage() {
     if (hasNew) markPacksSeen().catch(() => undefined);
   }, [hasNew]);
 
+  if (shopOff) return <MaintenanceNotice title="Loja" message={shopOff} />;
   if (session.isSuccess && !user) {
     return <SignInFirst title="Loja" reason="para comprar pacotes" />;
   }

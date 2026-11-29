@@ -18,7 +18,7 @@ export type AdminUser = {
 
 export type AdminAction = {
   id: number;
-  kind: "promote" | "demote" | "ban" | "unban" | "adjust_dp" | "end_match";
+  kind: "promote" | "demote" | "ban" | "unban" | "adjust_dp" | "end_match" | "setting";
   reason: string;
   before: Record<string, unknown>;
   after: Record<string, unknown>;
@@ -103,3 +103,38 @@ export const finishMatch = (id: number, reason: string) =>
 
 export const confirmPassword = (password: string) =>
   request("POST", "/api/admin/confirmation", { password });
+
+export type Setting = {
+  key: string;
+  value: Record<string, number | boolean | string>;
+  default: Record<string, number | boolean | string>;
+  version: number;
+  changed_by: string | null;
+  changed_at: string | null;
+};
+
+export const SETTINGS_KEY = ["admin", "settings"];
+
+export function useSettings() {
+  return useQuery({
+    queryKey: SETTINGS_KEY,
+    queryFn: async () => (await request<{ data: Setting[] }>("GET", "/api/admin/settings")).data,
+  });
+}
+
+export const saveSetting = async (setting: Setting, value: object, reason: string) =>
+  (
+    await request<{ data: Setting[] }>("PUT", `/api/admin/settings/${setting.key}`, {
+      value,
+      reason,
+      version: setting.version,
+    })
+  ).data;
+
+export const resetSetting = async (setting: Setting, reason: string) =>
+  (
+    await request<{ data: Setting[] }>("DELETE", `/api/admin/settings/${setting.key}`, {
+      reason,
+      version: setting.version,
+    })
+  ).data;

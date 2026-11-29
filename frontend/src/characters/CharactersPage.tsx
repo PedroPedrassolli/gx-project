@@ -11,6 +11,7 @@ import { useDecks, type DeckSummary } from "../decks/api.ts";
 import { deckSizeProblem } from "../decks/deck.ts";
 import { SignInFirst } from "../PageNotice.tsx";
 import { usePageTitle } from "../pageTitle.ts";
+import { MaintenanceNotice, useMaintenance } from "../Maintenance.tsx";
 import { LeaveRoomDialog } from "../rooms/LeaveRoomDialog.tsx";
 import {
   byGroup,
@@ -36,6 +37,7 @@ export function CharactersPage() {
   const [params, setParams] = useSearchParams();
   const [recipeFor, setRecipeFor] = useState<Character | null>(null);
   const [replace, setReplace] = useState(false);
+  const charactersOff = useMaintenance("characters");
   const client = useQueryClient();
   // Enquanto o jogador escolhe, chega o que o duelo vai usar: o catálogo (nome e imagem das
   // cartas da mesa) e o código da tela do duelo. A mesa abre pronta (GXP-107).
@@ -44,6 +46,7 @@ export function CharactersPage() {
     void import("../duel/DuelPage.tsx");
   }, [client]);
 
+  if (charactersOff) return <MaintenanceNotice title="Personagens" message={charactersOff} />;
   if (session.isSuccess && !user) {
     return <SignInFirst title="Personagens" reason="para duelar contra os personagens" />;
   }

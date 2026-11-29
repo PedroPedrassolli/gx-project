@@ -1,4 +1,5 @@
 import { useId, useState, type FormEvent } from "react";
+import { MaintenanceNotice, useMaintenance } from "../Maintenance.tsx";
 import { Link } from "react-router";
 import { ApiError } from "../api.ts";
 import { useSignUp } from "./session.ts";
@@ -14,6 +15,7 @@ export function SignUpPage() {
   const signUp = useSignUp();
   const [form, setForm] = useState(EMPTY);
   const [accepted, setAccepted] = useState(false);
+  const signUpOff = useMaintenance("sign_up");
   const fields = signUp.error instanceof ApiError ? signUp.error.fields : {};
   const change = (name: keyof typeof EMPTY) => (value: string) =>
     setForm({ ...form, [name]: value });
@@ -23,6 +25,7 @@ export function SignUpPage() {
     signUp.mutate({ ...form, terms_accepted: accepted });
   }
 
+  if (signUpOff) return <MaintenanceNotice title="Criar conta" message={signUpOff} />;
   if (signUp.isSuccess) {
     return (
       <main className="page narrow">
