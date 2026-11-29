@@ -16,19 +16,11 @@ class Api::Admin::ActionsController < Api::Admin::BaseController
     scope = scope.where(admin_id: params[:admin_id].to_s) if params[:admin_id].present?
     scope = scope.where(user_id: params[:user_id].to_s) if params[:user_id].present?
     scope = scope.where(id: ...params[:before].to_i) if params[:before].present?
-    from = day(params[:from])&.beginning_of_day
-    to = day(params[:to])&.end_of_day
-    from || to ? scope.where(created_at: from..to) : scope
-  end
-
-  def day(value)
-    Date.iso8601(value.to_s) if value.present?
-  rescue Date::Error
-    nil
+    created_in_range(scope)
   end
 
   def action_json(action)
     action.slice(:id, :kind, :reason, :before, :after, :match_id, :created_at)
-          .merge(admin: action.admin&.nickname, user: action.user&.nickname, user_id: action.user_id)
+          .merge(admin: action.admin&.nickname, user: action.user&.nickname, user_id: action.user_id, bug_report_id: action.bug_report_id)
   end
 end

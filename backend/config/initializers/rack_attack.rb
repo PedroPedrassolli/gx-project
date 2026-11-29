@@ -108,6 +108,16 @@ Rack::Attack.throttle("senha do admin por IP", limit: 5, period: 1.minute) do |r
   client_ip.call(request) if request.post? && request.path == "/api/admin/confirmation"
 end
 
+bug_report = ->(request) { request.post? && request.path == "/api/bug_reports" }
+
+Rack::Attack.throttle("reports por IP", limit: 10, period: 1.hour) do |request|
+  client_ip.call(request) if bug_report.call(request)
+end
+
+Rack::Attack.throttle("reports sem login por IP", limit: 3, period: 1.hour) do |request|
+  client_ip.call(request) if bug_report.call(request) && request.cookies["session_id"].blank?
+end
+
 Rack::Attack.throttled_responder = lambda do |_request|
   body = { error: { status: 429, message: "Muitas tentativas. Espere um pouco e tente de novo." } }
   [ 429, { "content-type" => "application/json" }, [ body.to_json ] ]

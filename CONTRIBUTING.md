@@ -100,7 +100,9 @@ mudar o projeto sem quebrar nada.
   e o `CLOUDFLARE_ACCOUNT_ID` também ficam só no GitHub, para o workflow *Imagens das cartas*.
   Os do Brevo (`BREVO_SMTP_LOGIN`, `BREVO_SMTP_KEY` e `MAIL_FROM`) vão no GitHub, e o workflow
   *E-mail na Vercel* copia para a Vercel e publica de novo. A `BACKUP_PASSPHRASE` fica só no
-  GitHub: é a senha que criptografa o backup semanal (veja o README).
+  GitHub: é a senha que criptografa o backup semanal (veja o README). O `SLACK_WEBHOOK_URL`
+  (webhook de entrada do Slack para o #gx-project) fica só na Vercel: sem ele, o report de
+  problema fica só no admin (ADR 0017).
 - **Tabela nova no banco**: o Supabase publica o schema `public` na API de dados dele. O
   workflow *Banco de produção* fecha a tabela sozinho depois da migração (`banco:fechar_api`,
   GXP-92). Não crie política de RLS nem use a API do Supabase: o Rails conecta como dono das

@@ -22,6 +22,14 @@ pt-BR:
             nickname:
               invalid: "só aceita letras sem acento, números, _ e -"
               offensive: "não é permitido"
+        bug_report:
+          attributes:
+            note:
+              describe: "conte o que aconteceu"
+            card:
+              not_found: "não foi encontrada"
+            context:
+              too_large: "passou de 16 KB"
   accounts:
     birth_date:
       invalid: "não é uma data válida"

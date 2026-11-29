@@ -116,7 +116,14 @@ class Api::MatchesController < Api::BaseController
 
   def set_match(scope = Match)
     @match = scope.includes(:players).find(params[:id])
-    @player = @match.players.find { |player| player.user_id == current_user.id } || raise(ActiveRecord::RecordNotFound)
+    @player = @match.players.find { |player| player.user_id == current_user.id } || replay_seat_for_admin || raise(ActiveRecord::RecordNotFound)
+  end
+
+  def replay_seat_for_admin
+    return unless action_name == "replay" && current_user.admin?
+
+    team = integer_param(params[:team]) || 0
+    @match.players.find { |player| player.team == team }
   end
 
   def choice_params

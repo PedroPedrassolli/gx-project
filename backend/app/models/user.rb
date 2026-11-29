@@ -24,6 +24,7 @@ class User < ApplicationRecord
   has_one :room_player, dependent: :delete
   has_many :owned_rooms, class_name: "Room", foreign_key: :owner_id, inverse_of: :owner, dependent: :destroy
   has_many :admin_actions, dependent: nil
+  has_many :bug_reports, dependent: :delete_all
 
   normalizes :email, with: ->(email) { email.strip.downcase }
   normalizes :nickname, with: ->(nickname) { nickname.strip }

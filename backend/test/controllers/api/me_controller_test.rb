@@ -88,6 +88,21 @@ class Api::MeControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  describe "GET /api/me/export com reports" do
+    it "traz os reports de problema da conta, sem a nota interna do admin" do
+      card = Card.create!(engine_code: 1, name: "Carta Reportada", source_revision: 1)
+      report = BugReport.create!(reason: "card_rules", user:, card:, note: "Efeito errado", context: { "route" => "/cartas" },
+                                 user_agent: "Firefox/140", admin_note: "Interno")
+      BugReport.create!(reason: "screen")
+      log_in
+      get export_api_me_path
+
+      _(JSON.parse(response.body)["bug_reports"]).must_equal [ { "number" => report.id, "reason" => "card_rules", "note" => "Efeito errado",
+                                                                 "card" => "Carta Reportada", "context" => { "route" => "/cartas" },
+                                                                 "user_agent" => "Firefox/140", "state" => "new", "created_at" => report.created_at.as_json } ]
+    end
+  end
+
   describe "DELETE /api/me" do
     it "não apaga com a senha errada" do
       log_in
@@ -99,11 +114,12 @@ class Api::MeControllerTest < ActionDispatch::IntegrationTest
     end
 
     it "apaga a conta e tudo dela, e sai" do
+      BugReport.create!(reason: "screen", user:)
       log_in
       delete api_me_path, params: { password: "duelista123" }, as: :json
 
       assert_response :no_content
-      _([ User.count, Session.count, Deck.count, DeckCard.count, CollectionCard.count ]).must_equal [ 0, 0, 0, 0, 0 ]
+      _([ User.count, Session.count, Deck.count, DeckCard.count, CollectionCard.count, BugReport.count ]).must_equal [ 0, 0, 0, 0, 0, 0 ]
       get api_session_path
       _(response.parsed_body["user"]).must_be_nil
     end
