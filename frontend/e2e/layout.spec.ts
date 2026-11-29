@@ -201,6 +201,25 @@ function problems(page: Page) {
     const account = document.querySelector(".topbar .account")?.getBoundingClientRect();
     if (brand && account && Math.abs(brand.top - account.top) < 8 && brand.right > account.left)
       found.push("marca e conta se sobrepõem");
+    const report = document.querySelector(".report-button")?.getBoundingClientRect();
+    if (report) {
+      scrollTo(0, root.scrollHeight);
+      const targets = "a[href], button, input, select, textarea, summary, img, [tabindex='0']";
+      for (const element of document.querySelectorAll(targets)) {
+        if (element.closest(".report-button") || element.closest("dialog")?.matches(":modal"))
+          continue;
+        const box = element.getBoundingClientRect();
+        const covered =
+          box.width > 0 &&
+          box.left < report.right &&
+          box.right > report.left &&
+          box.top < report.bottom &&
+          box.bottom > report.top;
+        if (covered) found.push(`botão de report em cima de: ${element.outerHTML.slice(0, 60)}`);
+      }
+      const footer = document.querySelector(".site-footer")?.getBoundingClientRect();
+      if (footer && footer.bottom > report.top) found.push("rodapé embaixo do botão de report");
+    }
     return found;
   });
 }

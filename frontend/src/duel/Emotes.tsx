@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { PlainDialog } from "./DuelDialogs.tsx";
+import { PlainDialog } from "../PlainDialog.tsx";
 import { EMOTES, EMOTE_MS, visibleEmotes, type EmotePlayer } from "./emotes.ts";
 
 // As frases que aparecem agora. O relógio só anda quando uma frase precisa sumir.

@@ -7,6 +7,8 @@ import { Layout, NotFound } from "./Layout.tsx";
 import { restoreStoredCatalog } from "./catalog/data.ts";
 import { ApiError } from "./api.ts";
 import { SESSION_KEY } from "./account/session.ts";
+import { recordPageErrors } from "./report/collect.ts";
+import { ErrorBoundary } from "./report/ErrorBoundary.tsx";
 // Fontes do tema Holo (ADR 0015), servidas pelo próprio site (a CSP só aceita fontes daqui):
 // Hanken Grotesk no texto e Oxanium nos títulos, números e botões. As duas são variáveis (um
 // arquivo para todos os pesos) e o navegador só baixa o alfabeto latino, que cobre o português.
@@ -96,6 +98,7 @@ const queryClient = new QueryClient({
 });
 // O catálogo e os textos guardados da última visita aparecem já, sem esperar o servidor.
 void restoreStoredCatalog(queryClient);
+recordPageErrors();
 
 const root = document.getElementById("root");
 if (!root) throw new Error("elemento #root não encontrado no index.html");
@@ -103,39 +106,41 @@ if (!root) throw new Error("elemento #root não encontrado no index.html");
 createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <Routes>
-          <Route element={<Layout />}>
-            <Route index element={<App />} />
-            <Route path="cartas" element={<Catalog />} />
-            <Route path="jogar" element={<PlayPage />} />
-            <Route path="colecao" element={<CollectionPage />} />
-            <Route path="loja" element={<ShopPage />} />
-            <Route path="loja/conversor" element={<ConverterPage />} />
-            <Route path="desafios" element={<ChallengesPage />} />
-            <Route path="personagens" element={<CharactersPage />} />
-            <Route path="decks" element={<DecksPage />} />
-            <Route path="decks/:id" element={<DeckEditPage />} />
-            <Route path="salas" element={<RoomsPage />} />
-            <Route path="salas/:code" element={<RoomPage />} />
-            <Route path="duelo/:id" element={<DuelPage />} />
-            <Route path="duelo/:id/replay" element={<ReplayPage />} />
-            <Route path="entrar" element={<LogInPage />} />
-            <Route path="conta" element={<AccountPage />} />
-            <Route path="cadastro" element={<SignUpPage />} />
-            <Route path="esqueci-a-senha" element={<ForgotPasswordPage />} />
-            <Route path="nova-senha" element={<NewPasswordPage />} />
-            <Route path="verificar-email" element={<VerifyEmailPage />} />
-            <Route path="admin" element={<AdminUsersPage />} />
-            <Route path="admin/jogadores/:id" element={<AdminUserPage />} />
-            <Route path="admin/historico" element={<AdminActionsPage />} />
-            <Route path="admin/jogo" element={<AdminGamePage />} />
-            <Route path="termos" element={<TermsPage />} />
-            <Route path="privacidade" element={<PrivacyPage />} />
-            <Route path="*" element={<NotFound />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+      <ErrorBoundary standalone>
+        <BrowserRouter>
+          <Routes>
+            <Route element={<Layout />}>
+              <Route index element={<App />} />
+              <Route path="cartas" element={<Catalog />} />
+              <Route path="jogar" element={<PlayPage />} />
+              <Route path="colecao" element={<CollectionPage />} />
+              <Route path="loja" element={<ShopPage />} />
+              <Route path="loja/conversor" element={<ConverterPage />} />
+              <Route path="desafios" element={<ChallengesPage />} />
+              <Route path="personagens" element={<CharactersPage />} />
+              <Route path="decks" element={<DecksPage />} />
+              <Route path="decks/:id" element={<DeckEditPage />} />
+              <Route path="salas" element={<RoomsPage />} />
+              <Route path="salas/:code" element={<RoomPage />} />
+              <Route path="duelo/:id" element={<DuelPage />} />
+              <Route path="duelo/:id/replay" element={<ReplayPage />} />
+              <Route path="entrar" element={<LogInPage />} />
+              <Route path="conta" element={<AccountPage />} />
+              <Route path="cadastro" element={<SignUpPage />} />
+              <Route path="esqueci-a-senha" element={<ForgotPasswordPage />} />
+              <Route path="nova-senha" element={<NewPasswordPage />} />
+              <Route path="verificar-email" element={<VerifyEmailPage />} />
+              <Route path="admin" element={<AdminUsersPage />} />
+              <Route path="admin/jogadores/:id" element={<AdminUserPage />} />
+              <Route path="admin/historico" element={<AdminActionsPage />} />
+              <Route path="admin/jogo" element={<AdminGamePage />} />
+              <Route path="termos" element={<TermsPage />} />
+              <Route path="privacidade" element={<PrivacyPage />} />
+              <Route path="*" element={<NotFound />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </ErrorBoundary>
     </QueryClientProvider>
   </StrictMode>,
 );

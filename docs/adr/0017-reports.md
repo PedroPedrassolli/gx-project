@@ -1,7 +1,7 @@
 # ADR 0017: reports de problema
 
 - **Data:** 28/11/2026
-- **Situação:** aceita (GXP-170; as telas no GXP-176).
+- **Situação:** aceita (GXP-170; as telas no GXP-176 e a aba do admin no GXP-177).
 
 ## Contexto
 
@@ -46,5 +46,20 @@ previa um "reportar bug de carta" na mesa, e a triagem precisa do admin (ADR 001
 ## Consequências
 
 - O aviso no Slack só começa quando o Pedro criar o webhook e colar o endereço na Vercel.
-- O botão, o modal, a coleta do contexto, o error boundary e a aba "Reports" do admin, com o
-  "Copiar como issue", ficam no GXP-176.
+- **Onde fica o botão (GXP-176):** fixo no canto de baixo à direita, acima da barra de abas do
+  celular, com um espaço no fim de toda página para o rodapé não ficar embaixo dele
+  (conferido no `layout.spec`). Na mesa do duelo, nenhum canto fica livre em toda largura (a
+  mão, as colunas e a barra do jogador ocupam os quatro em alguma delas): o report fica no fim
+  da coluna do duelo, que no celular e no tablet é o "Mais". O detalhe de cada carta tem
+  "Reportar problema nesta carta".
+- **Contexto no front:** tirado quando o report abre, e é exatamente o que "O que vai junto"
+  mostra. A versão do app é o commit do deploy (`VERCEL_GIT_COMMIT_SHA`, 7 caracteres; "local"
+  fora da Vercel). Os pedidos que falharam saem do `request()` e os erros do console, dos
+  eventos `error` e `unhandledrejection`. Para caber nos 16 KB, saem primeiro os erros mais
+  velhos, depois os pedidos e por fim o duelo.
+- **Sem rede**, o texto fica no navegador (`gx-report-rascunho`) e vai sozinho quando a conexão
+  volta; o rascunho some quando o report chega.
+- **Error boundary:** um em volta de cada página, que volta ao normal ao trocar de página, e
+  outro em volta do app inteiro. Os dois mostram "Algo deu errado", "Recarregar" e o report já
+  com o erro.
+- A aba "Reports" do admin, com o "Copiar como issue", fica no GXP-177.

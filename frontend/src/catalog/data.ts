@@ -4,6 +4,7 @@ import { preconnect } from "react-dom";
 import { request } from "../api.ts";
 import { IMAGES_SITE, type CardDetail, type CardSummary, type Pack } from "./cards.ts";
 import { readStored, writeStored } from "./stored.ts";
+import { noteCatalogVersion } from "../report/journal.ts";
 
 // Dados do catálogo pela API (ADR 0007), guardados pelo TanStack Query: o catálogo, a
 // coleção e o Deck Edit usam as mesmas cartas sem buscar de novo.
@@ -32,12 +33,14 @@ function buildCatalog(cards: CardSummary[], packs: Pack[]) {
 export const catalogQuery = queryOptions({
   queryKey: ["catalog"],
   queryFn: async () => {
-    const [cards, packs] = await Promise.all([
-      data<CardSummary[]>("/api/cards"),
+    const [catalog, packs] = await Promise.all([
+      request<{ data: CardSummary[]; meta?: { version?: string } }>("GET", "/api/cards"),
       data<Pack[]>("/api/packs"),
     ]);
-    writeStored(STORED_CATALOG, { cards, packs });
-    return buildCatalog(cards, packs);
+    const version = catalog.meta?.version;
+    noteCatalogVersion(version);
+    writeStored(STORED_CATALOG, { cards: catalog.data, packs, version });
+    return buildCatalog(catalog.data, packs);
   },
   staleTime: HOUR,
   gcTime: Infinity,
@@ -104,11 +107,12 @@ export const detailsQuery = queryOptions({
 // resposta do servidor chegar antes da cópia, a cópia fica de fora.
 export async function restoreStoredCatalog(client: QueryClient) {
   const [catalog, details] = await Promise.all([
-    readStored<{ cards: CardSummary[]; packs: Pack[] }>(STORED_CATALOG),
+    readStored<{ cards: CardSummary[]; packs: Pack[]; version?: string }>(STORED_CATALOG),
     readStored<Record<string, CardExtra>>(STORED_DETAILS),
   ]);
   if (catalog && !client.getQueryData(catalogQuery.queryKey)) {
     const restored = buildCatalog(catalog.cards, catalog.packs);
+    noteCatalogVersion(catalog.version);
     client.setQueryData(catalogQuery.queryKey, restored, { updatedAt: 0 });
   }
   if (details && !client.getQueryData(detailsQuery.queryKey)) {
