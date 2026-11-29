@@ -52,17 +52,21 @@ test("duelo contra personagem: o computador joga o turno dele e o resultado leva
   await expect(page).toHaveURL(/\/duelo\/\d+$/, { timeout: 15_000 });
 
   // Quem começa é sorteado; se foi o computador, o turno dele já veio jogado.
+  const skip = page.getByRole("button", { name: "Pular a jogada de Chumley" });
+  const untilVisible = (text: string | RegExp) =>
+    whileDeclining(page, async () => {
+      if (await skip.isVisible()) await skip.click({ timeout: 2_000 });
+      await expect(page.getByText(text)).toBeVisible({ timeout: 2_000 });
+    });
   const turn = page.getByText(/^Turno \d+, vez de Bastion$/);
-  await expect(turn).toBeVisible({ timeout: 15_000 });
+  await untilVisible(/^Turno \d+, vez de Bastion$/);
   const before = Number((await turn.textContent())?.match(/\d+/)?.[0]);
   await expect(page.getByRole("button", { name: "Frases" })).toHaveCount(0);
 
   await whileDeclining(page, () =>
     page.getByRole("button", { name: "Encerrar o turno" }).click({ timeout: 2_000 }),
   );
-  await whileDeclining(page, () =>
-    expect(page.getByText(`Turno ${before + 2}, vez de Bastion`)).toBeVisible({ timeout: 2_000 }),
-  );
+  await untilVisible(`Turno ${before + 2}, vez de Bastion`);
 
   await surrender(page);
   const result = page.getByRole("dialog", { name: "Chumley venceu." });
