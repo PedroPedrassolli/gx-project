@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { BaseRealtime, FetchRequest, WebSocketTransport } from "ably/modular";
 import type { TokenRequest } from "ably";
 import { request } from "../api.ts";
+import { noteRealtime } from "../report/journal.ts";
 
 // Tempo real (ADR 0002): só nas telas de sala e de duelo. O navegador assina o canal do
 // próprio jogador no Ably, com o pedido de token que o Rails assina. Se o tempo real não
@@ -21,6 +22,8 @@ export function useRealtime(
   onEvent: (name: string, data: unknown) => void,
 ): RealtimeMode {
   const [mode, setMode] = useState<RealtimeMode>("connecting");
+  useEffect(() => noteRealtime(mode === "connecting" ? undefined : mode === "live"), [mode]);
+  useEffect(() => () => noteRealtime(undefined), []);
   // A função mais nova da tela, sem refazer a conexão a cada render.
   const handler = useRef(onEvent);
   useEffect(() => {

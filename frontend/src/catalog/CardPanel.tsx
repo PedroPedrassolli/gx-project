@@ -2,6 +2,7 @@ import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import type { CardDetail, Language } from "./cards.ts";
 import { useCardDetail, useCatalog } from "./data.ts";
 import { Detail } from "./parts.tsx";
+import { ReportLink } from "../report/ReportButtons.tsx";
 
 // Tela larga o bastante para o detalhe ficar ao lado da lista.
 export const WIDE = "(width >= 60rem)";
@@ -50,10 +51,17 @@ export function CardPanel(props: Props) {
   ) : (
     <h2 id="detail-title">{detail.isError ? "Carta não encontrada." : "Carregando a carta…"}</h2>
   );
+  const report = card && props.cardId > 0 && (
+    <ReportLink
+      label="Reportar problema nesta carta"
+      report={{ card: { id: props.cardId, name: card.name } }}
+    />
+  );
   if (!props.wide) {
     return (
       <CardDialog onClose={props.onClose} footer={props.children}>
         {body}
+        {report}
       </CardDialog>
     );
   }
@@ -63,6 +71,7 @@ export function CardPanel(props: Props) {
       aria-labelledby="detail-title"
     >
       {body}
+      {report}
       {props.children}
     </section>
   );

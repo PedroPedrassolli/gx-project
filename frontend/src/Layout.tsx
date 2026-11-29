@@ -12,6 +12,9 @@ import { request, type User } from "./api.ts";
 import { useSession } from "./account/session.ts";
 import { SPAM_HINT } from "./account/spamHint.ts";
 import { markNavigation, usePageTitle } from "./pageTitle.ts";
+import { ErrorBoundary } from "./report/ErrorBoundary.tsx";
+import { FloatingReportButton } from "./report/ReportButtons.tsx";
+import { ReportRoot } from "./report/ReportDialog.tsx";
 
 // Moldura de todas as páginas (ADR 0015): a barra do topo (a marca, o menu e a conta), os
 // avisos (e-mail por confirmar, duelo em andamento) e o rodapé. No celular, o menu vira a
@@ -85,11 +88,15 @@ export function Layout() {
         </p>
       )}
       <div id="conteudo" tabIndex={-1}>
-        <Suspense fallback={<Loading />}>
-          <Outlet />
-        </Suspense>
+        <ErrorBoundary key={pathname}>
+          <Suspense fallback={<Loading />}>
+            <Outlet />
+          </Suspense>
+        </ErrorBoundary>
       </div>
       {!inDuel && <SiteFooter />}
+      {!inDuel && <FloatingReportButton />}
+      <ReportRoot />
     </div>
   );
 }

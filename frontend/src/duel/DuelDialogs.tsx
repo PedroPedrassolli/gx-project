@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useState } from "react";
+import { useModal } from "../PlainDialog.tsx";
 import { CardImage } from "../catalog/CardImage.tsx";
 import { cardText, displayName, type CardSummary, type Language } from "../catalog/cards.ts";
 import { useCardDetail } from "../catalog/data.ts";
@@ -24,17 +25,6 @@ type Base = {
 };
 
 // Abre o modal quando "open" fica verdadeiro e fecha quando fica falso.
-function useModal(open: boolean) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const element = dialog.current;
-    if (!element) return;
-    if (open && !element.open) element.showModal();
-    if (!open && element.open) element.close();
-  }, [open]);
-  return dialog;
-}
-
 // O texto da carta dentro do modal: a escolhida na lista ou a tocada na mesa. Fica no próprio
 // modal, para o jogador ler e continuar escolhendo sem fechar nada.
 function CardText(props: {
@@ -193,38 +183,6 @@ export function CommandsDialog(
               dialog.current?.close();
             }}
           />
-        </>
-      )}
-    </dialog>
-  );
-}
-
-// Um modal simples, com título e "Fechar": as frases, o histórico e as opções no celular.
-export function PlainDialog(props: {
-  id: string;
-  title: string;
-  open: boolean;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  const dialog = useModal(props.open);
-  return (
-    <dialog
-      ref={dialog}
-      className="duel-dialog"
-      closedby="any"
-      aria-labelledby={props.id}
-      onClose={props.onClose}
-    >
-      {props.open && (
-        <>
-          <header className="duel-dialog-header">
-            <h2 id={props.id}>{props.title}</h2>
-            <button type="button" className="secondary" onClick={() => dialog.current?.close()}>
-              Fechar
-            </button>
-          </header>
-          {props.children}
         </>
       )}
     </dialog>

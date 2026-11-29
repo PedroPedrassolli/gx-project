@@ -16,7 +16,7 @@ export const CHAIN_MODES: [ChainMode, string][] = [
 
 const KEY = "gx-corrente-do-duelo";
 
-function saved(): ChainMode {
+export function savedChainMode(): ChainMode {
   try {
     const value = localStorage.getItem(KEY);
     return CHAIN_MODES.find(([mode]) => mode === value)?.[0] ?? "auto";
@@ -26,7 +26,7 @@ function saved(): ChainMode {
 }
 
 export function useChainMode(): [ChainMode, (mode: ChainMode) => void] {
-  const [mode, setMode] = useState(saved);
+  const [mode, setMode] = useState(savedChainMode);
 
   function choose(value: ChainMode) {
     setMode(value);

@@ -14,7 +14,8 @@ import { actionablePlaces } from "./actionable.ts";
 import { Board, PhaseTrack } from "./Board.tsx";
 import { commandsByPlace, isCommandPrompt, phaseCommands } from "./commands.ts";
 import { DuelDetail } from "./DuelDetail.tsx";
-import { CardActionsDialog, CommandsDialog, PlainDialog, PromptDialog } from "./DuelDialogs.tsx";
+import { CardActionsDialog, CommandsDialog, PromptDialog } from "./DuelDialogs.tsx";
+import { PlainDialog } from "../PlainDialog.tsx";
 import { ChainStack, DuelLog } from "./DuelSide.tsx";
 import { ChainModeButton } from "./ChainModeButton.tsx";
 import {
@@ -26,6 +27,8 @@ import {
 } from "./chainSetting.ts";
 import { withEngineCards } from "./engineCards.ts";
 import { shownState, usePlayback } from "./frames.ts";
+import { useDuelReportInfo } from "./reportInfo.ts";
+import { ReportLink } from "../report/ReportButtons.tsx";
 import { chainReason } from "./log.ts";
 import { DuelBar, ResultDialog } from "./DuelStatus.tsx";
 import { EmotePicker, useEmoteBubbles } from "./Emotes.tsx";
@@ -70,6 +73,7 @@ export function DuelPage() {
     }
   });
   const match = useMatch(id, mode, Boolean(user));
+  useDuelReportInfo(match.data);
   // A sessão diz se há duelo em andamento (o aviso de volta à mesa): ela muda quando o duelo
   // começa e quando acaba.
   const status = match.data?.status;
@@ -239,6 +243,7 @@ export function DuelPage() {
         chooseOrder={chooseOrder}
         onChooseOrder={setChooseOrder}
       />
+      <ReportLink label="Reportar problema" />
     </>
   );
   // A mesa e a faixa das fases usam as mesmas informações: no computador, a faixa vai para

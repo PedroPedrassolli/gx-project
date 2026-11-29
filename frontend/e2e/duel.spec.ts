@@ -1563,3 +1563,36 @@ test("o duelo que a moderação encerrou diz isso, sem vencedor", async ({ page 
   const result = page.getByRole("dialog", { name: "Duelo encerrado." });
   await expect(result).toContainText("A moderação encerrou o duelo, sem prêmio.");
 });
+
+test('na mesa, o report fica na coluna (no celular, no "Mais") e leva a partida', async ({
+  page,
+}) => {
+  await mockMatch(page);
+  const sent: { reason: string; context: { duel?: unknown } }[] = [];
+  await page.route("**/api/bug_reports", (route) => {
+    sent.push(route.request().postDataJSON());
+    return route.fulfill({ status: 201, json: { data: { id: 7 } } });
+  });
+  await page.goto("/duelo/5");
+  await expect(page.getByText("Turno 3, vez de Syrus")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reportar problema", exact: true })).toHaveCount(1);
+
+  await page.locator(".duel-side").getByRole("button", { name: "Reportar problema" }).click();
+  const dialog = page.getByRole("dialog", { name: "Reportar problema" });
+  await dialog.getByLabel("Algo estranho no duelo").check();
+  await dialog.getByRole("button", { name: "Enviar" }).click();
+  await expect(dialog.getByRole("status")).toContainText("Report nº 7");
+  expect(sent[0]).toMatchObject({
+    reason: "duel",
+    context: { duel: { match_id: 5, seq: 3, turn: 3, phase: "battle", events: [] } },
+  });
+  await dialog.getByRole("button", { name: "Fechar" }).click();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Mais" }).click();
+  await page
+    .getByRole("dialog", { name: "Duelo" })
+    .getByRole("button", { name: "Reportar problema" })
+    .click();
+  await expect(page.getByRole("dialog", { name: "Reportar problema" })).toBeVisible();
+});

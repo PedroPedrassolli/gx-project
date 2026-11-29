@@ -2,6 +2,8 @@
 // pedido que muda algo leva o token CSRF no cabeçalho; se a página ficou velha (403),
 // busca um token novo e tenta mais uma vez.
 
+import { noteFailedRequest } from "./report/journal.ts";
+
 export type User = {
   id: number;
   email: string;
@@ -71,12 +73,19 @@ export async function request<T>(
     headers["X-CSRF-Token"] = csrfToken ?? "";
   }
 
-  const response = await fetch(path, {
-    method,
-    headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.name : String(error);
+    noteFailedRequest({ method, path, status: 0, message });
+    throw error;
+  }
 
   if (response.status === 403 && method !== "GET" && retry) {
     forgetCsrfToken();
@@ -87,7 +96,10 @@ export async function request<T>(
   const data = text ? parse(text) : undefined;
   if (!response.ok) {
     const error = data?.error;
-    throw new ApiError(response.status, error?.message ?? GENERIC_ERROR, error?.fields ?? {});
+    const message = error?.message ?? GENERIC_ERROR;
+    const requestId = response.headers.get("X-Request-Id") ?? undefined;
+    noteFailedRequest({ method, path, status: response.status, message, request_id: requestId });
+    throw new ApiError(response.status, message, error?.fields ?? {});
   }
   return data as T;
 }

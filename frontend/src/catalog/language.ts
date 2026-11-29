@@ -4,7 +4,7 @@ import type { Language } from "./cards.ts";
 // Língua do texto das cartas, lembrada no navegador entre as visitas.
 const KEY = "gx-idioma-das-cartas";
 
-function saved(): Language {
+export function savedCardLanguage(): Language {
   try {
     return localStorage.getItem(KEY) === "en" ? "en" : "pt";
   } catch {
@@ -13,7 +13,7 @@ function saved(): Language {
 }
 
 export function useCardLanguage(): [Language, (value: Language) => void] {
-  const [language, setLanguage] = useState<Language>(saved);
+  const [language, setLanguage] = useState<Language>(savedCardLanguage);
 
   function choose(value: Language) {
     setLanguage(value);

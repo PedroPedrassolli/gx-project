@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { ApiError } from "../api.ts";
 import { TextField } from "../account/TextField.tsx";
-import { PlainDialog } from "../duel/DuelDialogs.tsx";
+import { PlainDialog } from "../PlainDialog.tsx";
 import { confirmPassword } from "./api.ts";
 
 export type ActionField = {

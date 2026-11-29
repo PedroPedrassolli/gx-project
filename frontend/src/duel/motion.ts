@@ -17,7 +17,7 @@ export const DURATION: Record<Motion, number> = { normal: 300, fast: 150, off: 0
 
 const KEY = "gx-animacoes-do-duelo";
 
-function saved(): Motion {
+export function savedMotion(): Motion {
   try {
     const value = localStorage.getItem(KEY);
     return value === "fast" || value === "off" ? value : "normal";
@@ -27,7 +27,7 @@ function saved(): Motion {
 }
 
 export function useMotion(): [Motion, (value: Motion) => void] {
-  const [motion, setMotion] = useState<Motion>(saved);
+  const [motion, setMotion] = useState<Motion>(savedMotion);
 
   function choose(value: Motion) {
     setMotion(value);
