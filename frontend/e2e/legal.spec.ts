@@ -25,7 +25,7 @@ test("o rodapé tem o aviso de fã e os créditos", async ({ page }) => {
   await expect(footer(page)).toContainText("Yu-Gi-Oh! é marca registrada da Konami");
   const credit = footer(page).getByRole("link", { name: "Yugipedia (abre em outra aba)" });
   await expect(credit).toHaveAttribute("target", "_blank");
-  await expect(credit).toHaveAttribute("rel", "noreferrer");
+  await expect(credit).toHaveAttribute("rel", "noopener noreferrer");
 });
 
 test("a política diz quem cuida dos dados e como falar com ele", async ({ page }) => {

@@ -19,4 +19,21 @@ export default tseslint.config(
       ...reactHooks.configs.recommended.rules,
     },
   },
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/admin/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/admin/*"],
+              message: "O código do admin só baixa para o admin: importe de fora de src/admin.",
+            },
+          ],
+        },
+      ],
+    },
+  },
 );

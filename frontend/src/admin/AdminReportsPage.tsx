@@ -14,7 +14,8 @@ import {
   type BugReportDetail,
   type ReportState,
 } from "./api.ts";
-import { issueMarkdown, moment, reportChange, STATES } from "./format.ts";
+import { moment } from "../dates.ts";
+import { issueMarkdown, reportChange, STATES } from "./format.ts";
 
 const ADMIN_NOTE_LIMIT = 2000;
 

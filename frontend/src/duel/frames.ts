@@ -1,10 +1,10 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import type { Frame, MatchState } from "./api.ts";
 import { lastId, type Motion } from "./motion.ts";
+import { SEEN_STEP } from "../browserData.ts";
 
 export const STEP_MS: Record<Motion, number> = { normal: 700, fast: 350, off: 0 };
 
-const KEY = "gx-jogada-vista";
 const NO_FRAMES: Frame[] = [];
 
 export function playFrames(frames: Frame[], delay: number, show: (frame: Frame | null) => void) {
@@ -29,7 +29,7 @@ export function shownState(state: MatchState, frame: Frame): MatchState {
 
 function seenStep(id: number) {
   try {
-    return Number(sessionStorage.getItem(`${KEY}-${id}`) ?? 0);
+    return Number(sessionStorage.getItem(`${SEEN_STEP}-${id}`) ?? 0);
   } catch {
     return 0;
   }
@@ -37,7 +37,7 @@ function seenStep(id: number) {
 
 function saveSeen(id: number, step: number) {
   try {
-    sessionStorage.setItem(`${KEY}-${id}`, String(step));
+    sessionStorage.setItem(`${SEEN_STEP}-${id}`, String(step));
     return true;
   } catch {
     return false;

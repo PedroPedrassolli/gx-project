@@ -11,6 +11,7 @@ import {
   type Language,
 } from "./cards.ts";
 import { ATTRIBUTES, BANLIST, RARITIES, label } from "./labels.ts";
+import { ExternalLink } from "../ExternalLink.tsx";
 
 // Peças da tela de cartas, usadas no catálogo, na coleção e no Deck Edit.
 
@@ -176,7 +177,7 @@ export function Detail({
       )}
       {card.source && (
         <p className="muted">
-          Dados da <a href={card.source}>Yugipedia</a> (CC BY-SA).
+          Dados da <ExternalLink href={card.source}>Yugipedia</ExternalLink> (CC BY-SA).
         </p>
       )}
     </article>

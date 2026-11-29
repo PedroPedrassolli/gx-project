@@ -17,7 +17,8 @@ import {
   type AdminUser,
   type AdminUserDetail,
 } from "./api.ts";
-import { banText, change, day, KINDS, LEDGER, moment } from "./format.ts";
+import { day, moment } from "../dates.ts";
+import { banText, change, KINDS, LEDGER } from "./format.ts";
 
 const REASON = { name: "reason", label: "Motivo" };
 

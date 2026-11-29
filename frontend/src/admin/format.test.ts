@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { AdminAction, BugReportDetail } from "./api.ts";
-import { banText, chances, change, day, issueMarkdown } from "./format.ts";
+import { day } from "../dates.ts";
+import { banText, chances, change, issueMarkdown } from "./format.ts";
 
 const action = (kind: AdminAction["kind"], fields: Partial<AdminAction> = {}): AdminAction => ({
   id: 1,

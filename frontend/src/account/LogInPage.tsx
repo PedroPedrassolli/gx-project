@@ -1,20 +1,25 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { ApiError } from "../api.ts";
 import { useLogIn } from "./session.ts";
 import { TextField } from "./TextField.tsx";
 import { usePageTitle } from "../pageTitle.ts";
+import { returnPath } from "./returnPath.ts";
 
 export function LogInPage() {
   usePageTitle("Entrar");
   const logIn = useLogIn();
   const navigate = useNavigate();
+  const location = useLocation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    logIn.mutate({ email, password }, { onSuccess: () => navigate("/") });
+    logIn.mutate(
+      { email, password },
+      { onSuccess: () => navigate(returnPath(location.state), { replace: true }) },
+    );
   }
 
   return (

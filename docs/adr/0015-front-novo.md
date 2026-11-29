@@ -54,7 +54,18 @@ grande, campo simples) e os Tag Force.
 7. **Segurança e desempenho como antes:** a CSP continua sem estilo inline no HTML (valor
    dinâmico entra por variável CSS, pelo CSSOM), nenhuma biblioteca de interface nova, as
    imagens continuam no Cloudflare Pages e o desenho continua nosso: nada de logo, verso de
-   carta ou tela oficial.
+   carta ou tela oficial. Desde o GXP-158: a CSP também exige Trusted Types
+   (`require-trusted-types-for 'script'; trusted-types 'none'`: o app não escreve HTML nem
+   script por texto em lugar nenhum), as fontes não viram `data:` no build (a CSP barrava um
+   pedaço da fonte), o `vite preview` dos testes serve as páginas com os cabeçalhos do
+   `vercel.json` e o `layout.spec` recusa qualquer violação da CSP em toda tela; a API responde
+   com os mesmos cabeçalhos de segurança (CSP `default-src 'none'`); link para fora passa pelo
+   `ExternalLink` (só `https://`, outra aba, `noopener noreferrer`); entrar volta para a tela de
+   onde veio só pelo estado da navegação (nada de endereço de volta no link, que abriria
+   redirecionamento para fora); sair da conta e apagá-la tiram do cache o que não é catálogo e
+   do navegador o rascunho do report, o deck dos personagens e as preferências do duelo (fica o
+   idioma das cartas); e o código do admin não entra no que o jogador baixa (o ESLint recusa
+   importar de `src/admin` fora dele).
 
 ## Consequências
 

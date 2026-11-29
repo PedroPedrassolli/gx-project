@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { usePageTitle } from "../pageTitle.ts";
+import { ExternalLink } from "../ExternalLink.tsx";
 // A AGPL pede que quem usa o site pela rede consiga baixar o código-fonte: o link fica só
 // aqui, na parte da licença (o Pedro pediu, em 22/11, nada no rodapé).
 const SOURCE_URL = "https://github.com/PedroPedrassolli/gx-project";
@@ -59,9 +60,9 @@ export function TermsPage() {
         <li>
           <strong>O que é o GX Project.</strong> Um projeto de fã, sem fins lucrativos, para jogar
           duelos de cartas online. O código é aberto, sob a licença AGPL-3.0 (
-          <a href={SOURCE_URL}>código-fonte</a>). Não temos ligação com a Konami nem aprovação dela;
-          Yu-Gi-Oh! é marca registrada da Konami. Os dados das cartas vêm da Yugipedia (CC BY-SA) e
-          as imagens, do YGOPRODeck.
+          <ExternalLink href={SOURCE_URL}>código-fonte</ExternalLink>). Não temos ligação com a
+          Konami nem aprovação dela; Yu-Gi-Oh! é marca registrada da Konami. Os dados das cartas vêm
+          da Yugipedia (CC BY-SA) e as imagens, do YGOPRODeck.
         </li>
         <li>
           <strong>Quem pode criar conta.</strong> Quem tem 13 anos ou mais. Quem tem menos de 18
@@ -145,7 +146,9 @@ export function PrivacyPage() {
       <p>
         Só os necessários: um para manter você logado (<code>session_id</code>) e um de segurança
         contra ataques de outros sites (<code>_gx_session</code>). Não usamos cookie de propaganda
-        nem de estatística. O navegador também guarda a língua escolhida para o texto das cartas.
+        nem de estatística. O navegador também guarda a língua escolhida para o texto das cartas,
+        uma cópia do catálogo para abrir mais rápido e, da sua conta, as escolhas do duelo, o último
+        deck usado contra os personagens e o rascunho de um report; sair da conta apaga esses três.
       </p>
 
       <h2>Com quem os dados ficam</h2>

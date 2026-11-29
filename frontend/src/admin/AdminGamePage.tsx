@@ -6,7 +6,9 @@ import { usePageTitle } from "../pageTitle.ts";
 import { PasswordDialog } from "./AdminDialogs.tsx";
 import { AdminNav, AdminOnly } from "./AdminPages.tsx";
 import { resetSetting, saveSetting, SETTINGS_KEY, useSettings, type Setting } from "./api.ts";
-import { chances, moment, RARITIES, SETTINGS } from "./format.ts";
+import { moment } from "../dates.ts";
+import { chances, RARITIES, SETTINGS } from "./format.ts";
+import { ExternalLink } from "../ExternalLink.tsx";
 
 const BANLIST_FILE =
   "https://github.com/PedroPedrassolli/gx-project/blob/main/backend/db/seeds/jogo/banlist.yml";
@@ -260,10 +262,8 @@ function Banlists() {
       <h2 id="admin-banlists">Banlist</h2>
       <p className="hint">
         Só leitura: mudar a banlist é por PR no{" "}
-        <a href={BANLIST_FILE} target="_blank" rel="noreferrer">
-          arquivo da banlist no GitHub
-        </a>
-        , porque a importação do banco sobrescreveria uma mudança feita aqui.
+        <ExternalLink href={BANLIST_FILE}>arquivo da banlist no GitHub</ExternalLink>, porque a
+        importação do banco sobrescreveria uma mudança feita aqui.
       </p>
       {groups.map((group) => (
         <BanlistGroup key={group.label} label={group.label}>

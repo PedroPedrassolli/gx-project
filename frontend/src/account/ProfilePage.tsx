@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { ApiError, request, type User } from "../api.ts";
-import { day, moment } from "../admin/format.ts";
+import { day, moment } from "../dates.ts";
 import { imageUrl } from "../catalog/cards.ts";
 import { PageNotice, SignInFirst } from "../PageNotice.tsx";
 import { usePageTitle } from "../pageTitle.ts";
@@ -18,7 +18,7 @@ import {
   useProfile,
   type Profile,
 } from "./profile.ts";
-import { SESSION_KEY, useLogOut, useSession } from "./session.ts";
+import { SESSION_KEY, useForgetAccount, useLogOut, useSession } from "./session.ts";
 import { TextField } from "./TextField.tsx";
 import { InstallApp } from "../install/InstallApp.tsx";
 
@@ -36,12 +36,12 @@ export function ProfilePage() {
   usePageTitle("Meu perfil");
   const session = useSession();
   const user = session.data?.user;
-  const client = useQueryClient();
+  const forget = useForgetAccount();
   const [password, setPassword] = useState("");
   const [confirming, setConfirming] = useState(false);
   const destroy = useMutation({
     mutationFn: () => request("DELETE", "/api/me", { password }),
-    onSuccess: () => client.invalidateQueries(),
+    onSuccess: forget,
   });
   const profile = useProfile(Boolean(user));
 

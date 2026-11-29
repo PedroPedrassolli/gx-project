@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from "react-router";
-import { moment } from "../admin/format.ts";
+import { moment } from "../dates.ts";
 import { useSession } from "../account/session.ts";
 import { imageUrl } from "../catalog/cards.ts";
 import { SignInFirst } from "../PageNotice.tsx";

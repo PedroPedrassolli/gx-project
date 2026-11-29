@@ -22,8 +22,7 @@ import {
   useCharacters,
   type Character,
 } from "./api.ts";
-
-const DECK_KEY = "gx-deck-contra-personagens";
+import { PERSONAL } from "../browserData.ts";
 
 // Os personagens para duelar contra o computador (escopo 3.10; ADR 0013), na ordem em que são
 // liberados. "Duelar" abre o modal do deck; o endereço guarda quem foi escolhido
@@ -164,7 +163,7 @@ function CharacterItem(props: {
 
 function savedDeck() {
   try {
-    return localStorage.getItem(DECK_KEY) ?? "";
+    return localStorage.getItem(PERSONAL.charactersDeck) ?? "";
   } catch {
     return "";
   }
@@ -195,7 +194,7 @@ function DeckDialog(props: {
     mutationFn: () => startDuel(props.character.id, chosen, props.replace),
     onSuccess: (matchId) => {
       try {
-        localStorage.setItem(DECK_KEY, chosen);
+        localStorage.setItem(PERSONAL.charactersDeck, chosen);
       } catch {
         // Sem armazenamento (aba anônima, por exemplo): na próxima, o primeiro deck.
       }
