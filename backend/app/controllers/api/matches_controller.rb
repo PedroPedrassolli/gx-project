@@ -129,7 +129,7 @@ class Api::MatchesController < Api::BaseController
   end
 
   def set_match(scope = Match)
-    @match = scope.includes(:players).find(params[:id])
+    @match = scope.includes(:players).find(params.expect(:id))
     @player = @match.players.find { |player| player.user_id == current_user.id } || replay_seat_for_admin || raise(ActiveRecord::RecordNotFound)
   end
 
@@ -141,8 +141,10 @@ class Api::MatchesController < Api::BaseController
   end
 
   def choice_params
-    params.fetch(:response, {}).permit(:command, :index, :yes, :cancel, :position, :mask, :code, :hand,
-                                       indexes: [], places: [], counts: [], order: []).to_h.symbolize_keys
+    choice = params[:response]
+    return {} unless choice.is_a?(ActionController::Parameters)
+
+    choice.permit(:command, :index, :yes, :cancel, :position, :mask, :code, :hand, indexes: [], places: [], counts: [], order: []).to_h.symbolize_keys
   end
 
   # A partida vista por um time: quem joga, quantas respostas já houve, o relógio e a mesa.

@@ -6,8 +6,16 @@ class AdminAction < ApplicationRecord
   belongs_to :match, optional: true
   belongs_to :bug_report, optional: true
 
+  REASON_LIMIT = 500
+
   validates :kind, inclusion: { in: KINDS }
-  validates :reason, presence: true, length: { maximum: 500 }
+  validates :reason, presence: true, length: { maximum: REASON_LIMIT }
+
+  def self.reason_error(reason)
+    if reason.empty? then "Escreva o motivo."
+    elsif reason.size > REASON_LIMIT then "O motivo pode ter até #{REASON_LIMIT} caracteres."
+    end
+  end
 
   def readonly? = persisted?
 end

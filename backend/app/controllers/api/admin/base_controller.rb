@@ -20,14 +20,8 @@ class Api::Admin::BaseController < Api::BaseController
   def moderation = Admin::Moderation.new(current_user, params[:reason])
 
   def created_in_range(scope)
-    from = day(params[:from])&.beginning_of_day
-    to = day(params[:to])&.end_of_day
+    from = date_param(params[:from])&.beginning_of_day
+    to = date_param(params[:to])&.end_of_day
     from || to ? scope.where(created_at: from..to) : scope
-  end
-
-  def day(value)
-    Date.iso8601(value.to_s) if value.present?
-  rescue Date::Error
-    nil
   end
 end

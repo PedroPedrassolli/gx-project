@@ -15,7 +15,8 @@ class Api::Admin::ActionsController < Api::Admin::BaseController
     scope = scope.where(kind: params[:kind].to_s) if params[:kind].present?
     scope = scope.where(admin_id: params[:admin_id].to_s) if params[:admin_id].present?
     scope = scope.where(user_id: params[:user_id].to_s) if params[:user_id].present?
-    scope = scope.where(id: ...params[:before].to_i) if params[:before].present?
+    before = integer_param(params[:before])
+    scope = scope.where(id: ...before) if before
     created_in_range(scope)
   end
 

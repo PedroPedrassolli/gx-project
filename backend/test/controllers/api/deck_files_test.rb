@@ -53,6 +53,26 @@ class Api::DeckFilesTest < ActionDispatch::IntegrationTest
     _(user.decks.count).must_equal 1
   end
 
+  it "arquivo hostil: linha gigante, lixo e código repetido viram avisos curtos, no máximo 20" do
+    import "3 Armed Ninja\n1 #{"A" * 40_000}\n#{"?" * 9_000}\n", kind: "text", name: "\u202ENinja\u200B\u0007"
+    assert_response :created
+    _(response.parsed_body["meta"]["warnings"]).must_equal [ "Linha 3: não entendi \"#{"?" * 57}...\".",
+                                                             "\"#{"A" * 57}...\" não está no pool." ]
+    _(data["name"]).must_equal "Ninja"
+
+    import "3 Armed Ninja\n#{"?\n" * 30}", kind: "text"
+    warnings = response.parsed_body["meta"]["warnings"]
+    _([ warnings.size, warnings.first, warnings.last ]).must_equal [ 21, "Linha 2: não entendi \"?\".", "E mais 10 avisos." ]
+
+    import "#main\n#{"#{card("Armed Ninja").passcode}\n" * 5_000}", kind: "ydk"
+    assert_response :created
+    _(response.parsed_body["meta"]["warnings"]).must_equal [ "Armed Ninja: o arquivo tinha 5000 cópias; ficaram 3." ]
+
+    import "\u0001\u00FF\uFFFD" * 2_000, kind: "ydk"
+    assert_response :unprocessable_content
+    _(response.parsed_body["error"]["message"]).must_equal "Nenhuma carta do arquivo está no pool."
+  end
+
   it "recusa arquivo maior que 50 KB" do
     import "#main\n#{"1234567\n" * 7_000}", kind: "ydk"
 

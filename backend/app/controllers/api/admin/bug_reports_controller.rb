@@ -29,7 +29,7 @@ class Api::Admin::BugReportsController < Api::Admin::BaseController
   private
 
   def set_report
-    @report = BugReport.find(params[:id].to_s)
+    @report = BugReport.find(params.expect(:id))
   end
 
   def filtered

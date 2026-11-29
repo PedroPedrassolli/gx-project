@@ -12,12 +12,13 @@ class Api::Admin::SettingsController < Api::Admin::BaseController
   def index = render(json: { data: GameSettings.listing })
 
   def update
-    GameSettings.update!(params[:key].to_s, params.permit(value: {})[:value]&.to_h, admin: current_user, reason: params[:reason], version: params[:version])
+    value = params.permit(value: {})[:value]&.to_h
+    GameSettings.update!(params[:key].to_s, value, admin: current_user, reason: params[:reason], version: integer_param(params[:version]))
     index
   end
 
   def destroy
-    GameSettings.reset!(params[:key].to_s, admin: current_user, reason: params[:reason], version: params[:version])
+    GameSettings.reset!(params[:key].to_s, admin: current_user, reason: params[:reason], version: integer_param(params[:version]))
     index
   end
 end

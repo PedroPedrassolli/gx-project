@@ -78,7 +78,7 @@ class Api::DecksController < Api::BaseController
   end
 
   def set_deck
-    @deck = current_user.decks.find(params[:id])
+    @deck = current_user.decks.find(params.expect(:id))
   end
 
   # As cartas do pedido, ou nil quando não vieram (o deck mantém as que tem). Precisa ser

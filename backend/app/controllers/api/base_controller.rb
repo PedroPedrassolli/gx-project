@@ -14,7 +14,10 @@ class Api::BaseController < ApplicationController
 
   rescue_from ActiveRecord::RecordNotFound, with: :not_found
   rescue_from ActionController::InvalidAuthenticityToken, with: :stale_page
-  rescue_from ActionDispatch::Http::Parameters::ParseError, with: :bad_request
+  rescue_from ActionDispatch::Http::Parameters::ParseError, ActionController::ParameterMissing, with: :bad_request
+  rescue_from ActiveRecord::RecordInvalid do |error|
+    render_error(:unprocessable_content, "Confira os campos.", error.record.errors.to_hash)
+  end
 
   private
 
@@ -53,6 +56,12 @@ class Api::BaseController < ApplicationController
   # texto que não é número viram nil, em vez de erro 500 (GXP-110).
   def integer_param(value)
     Integer(value.to_s, 10, exception: false) if value.is_a?(String) || value.is_a?(Integer)
+  end
+
+  def date_param(value)
+    Date.iso8601(value) if value.is_a?(String) && value.size <= 10
+  rescue Date::Error
+    nil
   end
 
   # O catálogo é público e muda pouco: a CDN guarda a resposta por 1 hora e, depois disso,

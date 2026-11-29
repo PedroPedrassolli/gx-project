@@ -21,7 +21,7 @@ class BugReport < ApplicationRecord
   belongs_to :match, optional: true
   has_many :admin_actions, dependent: nil
 
-  normalizes :note, :admin_note, with: ->(text) { text.to_s.strip }, apply_to_nil: true
+  normalizes :note, :admin_note, with: ->(text) { PlainText.block(text) }, apply_to_nil: true
   normalizes :user_agent, with: ->(text) { text.to_s[0, USER_AGENT_LIMIT] }, apply_to_nil: true
 
   validates :reason, inclusion: { in: REASONS.keys }

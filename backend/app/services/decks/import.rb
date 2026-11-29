@@ -8,8 +8,9 @@ module Decks
     # Um .ydk de deck cheio tem uns 1,5 KB; em texto, uns 4 KB.
     MAX_BYTES = 50_000
     DEFAULT_NAME = "Deck importado".freeze
+    WARNINGS_SHOWN = 20
 
-    attr_reader :deck, :warnings, :error
+    attr_reader :deck, :error
 
     # params: nome, formato (kind: "ydk" ou "text") e o conteúdo do arquivo.
     def initialize(user, params)
@@ -18,6 +19,12 @@ module Decks
       @kind = params[:kind]
       @content = params[:content].to_s
       @warnings = []
+    end
+
+    def warnings
+      return @warnings if @warnings.size <= WARNINGS_SHOWN
+
+      @warnings.first(WARNINGS_SHOWN) << "E mais #{@warnings.size - WARNINGS_SHOWN} avisos."
     end
 
     # true quando cria o deck. Senão, o motivo fica em error, ou os erros do deck em deck.errors.
@@ -61,7 +68,7 @@ module Decks
       by_name = cards.index_by { |card| card.name.downcase }.merge(cards.select(&:name_pt).index_by { |card| card.name_pt.downcase }) { |_, english, _| english }
       rows.filter_map do |row|
         card = by_name[row[:name].downcase]
-        next skip("\"#{row[:name]}\" não está no pool.") unless card
+        next skip("\"#{row[:name].truncate(60)}\" não está no pool.") unless card
 
         { card_id: card.id, section: row[:section], quantity: row[:quantity], destiny: row[:destiny] }
       end

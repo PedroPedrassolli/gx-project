@@ -121,7 +121,7 @@ class Api::RoomsController < Api::BaseController
     return render_error(:forbidden, "Só quem criou a sala pode tirar alguém.") unless @room.owner_id == current_user.id
     return render_error(:unprocessable_content, "Esta sala já está em duelo.") unless @room.waiting?
 
-    player = @room.players.where.not(user: current_user).find_by!(user_id: params[:user_id].to_s)
+    player = @room.players.where.not(user: current_user).find_by!(user_id: params.expect(:user_id))
     Rooms::Departure.call(player)
     Rooms::Broadcast.publish([ player.user_id ], "room.kicked") { { code: @room.code } }
     head :no_content

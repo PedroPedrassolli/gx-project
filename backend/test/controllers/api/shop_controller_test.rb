@@ -19,7 +19,7 @@ class Api::ShopControllerTest < ActionDispatch::IntegrationTest
     post purchases_api_shop_path, params: { pack_id: pack_a.id, count: { a: 1 }, key: "compra-0001" }, as: :json
     assert_response :unprocessable_content
     post purchases_api_shop_path, params: { pack_id: [ pack_a.id ], count: 1, key: "compra-0002" }, as: :json
-    assert_response :not_found
+    assert_response :bad_request
     assert_equal 300, Economy::Ledger.balance(user)
   end
 

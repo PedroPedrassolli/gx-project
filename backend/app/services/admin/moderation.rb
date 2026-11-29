@@ -3,11 +3,13 @@ module Admin
     class Refused < StandardError; end
 
     BAN_FIELDS = %i[banned_at banned_until ban_reason].freeze
+    DP_LIMIT = 1_000_000
 
     def initialize(admin, reason)
       @admin = admin
-      @reason = reason.to_s.strip
-      raise Refused, "Escreva o motivo." if @reason.empty?
+      @reason = reason.is_a?(String) ? reason.strip : ""
+      error = AdminAction.reason_error(@reason)
+      raise Refused, error if error
     end
 
     def ban!(user, until_time)
@@ -25,7 +27,8 @@ module Admin
     end
 
     def adjust_dp!(user, amount)
-      raise Refused, "Diga quanto DP muda." if amount.to_i.zero?
+      raise Refused, "Diga quanto DP muda." if amount.zero?
+      raise Refused, "O ajuste vai até #{DP_LIMIT.to_fs(:delimited, delimiter: ".")} DP, para mais ou para menos." if amount.abs > DP_LIMIT
 
       User.transaction do
         before = Economy::Ledger.balance(user)
