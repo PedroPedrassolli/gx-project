@@ -1,7 +1,7 @@
 # ADR 0016: admin
 
 - **Data:** 28/11/2026
-- **Situação:** aceita (GXP-168; as telas no GXP-174).
+- **Situação:** aceita (GXP-168 e GXP-169; as telas no GXP-174 e no GXP-175).
 
 ## Contexto
 
@@ -38,6 +38,20 @@ admin é importante. Até aqui o papel existia na conta (`users.role`), sem rota
 8. **LGPD:** a exportação da conta traz o banimento e as ações da moderação na conta, sem dizer
    qual admin agiu; a política de privacidade diz que o registro fica, sem ligação com a conta,
    se ela for excluída.
+
+9. **Valores do jogo e interruptores** (GXP-169): `game_settings` guarda só o que o admin
+   mudou (chave, valor, versão e quem mudou); o resto vem do padrão no código
+   (`GameSettings::DEFAULTS`). São os pesos de raridade (soma 100, alguma rara com peso), o
+   anti-farm (turnos e minutos do duelo curto, DP dele e teto diário) e os interruptores de loja
+   (compra, código e conversor), duelo contra personagem, criação de sala e cadastro. Desligado,
+   o servidor responde 503 com a mensagem do admin, e a sessão diz o que está em manutenção. O
+   que já começou termina. Cada mudança tem motivo, entra na auditoria, pede a senha de novo e
+   leva a versão vista: se outro admin mudou antes, volta 409. "Voltar ao padrão" apaga a linha.
+   O valor é lido uma vez por pedido (`Current.game_settings`), sem cache entre pedidos: o Solid
+   Cache fica no próprio banco (ler o cache já seria uma consulta) e um cache na memória deixaria
+   as outras instâncias da Vercel com o valor velho; a tabela tem no máximo 6 linhas.
+10. **Banlists continuam no YAML** (`db/seeds/jogo`), mudadas por PR: o import do workflow do
+    banco sobrescreveria uma edição feita no admin. O admin só mostra a lista e o link do arquivo.
 
 ## Consequências
 

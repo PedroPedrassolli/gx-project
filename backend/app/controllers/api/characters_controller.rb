@@ -4,6 +4,7 @@ class Api::CharactersController < Api::BaseController
   include RoomReplacement
 
   before_action :require_authentication
+  before_action(only: :duel) { require_switch("characters") }
 
   # GET /api/characters: os personagens na ordem. O duelo em andamento vem na sessão.
   def index

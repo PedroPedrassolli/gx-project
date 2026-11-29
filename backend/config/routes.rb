@@ -70,6 +70,7 @@ Rails.application.routes.draw do
         post :finish, on: :member
       end
       resources :actions, only: :index
+      resources :settings, only: %i[index update destroy], param: :key
       resource :confirmation, only: :create
     end
     resources :decks, only: %i[index show create update destroy] do

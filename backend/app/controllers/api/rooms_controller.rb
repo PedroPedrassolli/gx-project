@@ -5,6 +5,7 @@ class Api::RoomsController < Api::BaseController
   include RoomReplacement
 
   before_action :require_authentication
+  before_action(only: :create) { require_switch("rooms") }
   before_action :set_room, only: %i[join leave ready hand first kick]
 
   rescue_from Rooms::Opening::Invalid do |error|

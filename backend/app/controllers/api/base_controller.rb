@@ -27,6 +27,11 @@ class Api::BaseController < ApplicationController
 
   def not_found = render_error(:not_found, "Não encontrado.")
 
+  def require_switch(name)
+    message = GameSettings.off_message(name)
+    render_error(:service_unavailable, message) if message
+  end
+
   def bad_request = render_error(:bad_request, "Pedido inválido.")
 
   def reject_null_bytes

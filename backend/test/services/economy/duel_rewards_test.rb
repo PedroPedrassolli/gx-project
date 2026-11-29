@@ -65,6 +65,15 @@ class Economy::DuelRewardsTest < ActiveSupport::TestCase
     assert_equal [ 10, [ "short" ] ], rewards(jaden, duel.call(1)).then { |data| [ data["total"], data["cuts"].pluck("key") ] }
   end
 
+  it "o duelo curto segue os turnos e os minutos que o admin escolheu" do
+    admin = User.create!(email: "crowler@example.com", password: "duelista123", nickname: "Crowler", age_group: "18+", role: "admin")
+    GameSettings.update!("anti_farm", { "short_turns" => 8, "short_minutes" => 2, "short_dp" => 10, "daily_cap" => 15_000 },
+                         admin:, reason: "Teste", version: 0)
+    surrender(match(turns: 6, minutes: 10))
+
+    assert_equal [ "short" ], rewards(jaden, Match.last)["cuts"].pluck("key")
+  end
+
   it "duelo curto paga só 10, e jogar de novo com a mesma pessoa no dia paga tudo" do
     surrender(match(turns: 2))
     assert_equal [ 10, [ "short" ] ], rewards(jaden, Match.last).then { |data| [ data["total"], data["cuts"].pluck("key") ] }
