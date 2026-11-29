@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_010000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_030100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -304,6 +304,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_010000) do
     t.index ["name"], name: "index_packs_on_name", unique: true
   end
 
+  create_table "player_records", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.integer "player_wins", default: 0, null: false
+    t.integer "player_losses", default: 0, null: false
+    t.integer "player_draws", default: 0, null: false
+    t.integer "character_wins", default: 0, null: false
+    t.integer "character_losses", default: 0, null: false
+    t.integer "character_draws", default: 0, null: false
+    t.integer "surrenders", default: 0, null: false
+    t.integer "streak", default: 0, null: false
+    t.integer "best_streak", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_player_records_on_user_id", unique: true
+  end
+
   create_table "room_players", force: :cascade do |t|
     t.bigint "room_id", null: false
     t.bigint "user_id", null: false
@@ -381,6 +397,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_010000) do
     t.datetime "banned_at"
     t.datetime "banned_until"
     t.text "ban_reason"
+    t.string "avatar"
     t.index "lower((nickname)::text)", name: "index_users_on_lower_nickname", unique: true
     t.index ["email"], name: "index_users_on_email", unique: true
   end
@@ -418,6 +435,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_010000) do
   add_foreign_key "pack_cards", "packs"
   add_foreign_key "pack_openings", "packs"
   add_foreign_key "pack_openings", "users"
+  add_foreign_key "player_records", "users"
   add_foreign_key "room_players", "decks", on_delete: :nullify
   add_foreign_key "room_players", "rooms"
   add_foreign_key "room_players", "users"

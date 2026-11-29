@@ -10,7 +10,8 @@ module Accounts
       {
         exported_at: Time.current,
         account: @user.slice(:email, :email_verified_at, :nickname, :age_group, :role, :terms_accepted_at, :created_at,
-                             :level, :dp_earned, :banned_at, :banned_until, :ban_reason),
+                             :level, :dp_earned, :banned_at, :banned_until, :ban_reason, :avatar),
+        duel_record: @user.player_record&.slice(*PlayerRecord::COUNTERS),
         sessions: @user.sessions.order(:created_at).map { |session| { created_at: session.created_at } },
         collection: @user.collection_cards.includes(:card).order(:obtained_at, :id).map do |row|
           { card: row.card.name, quantity: row.quantity, obtained_at: row.obtained_at }

@@ -25,7 +25,7 @@ class Api::SessionsControllerTest < ActionDispatch::IntegrationTest
 
       _(response.parsed_body["user"]).must_equal({ "id" => user.id, "email" => "jaden@example.com", "email_verified" => false,
                                                    "nickname" => "JadenYuki", "age_group" => "13-17", "role" => "player",
-                                                   "level" => 1, "dp" => 154 })
+                                                   "level" => 1, "dp" => 154, "avatar" => nil })
       _(response.parsed_body["duel"]).must_be_nil
     end
 
