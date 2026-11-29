@@ -1358,7 +1358,7 @@ button:disabled {
   }
 
   .shell.in-duel .mainnav,
-  .level-chip {
+  .topbar .level-chip {
     display: none;
   }
 
@@ -5020,4 +5020,149 @@ button.pile-card {
   font-size: 0.75rem;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.avatar-red {
+  background:
+    linear-gradient(#7a1f2b, #4d121b) padding-box,
+    var(--holo) border-box;
+}
+
+.avatar-yellow {
+  background:
+    linear-gradient(#8a6a12, #5a440a) padding-box,
+    var(--holo) border-box;
+}
+
+.avatar-blue {
+  background:
+    linear-gradient(#1f4f8f, #12305a) padding-box,
+    var(--holo) border-box;
+}
+
+.avatar-card {
+  object-fit: cover;
+  object-position: 50% 28%;
+}
+
+.profile-page {
+  max-width: 48rem;
+}
+
+.profile-more {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 0.5rem;
+  justify-items: start;
+  margin-top: 0.5rem;
+}
+
+.profile-level {
+  display: grid;
+  gap: 0.25rem;
+  width: min(100%, 24rem);
+
+  progress {
+    width: 100%;
+  }
+}
+
+.profile-section {
+  margin-top: 2rem;
+
+  h2 {
+    margin-bottom: 0.75rem;
+  }
+}
+
+.profile-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+
+  div {
+    padding: 0.6rem 0.8rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+  }
+
+  dt {
+    color: var(--color-muted);
+    font-size: 0.875rem;
+  }
+
+  dd {
+    margin: 0;
+    font-family: var(--font-title);
+    font-size: 1.375rem;
+    font-weight: 700;
+  }
+}
+
+.profile-results {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.profile-progress {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.profile-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+
+  img {
+    width: 3.5rem;
+    height: auto;
+    border-radius: 4px;
+  }
+}
+
+.avatar-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    gap: 0.25rem;
+    justify-items: center;
+    text-align: center;
+  }
+
+  button {
+    display: grid;
+    gap: 0.4rem;
+    justify-items: center;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.6rem 0.4rem;
+  }
+
+  button[aria-pressed="true"] {
+    border-color: var(--color-accent);
+    background: var(--color-surface-2);
+  }
+
+  .avatar-initial {
+    width: 3.5rem;
+    height: 3.5rem;
+    font-size: 1.5rem;
+  }
 }

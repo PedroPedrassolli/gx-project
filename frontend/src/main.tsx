@@ -1,7 +1,7 @@
 import { lazy, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes } from "react-router";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { App } from "./App.tsx";
 import { Layout, NotFound } from "./Layout.tsx";
 import { restoreStoredCatalog } from "./catalog/data.ts";
@@ -45,8 +45,8 @@ const LogInPage = lazy(() =>
 const SignUpPage = lazy(() =>
   import("./account/SignUpPage.tsx").then((m) => ({ default: m.SignUpPage })),
 );
-const AccountPage = lazy(() =>
-  import("./account/AccountPage.tsx").then((m) => ({ default: m.AccountPage })),
+const ProfilePage = lazy(() =>
+  import("./account/ProfilePage.tsx").then((m) => ({ default: m.ProfilePage })),
 );
 const ForgotPasswordPage = lazy(() =>
   import("./account/PasswordPages.tsx").then((m) => ({ default: m.ForgotPasswordPage })),
@@ -131,7 +131,8 @@ createRoot(root).render(
               <Route path="duelo/:id" element={<DuelPage />} />
               <Route path="duelo/:id/replay" element={<ReplayPage />} />
               <Route path="entrar" element={<LogInPage />} />
-              <Route path="conta" element={<AccountPage />} />
+              <Route path="perfil" element={<ProfilePage />} />
+              <Route path="conta" element={<Navigate to="/perfil" replace />} />
               <Route path="cadastro" element={<SignUpPage />} />
               <Route path="esqueci-a-senha" element={<ForgotPasswordPage />} />
               <Route path="nova-senha" element={<NewPasswordPage />} />

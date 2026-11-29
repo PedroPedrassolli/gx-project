@@ -12,6 +12,7 @@ import { request, type User } from "./api.ts";
 import { useSession } from "./account/session.ts";
 import { SPAM_HINT } from "./account/spamHint.ts";
 import { markNavigation, usePageTitle } from "./pageTitle.ts";
+import { AvatarBadge } from "./account/AvatarBadge.tsx";
 import { ErrorBoundary } from "./report/ErrorBoundary.tsx";
 import { FloatingReportButton } from "./report/ReportButtons.tsx";
 import { ReportRoot } from "./report/ReportDialog.tsx";
@@ -65,10 +66,8 @@ export function Layout() {
           <div className="account">
             <span className="wallet-chip">{user.dp.toLocaleString("pt-BR")} DP</span>
             <span className="level-chip">Nível {user.level}</span>
-            <Link to="/conta" className="avatar-link">
-              <span className="avatar-initial" aria-hidden="true">
-                {user.nickname.charAt(0).toUpperCase()}
-              </span>
+            <Link to="/perfil" className="avatar-link">
+              <AvatarBadge nickname={user.nickname} avatar={user.avatar} />
               <span className="nickname">{user.nickname}</span>
             </Link>
           </div>

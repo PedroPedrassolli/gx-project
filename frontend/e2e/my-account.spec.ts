@@ -7,7 +7,7 @@ test("mostra os dados da conta, o link para baixar e passa no axe", async ({ pag
   await page.goto("/");
   await page.getByRole("banner").getByRole("link", { name: "JadenYuki" }).click();
 
-  await expect(page.getByRole("heading", { level: 1, name: "Minha conta" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Meu perfil" })).toBeVisible();
   await expect(page.getByText("jaden@example.com (ainda não confirmado)")).toBeVisible();
   await expect(page.getByText("13 a 17 anos")).toBeVisible();
   // O topo da conta: o nível e o saldo, como na barra.

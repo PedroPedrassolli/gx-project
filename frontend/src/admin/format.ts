@@ -1,12 +1,7 @@
 import { reasonLabel } from "../report/reasons.ts";
 import type { AdminAction, BugReportDetail, ReportState } from "./api.ts";
 
-export const LEDGER: Record<string, string> = {
-  duel: "Duelo",
-  pack: "Pacotes",
-  level_up: "Subida de nível",
-  admin: "Ajuste do admin",
-};
+export { LEDGER } from "../account/ledger.ts";
 
 export const KINDS: Record<AdminAction["kind"], string> = {
   promote: "Virou admin",

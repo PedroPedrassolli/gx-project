@@ -164,7 +164,7 @@ export function PrivacyPage() {
 
       <h2>Seus direitos (art. 18)</h2>
       <p>
-        Em <Link to="/conta">Minha conta</Link> você baixa todos os seus dados (num arquivo JSON) e
+        Em <Link to="/perfil">Meu perfil</Link> você baixa todos os seus dados (num arquivo JSON) e
         exclui a conta. Para corrigir um dado, tirar uma dúvida ou fazer outro pedido, escreva para{" "}
         <Email />.
       </p>
