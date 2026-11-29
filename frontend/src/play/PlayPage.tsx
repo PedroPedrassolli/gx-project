@@ -76,6 +76,18 @@ export function PlayPage() {
             </span>
           </Link>
         </li>
+        <li>
+          <Link to="/replays" className="play-option">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="4.5" width="18" height="15" rx="2" />
+              <path d="M10 9.5v5l4.5-2.5z" />
+            </svg>
+            <span className="play-title">Replays</span>
+            <span className="play-text">
+              Os seus duelos dos últimos 7 dias, lance por lance, contra jogadores e personagens.
+            </span>
+          </Link>
+        </li>
       </ul>
     </main>
   );

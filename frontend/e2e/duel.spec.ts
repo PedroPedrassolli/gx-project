@@ -580,6 +580,11 @@ test("contra personagem: sem frases, e o resultado mostra a carta ganha e o pró
     "/personagens?duelar=chumley",
   );
   await expect(result.getByRole("link", { name: "Revanche" })).toHaveCount(0);
+  await expect(result.getByText("O replay fica 7 dias na lista de replays.")).toBeVisible();
+  await expect(result.getByRole("link", { name: "replays", exact: true })).toHaveAttribute(
+    "href",
+    "/replays",
+  );
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   expect(results.violations).toEqual([]);
 });
