@@ -4,19 +4,9 @@ import { ApiError, request } from "../api.ts";
 import { sentence } from "../account/TextField.tsx";
 import { PlainDialog } from "../PlainDialog.tsx";
 import { currentContext } from "./collect.ts";
+import { REASONS, type Reason } from "./reasons.ts";
 import { closeReport, useReportRequest, type ReportedCard, type ReportRequest } from "./store.ts";
 
-export const REASONS = [
-  ["card_rules", "Carta com efeito ou regra errada"],
-  ["card_text", "Texto ou tradução errada"],
-  ["card_image", "Imagem da carta errada ou faltando"],
-  ["screen", "Tela quebrada ou difícil de usar"],
-  ["error", "Erro ou travou"],
-  ["duel", "Algo estranho no duelo"],
-  ["other", "Outro"],
-] as const;
-
-type Reason = (typeof REASONS)[number][0];
 type Draft = { reason: Reason | ""; note: string; card?: ReportedCard };
 
 export const NOTE_LIMIT = 1000;

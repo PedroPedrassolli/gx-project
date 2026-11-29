@@ -62,4 +62,9 @@ previa um "reportar bug de carta" na mesa, e a triagem precisa do admin (ADR 001
 - **Error boundary:** um em volta de cada página, que volta ao normal ao trocar de página, e
   outro em volta do app inteiro. Os dois mostram "Algo deu errado", "Recarregar" e o report já
   com o erro.
-- A aba "Reports" do admin, com o "Copiar como issue", fica no GXP-177.
+- **Aba "Reports" do admin (GXP-177):** a lista guarda os filtros na URL (`estado`, `motivo`,
+  `carta`, `de`, `ate`) e o menu do admin mostra quantos reports novos há. O detalhe mostra o
+  texto sempre como texto, o que veio junto em seções, a triagem e "Copiar como issue"
+  (Markdown com o texto citado e o link do admin; sem permissão para a área de transferência,
+  o texto aparece para copiar à mão). O replay abre do lado de quem mandou
+  (`/duelo/:id/replay?lado=N`, que o replay manda para a API como `team`).

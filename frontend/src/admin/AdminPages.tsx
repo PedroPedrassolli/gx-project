@@ -11,6 +11,7 @@ import {
   useAdminActions,
   useAdminUser,
   useAdminUsers,
+  useNewReportCount,
   userAction,
   type AdminAction,
   type AdminUser,
@@ -43,10 +44,14 @@ export function AdminOnly(props: { title: string; children: ReactNode }) {
 }
 
 export function AdminNav() {
+  const fresh = useNewReportCount().data;
   return (
     <nav className="admin-nav" aria-label="Admin">
       <NavLink to="/admin" end>
         Jogadores
+      </NavLink>
+      <NavLink to="/admin/reports">
+        Reports{fresh ? ` (${fresh} ${fresh === 1 ? "novo" : "novos"})` : ""}
       </NavLink>
       <NavLink to="/admin/jogo">Jogo</NavLink>
       <NavLink to="/admin/historico">Histórico</NavLink>
@@ -376,6 +381,15 @@ function ActionRows({ actions }: { actions: AdminAction[] }) {
               <>
                 {" "}
                 em <Link to={`/admin/jogadores/${action.user_id}`}>{action.user}</Link>
+              </>
+            )}
+            {action.bug_report_id && (
+              <>
+                {" "}
+                no{" "}
+                <Link to={`/admin/reports/${action.bug_report_id}`}>
+                  report nº {action.bug_report_id}
+                </Link>
               </>
             )}
           </span>
