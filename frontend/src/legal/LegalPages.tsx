@@ -24,6 +24,10 @@ const STORED_DATA = [
   ],
   ["Coleção e decks", "O jogo em si"],
   [
+    "Duelos: o deck usado, as jogadas e o resultado",
+    "Mostrar o replay e a lista dos seus duelos. Cada duelo sai do banco 7 dias depois de acabar",
+  ],
+  [
     "Avatar escolhido e o resumo dos seus duelos (vitórias, derrotas, empates, desistências e sequências)",
     "Mostrar o seu perfil, que só você vê",
   ],

@@ -144,7 +144,7 @@
 - Destiny Draw igual ao jogo, quando a sala permitir.
 - Timer por turno e por decisão. Desistência. Reconexão com o estado completo. Desconexão vira derrota depois do prazo.
 - Tempo máximo de duelo (padrão 60 min), com desempate por LP.
-- Replay de todo duelo (guardado 30 dias). Reportar problema em toda tela, inclusive na mesa e no detalhe da carta (ADR 0017).
+- Replay de todo duelo (guardado 7 dias, com a lista dos seus duelos; GXP-172). Reportar problema em toda tela, inclusive na mesa e no detalhe da carta (ADR 0017).
 - Sem chat livre: só emotes.
 
 ### 3.8 Admin (dentro do próprio front, por papel; ADR 0016)
@@ -289,7 +289,7 @@ saiu na conferência: pede cartão para ativar e cobra o excedente (ADR 0004).
 - **Testes:** backend com Minitest (POROs, requests e transações de DP/loja); **contrato da engine** (duelos roteirizados com semente fixa → estado esperado, com um teste por mecânica: MR1, Fusão, Ritual, Sincro, Destiny Draw); um teste por bônus do Anexo A e por desafio; front com funções puras (reducer do duelo, filtros, validação) e Playwright + axe com 2 navegadores (1x1) e 4 (Tag).
 - **Consultas:** Bullet nos testes de API (N+1 e `includes` sem uso derrubam o teste).
 - **Segurança:** Brakeman e bundler-audit; Rack::Attack; cookie `SameSite` + token CSRF; sorteios e informação oculta só no servidor; segredos só nos painéis.
-- **Desempenho:** p95 de ação < 300 ms; uma mensagem por jogador por ação; replay de 30 dias.
+- **Desempenho:** p95 de ação < 300 ms; uma mensagem por jogador por ação; replay de 7 dias.
 - **Backup:** `pg_dump` semanal, criptografado, guardado como artefato do GitHub Actions por 30 dias (ADR 0004).
 - **Documentação:** README e CONTRIBUTING em português. ADRs em `docs/` sobre engine, realtime, AGPL, hospedagem e economia.
 

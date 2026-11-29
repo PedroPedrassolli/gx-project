@@ -9,4 +9,9 @@ namespace :banco do
       puts "RLS ligado em #{tables}: #{opened.join(', ')}."
     end
   end
+
+  desc "Mostra o tamanho do banco e as cinco maiores tabelas"
+  task tamanho: :environment do
+    puts Supabase::Size.new.report
+  end
 end

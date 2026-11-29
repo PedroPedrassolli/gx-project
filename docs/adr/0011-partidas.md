@@ -128,5 +128,13 @@ semente, os decks e a lista de respostas: a engine refaz o resto (ADR 0001).
 
 ## Consequências
 
-- Partidas e respostas crescem com cada duelo. O replay vale 30 dias (escopo 3.7); a limpeza
-  entra com o replay (GXP-56).
+- Partidas e respostas crescem com cada duelo. O replay vale 7 dias (escopo 3.7; eram 30 até o
+  GXP-172); a limpeza roda no começo de cada duelo (GXP-56). Ao sair, a partida leva os
+  jogadores e as respostas; o extrato de DP, os desafios, as missões, as vitórias contra
+  personagem, os contadores do perfil, os reports e a auditoria ficam (sem a ligação). Partida
+  em andamento nunca sai: a abandonada acaba por tempo quando alguém abre a mesa.
+- **Lista dos duelos (GXP-172):** `GET /api/matches` traz só as partidas acabadas da conta, do
+  mais novo para o mais velho, 20 por vez (`meta.next`), com filtro contra jogadores ou contra
+  personagens: o adversário (apelido, "Duelista" para conta apagada, ou o personagem com a
+  carta-símbolo), o resultado, como acabou, a duração, o deck (o nome passou a ir na cópia do
+  deck guardada na partida; as antigas vêm sem) e o DP ganho. `meta.keep_days` diz o prazo.

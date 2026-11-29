@@ -122,6 +122,13 @@ jobs:
         working-directory: backend
         run: bin/rails catalogo:importar
 
+      - name: Tamanho do banco
+        if: steps.secret.outputs.pronto == 'true'
+        working-directory: backend
+        run: |
+          resultado=$(bin/rails banco:tamanho)
+          echo "::notice title=Tamanho do banco::$resultado"
+
       - name: Papel do jogador
         if: steps.secret.outputs.pronto == 'true' && github.event_name == 'workflow_dispatch' && inputs.papel != 'nenhum'
         working-directory: backend

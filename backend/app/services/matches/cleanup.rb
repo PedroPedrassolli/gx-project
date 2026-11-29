@@ -1,9 +1,9 @@
 module Matches
-  # O replay fica 30 dias (escopo 3.7): depois disso, a partida acabada sai do banco, com os
+  # O replay fica 7 dias (escopo 3.7): depois disso, a partida acabada sai do banco, com os
   # jogadores e as respostas. Roda quando um duelo começa, de pouco em pouco, sem processo
   # agendado.
   class Cleanup
-    KEEP = 30.days
+    KEEP = 7.days
     BATCH = 20
 
     # Quantas partidas saíram.

@@ -2,7 +2,21 @@
 # vez. Depois de cada resposta, os outros recebem a mesa nova pelo tempo real (duel.updated).
 class Api::MatchesController < Api::BaseController
   before_action :require_authentication
-  before_action :set_match
+  before_action :set_match, except: :index
+  LIST_PAGE = 20
+
+  def index
+    scope = Match.where(status: "finished", id: MatchPlayer.where(user_id: current_user.id).select(:match_id))
+    against_character = MatchPlayer.where.not(character: nil).select(:match_id)
+    scope = scope.where(id: against_character) if params[:against] == "character"
+    scope = scope.where.not(id: against_character) if params[:against] == "player"
+    before = integer_param(params[:before])
+    scope = scope.where(id: ...before) if before
+    matches = scope.includes(:players).order(id: :desc).limit(LIST_PAGE + 1).to_a
+    page = matches.first(LIST_PAGE)
+    render json: { data: Matches::Listing.new(page, current_user).rows,
+                   meta: { next: (page.last.id if matches.size > LIST_PAGE), keep_days: Matches::Cleanup::KEEP.in_days.to_i } }
+  end
 
   rescue_from Duel::ResponseEncoder::InvalidChoice, Duel::Session::InvalidResponse do
     render_error(:unprocessable_content, "Essa jogada não vale agora.")
