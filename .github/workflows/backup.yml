@@ -103,7 +103,9 @@ jobs:
           sudo apt-get install -y -qq postgresql-client > /dev/null
           versao=$(find /usr/lib/postgresql -mindepth 1 -maxdepth 1 -printf '%f\n' | sort -n | tail -n 1)
           sudo apt-get install -y -qq "postgresql-$versao" > /dev/null
+          pg_lsclusters --no-header | grep -q "^$versao " || sudo pg_createcluster "$versao" main > /dev/null
           sudo pg_ctlcluster "$versao" main start 2> /dev/null || true
+          pg_lsclusters --no-header | awk '{ print "::notice title=Postgres local::" $1 " " $2 ", porta " $3 ", " $4 }'
           porta=$(pg_lsclusters --no-header | awk -v versao="$versao" '$1 == versao { print $3 }')
           echo "PGPORT=$porta" >> "$GITHUB_ENV"
           echo "VERSAO=$versao" >> "$GITHUB_ENV"
