@@ -276,6 +276,9 @@ function DuelRecord({ profile }: { profile: Profile }) {
             <li>Contra jogadores: {results(record.player)}</li>
             <li>Contra personagens: {results(record.character)}</li>
           </ul>
+          <p>
+            <Link to="/replays">Ver os replays dos últimos 7 dias</Link>
+          </p>
         </>
       )}
     </section>

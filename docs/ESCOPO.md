@@ -193,7 +193,7 @@
 | Prompts do duelo | Um componente por tipo de pergunta da engine (seção 5.3), num modal: dá para jogar sem rolar a página, inclusive no celular. A carta que pode ser usada brilha; tocar nela abre as ações. Dá para minimizar o modal e olhar a mesa antes de responder (20/11/2026) |
 | Resultado | Bônus linha a linha, total de DP, subida de nível, desafios novos; revanche, replay, reportar. Contra personagem: a carta ganha, quem ficou liberado, duelar de novo ou contra o próximo |
 | Perfil / Desafios | Nível, estatísticas, lista dos desafios com progresso (os 104 do jogo, menos os 2 de Match) |
-| Replays | Player com linha do tempo (avançar, voltar, pular para o turno) |
+| Replays | Lista dos duelos dos últimos 7 dias (todos, contra jogadores ou contra personagens: resultado, como acabou, duração, deck e DP) e player com linha do tempo (avançar, voltar, pular para o turno) |
 | Configurações | Animações, pergunta de cadeia, som, idioma do texto das cartas |
 | Admin | Seção 3.8 |
 | Legais | Termos, privacidade, aviso de fã, créditos, código-fonte |

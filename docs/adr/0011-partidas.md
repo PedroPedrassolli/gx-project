@@ -138,3 +138,6 @@ semente, os decks e a lista de respostas: a engine refaz o resto (ADR 0001).
   personagens: o adversário (apelido, "Duelista" para conta apagada, ou o personagem com a
   carta-símbolo), o resultado, como acabou, a duração, o deck (o nome passou a ir na cópia do
   deck guardada na partida; as antigas vêm sem) e o DP ganho. `meta.keep_days` diz o prazo.
+  A tela `/replays` (GXP-179) mostra essa lista com o filtro no endereço (`?contra=`) e chega
+  pelo Jogar, pelo perfil e pelo resultado do duelo. Replay que já saiu responde 404: a tela
+  explica o prazo e leva para a lista.

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router";
-import { request } from "../api.ts";
+import { ApiError, request } from "../api.ts";
 import { useSession } from "../account/session.ts";
 import { useMediaQuery } from "../catalog/CardPanel.tsx";
 import { NO_CARDS, NO_PACKS, useCatalog } from "../catalog/data.ts";
@@ -101,11 +101,20 @@ export function ReplayPage() {
     return <SignInFirst title="Replay" reason="para ver o replay" />;
   }
   if (replay.error) {
+    const gone = replay.error instanceof ApiError && replay.error.status === 404;
     return (
       <PageNotice title="Replay">
-        <p role="alert">{replay.error.message}</p>
+        <p role="alert">
+          {gone
+            ? "Este replay não existe mais: os replays ficam 7 dias e depois somem."
+            : replay.error.message}
+        </p>
         <p>
-          <Link to={`/duelo/${id}`}>Voltar para o duelo</Link>
+          {gone ? (
+            <Link to="/replays">Ver os seus replays</Link>
+          ) : (
+            <Link to={`/duelo/${id}`}>Voltar para o duelo</Link>
+          )}
         </p>
       </PageNotice>
     );

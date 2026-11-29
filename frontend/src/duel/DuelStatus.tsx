@@ -294,12 +294,21 @@ function BackToCharacters({ state }: { state: MatchState }) {
       <Link className="cta secondary" to={`/duelo/${state.id}/replay`}>
         Ver o replay
       </Link>
+      <ReplayKept />
     </p>
   );
 }
 
+function ReplayKept() {
+  return (
+    <span className="hint replay-kept">
+      O replay fica 7 dias na lista de <Link to="/replays">replays</Link>.
+    </span>
+  );
+}
+
 // No fim: a revanche com um clique (fica pronto com o mesmo deck e volta para a sala), a
-// sala e o replay, que fica 30 dias. Se a sala sumiu, a lista de salas.
+// sala e o replay, que fica 7 dias. Se a sala sumiu, a lista de salas.
 function BackToRoom({ code, matchId }: { code?: string | null; matchId: number }) {
   const navigate = useNavigate();
   const client = useQueryClient();
@@ -330,6 +339,7 @@ function BackToRoom({ code, matchId }: { code?: string | null; matchId: number }
         <Link className="cta secondary" to={`/duelo/${matchId}/replay`}>
           Ver o replay
         </Link>
+        <ReplayKept />
       </p>
       {rematch.error && (
         <p role="alert" className="form-error duel-actions-error">

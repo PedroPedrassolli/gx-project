@@ -136,6 +136,33 @@ const DECK = {
   errors: [],
 };
 
+const MATCH_LIST = [
+  {
+    id: 30,
+    result: "loss",
+    finish_reason: "time_limit",
+    win_reason: null,
+    seconds: 3600,
+    deck: "Deck de Heróis Elementais com Polimerização e Miracle Fusion",
+    dp: 12,
+    team: 0,
+    finished_at: "2026-11-28T15:00:00Z",
+    opponent: { nickname: "DuelistaDeNomeBemComprido" },
+  },
+  {
+    id: 29,
+    result: "win",
+    finish_reason: "duel",
+    win_reason: 1,
+    seconds: 1800,
+    deck: null,
+    dp: 40,
+    team: 0,
+    finished_at: "2026-11-27T15:00:00Z",
+    opponent: { nickname: "Chumley", character: "chumley", image: 81866673 },
+  },
+];
+
 // Uma resposta para cada rota da API que as páginas pedem.
 async function mockApi(page: Page) {
   await page.route("**/api/**", (route) => {
@@ -186,6 +213,9 @@ async function mockApi(page: Page) {
       return route.fulfill({
         json: { data: [], meta: { total: { owned: 0, cards: 3, percent: 0 }, packs: [] } },
       });
+    }
+    if (path === "/api/matches") {
+      return route.fulfill({ json: { data: MATCH_LIST, meta: { next: 28, keep_days: 7 } } });
     }
     if (path in data) return route.fulfill({ json: { data: data[path] } });
     return route.fulfill({ status: 503, json: { error: { status: 503, message: "Desligado." } } });
@@ -260,6 +290,7 @@ const PAGES: [string, string, boolean][] = [
   ["/salas/ABC234", "Sala", true],
   ["/personagens", "Personagens", true],
   ["/perfil", "Perfil", true],
+  ["/replays", "Replays", true],
   ["/personagens?duelar=personagem-1", "Personagens com o deck", true],
   ["/duelo/5", "Duelo", true],
   ["/duelo/5/replay", "Replay", true],

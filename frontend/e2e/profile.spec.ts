@@ -96,6 +96,9 @@ test("o perfil mostra o nível, os duelos, o progresso, o extrato e a conta", as
   await expect(
     duels.getByText("Contra personagens: 2 vitórias, 2 derrotas e 0 empates"),
   ).toBeVisible();
+  await expect(
+    duels.getByRole("link", { name: "Ver os replays dos últimos 7 dias" }),
+  ).toHaveAttribute("href", "/replays");
 
   const progress = page.getByRole("region", { name: "Progresso" });
   await expect(progress.getByText("Personagens vencidos: 1 de 14")).toBeVisible();

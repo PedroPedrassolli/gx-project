@@ -45,6 +45,9 @@ const LogInPage = lazy(() =>
 const SignUpPage = lazy(() =>
   import("./account/SignUpPage.tsx").then((m) => ({ default: m.SignUpPage })),
 );
+const ReplaysPage = lazy(() =>
+  import("./duel/ReplaysPage.tsx").then((m) => ({ default: m.ReplaysPage })),
+);
 const ProfilePage = lazy(() =>
   import("./account/ProfilePage.tsx").then((m) => ({ default: m.ProfilePage })),
 );
@@ -132,6 +135,7 @@ createRoot(root).render(
               <Route path="duelo/:id/replay" element={<ReplayPage />} />
               <Route path="entrar" element={<LogInPage />} />
               <Route path="perfil" element={<ProfilePage />} />
+              <Route path="replays" element={<ReplaysPage />} />
               <Route path="conta" element={<Navigate to="/perfil" replace />} />
               <Route path="cadastro" element={<SignUpPage />} />
               <Route path="esqueci-a-senha" element={<ForgotPasswordPage />} />
