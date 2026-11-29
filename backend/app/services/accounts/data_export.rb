@@ -32,11 +32,19 @@ module Accounts
         characters: @user.character_wins.order(:created_at, :id).map do |row|
           { character: Characters::Roster.find(row.character)&.name || row.character, wins: row.wins, first_win_at: row.created_at }
         end,
-        admin_actions: @user.admin_actions.order(:id).map { |action| action.slice(:kind, :reason, :before, :after, :created_at) }
+        admin_actions: @user.admin_actions.order(:id).map { |action| action.slice(:kind, :reason, :before, :after, :created_at) },
+        bug_reports:
       }.as_json
     end
 
     private
+
+    def bug_reports
+      @user.bug_reports.includes(:card).order(:id).map do |report|
+        { number: report.id, reason: report.reason, note: report.note, card: report.card&.name, context: report.context,
+          user_agent: report.user_agent, state: report.state, created_at: report.created_at }
+      end
+    end
 
     def deck_json(deck)
       cards = deck.deck_cards.sort_by(&:id).map do |row|

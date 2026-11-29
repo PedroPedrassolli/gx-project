@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_28_220000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_010000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -23,7 +23,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_220000) do
     t.jsonb "before", default: {}, null: false
     t.jsonb "after", default: {}, null: false
     t.datetime "created_at", null: false
+    t.bigint "bug_report_id"
     t.index ["admin_id"], name: "index_admin_actions_on_admin_id"
+    t.index ["bug_report_id"], name: "index_admin_actions_on_bug_report_id"
     t.index ["kind", "created_at"], name: "index_admin_actions_on_kind_and_created_at"
     t.index ["match_id"], name: "index_admin_actions_on_match_id"
     t.index ["user_id"], name: "index_admin_actions_on_user_id"
@@ -45,6 +47,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_220000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["name"], name: "index_banlists_on_name", unique: true
+  end
+
+  create_table "bug_reports", force: :cascade do |t|
+    t.bigint "user_id"
+    t.bigint "card_id"
+    t.bigint "match_id"
+    t.string "reason", null: false
+    t.text "note", default: "", null: false
+    t.jsonb "context", default: {}, null: false
+    t.string "user_agent", default: "", null: false
+    t.string "request_id", default: "", null: false
+    t.string "state", default: "new", null: false
+    t.text "admin_note", default: "", null: false
+    t.datetime "closed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["card_id"], name: "index_bug_reports_on_card_id"
+    t.index ["match_id"], name: "index_bug_reports_on_match_id"
+    t.index ["state", "closed_at"], name: "index_bug_reports_on_state_and_closed_at"
+    t.index ["user_id", "created_at"], name: "index_bug_reports_on_user_id_and_created_at"
   end
 
   create_table "card_conversions", force: :cascade do |t|
@@ -363,11 +385,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_220000) do
     t.index ["email"], name: "index_users_on_email", unique: true
   end
 
+  add_foreign_key "admin_actions", "bug_reports", on_delete: :nullify
   add_foreign_key "admin_actions", "matches", on_delete: :nullify
   add_foreign_key "admin_actions", "users", column: "admin_id", on_delete: :nullify
   add_foreign_key "admin_actions", "users", on_delete: :nullify
   add_foreign_key "banlist_entries", "banlists"
   add_foreign_key "banlist_entries", "cards"
+  add_foreign_key "bug_reports", "cards"
+  add_foreign_key "bug_reports", "matches", on_delete: :nullify
+  add_foreign_key "bug_reports", "users"
   add_foreign_key "card_conversions", "cards"
   add_foreign_key "card_conversions", "users"
   add_foreign_key "character_wins", "users"

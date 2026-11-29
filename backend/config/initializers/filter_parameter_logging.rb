@@ -6,5 +6,5 @@
 Rails.application.config.filter_parameters += [
   :passw, :email, :secret, :token, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc,
   :birth, # a data de nascimento só serve para a faixa de idade (ADR 0008)
-  /\Acode\z/
+  /\Acode\z/, /\Anote\z/, /\Acontext\z/
 ]

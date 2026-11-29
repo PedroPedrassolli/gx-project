@@ -27,6 +27,10 @@ const STORED_DATA = [
     "Suspensões e ajustes de DP feitos pela moderação, com o motivo e a data",
     "Fazer valer estas regras. Se a conta for excluída, o registro continua, sem ligação com ela",
   ],
+  [
+    "Reports de problema que você mandar: o motivo, o texto, a carta, o navegador e o que vai junto (tela, versão do app, erros recentes e, no duelo, a partida)",
+    "Achar e corrigir o problema. O report some 90 dias depois de resolvido ou descartado; sem login, ele não fica ligado a conta nenhuma",
+  ],
 ];
 
 function Email() {
@@ -123,10 +127,10 @@ export function PrivacyPage() {
 
       <h2>Segurança</h2>
       <p>
-        Para frear quem tenta adivinhar senhas, contamos as tentativas de login, cadastro e troca de
-        senha por e-mail e por endereço IP. Esses contadores somem em até 1 hora. A hospedagem
-        também registra os acessos (IP e navegador) por pouco tempo, para manter o site no ar. Todo
-        o site usa HTTPS.
+        Para frear quem tenta adivinhar senhas ou encher o site de pedidos, contamos as tentativas
+        de login, cadastro e troca de senha por e-mail e por endereço IP, e os reports de problema
+        por endereço IP. Esses contadores somem em até 1 hora. A hospedagem também registra os
+        acessos (IP e navegador) por pouco tempo, para manter o site no ar. Todo o site usa HTTPS.
       </p>
 
       <h2>Cookies</h2>
@@ -140,16 +144,18 @@ export function PrivacyPage() {
       <p>
         Usamos serviços de terceiros, que tratam os dados só para nos atender: Vercel (hospedagem,
         com servidor em São Paulo), Supabase (banco de dados, em São Paulo), Brevo (envio de
-        e-mail), GitHub (cópia de segurança criptografada) e Cloudflare (imagens das cartas, sem
-        dado de conta). Algumas dessas empresas ficam fora do Brasil, o que é uma transferência
+        e-mail), GitHub (cópia de segurança criptografada), Cloudflare (imagens das cartas, sem dado
+        de conta) e Slack (aviso de report novo para o mantenedor, sem dado de conta nem o texto do
+        report). Algumas dessas empresas ficam fora do Brasil, o que é uma transferência
         internacional de dados (art. 33). Não vendemos dados nem usamos para propaganda.
       </p>
 
       <h2>Por quanto tempo</h2>
       <p>
-        Enquanto a conta existir. Ao excluir a conta, apagamos na hora a conta, a coleção e os
-        decks. Uma vez por semana fazemos uma cópia de segurança criptografada do banco, que fica
-        guardada por 30 dias: o que você apagar some também das cópias em até 30 dias.
+        Enquanto a conta existir. Ao excluir a conta, apagamos na hora a conta, a coleção, os decks
+        e os reports de problema. Uma vez por semana fazemos uma cópia de segurança criptografada do
+        banco, que fica guardada por 30 dias: o que você apagar some também das cópias em até 30
+        dias.
       </p>
 
       <h2>Seus direitos (art. 18)</h2>

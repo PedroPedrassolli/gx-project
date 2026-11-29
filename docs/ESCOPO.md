@@ -144,14 +144,14 @@
 - Destiny Draw igual ao jogo, quando a sala permitir.
 - Timer por turno e por decisão. Desistência. Reconexão com o estado completo. Desconexão vira derrota depois do prazo.
 - Tempo máximo de duelo (padrão 60 min), com desempate por LP.
-- Replay de todo duelo (guardado 30 dias). Botão "reportar bug de carta".
+- Replay de todo duelo (guardado 30 dias). Reportar problema em toda tela, inclusive na mesa e no detalhe da carta (ADR 0017).
 - Sem chat livre: só emotes.
 
 ### 3.8 Admin (dentro do próprio front, por papel; ADR 0016)
 - Papel só pelo workflow manual do banco (tasks `admin:promover` e `admin:rebaixar`), nunca pela API.
 - Jogadores: busca, detalhe, banimento com motivo e prazo, desbanimento e ajuste de DP, sempre com motivo; as ações pedem a senha de novo depois de 15 minutos de login. Encerrar partida travada, sem prêmio.
 - Histórico do admin: toda ação registrada, sem apagar.
-- Reports de problema (GXP-170), no lugar das denúncias enquanto o social não volta.
+- Reports de problema (GXP-170 e GXP-176; ADR 0017), no lugar das denúncias enquanto o social não volta: lista com filtros, detalhe com o replay de quem mandou, nota interna e estado na auditoria, e aviso no Slack.
 - Banlists (só leitura) e pesos de raridade; valores do anti-farm e interruptores de loja, personagens, salas e cadastro (GXP-169).
 - Decisões do Pedro em 28/11: o social (amigos, convites, bloqueio, denúncia e perfil público) fica para depois; sem som.
 
@@ -223,7 +223,7 @@ React (Vercel) ──HTTP /api──▶ Rails 8 API (container na Vercel) ──
 - **Partidas:** `Rooms` e `Matches`; contra personagem, um jogador que responde pela engine (F5).
 - **Duelo:** `Duel::Engine` (wrapper FFI); `Duel::Session` (reconstrói pelo replay; cache LRU no processo); `Duel::MessageParser` (bytes → eventos tipados); `Duel::ViewProjector` (visão por jogador); `Duel::ResponseGuard` (sequência e formato); `Duel::StatsCollector` (alimenta bônus e desafios); `Duel::Timeouts`.
 - **Realtime:** interface `Publisher` com `AblyPublisher` (produção) e `MemoryPublisher` (dev e CI), e o endpoint de token.
-- **Ops:** relatório de bug → Jira + Slack; tarefas de limpeza.
+- **Ops:** reports de problema → admin e aviso no Slack (ADR 0017); tarefas de limpeza.
 
 ### 5.3 Engine
 - Fonte: `ygopro-core` do Project Ignis (fork do edo9300) + `CardScripts`, fixados num commit e compilados no `Dockerfile.vercel`. O banco das cartas da engine (`BabelCDB`, em SQLite) entra junto, só como referência (ver o ADR da engine).
@@ -251,8 +251,8 @@ React (Vercel) ──HTTP /api──▶ Rails 8 API (container na Vercel) ──
 - **Social:** `friends`, `blocks`, `reports`.
 - **Cartas e decks:** `cards` (com busca e filtros), `collection`, `decks` (CRUD + `validate`, `import`, `export`).
 - **Loja:** `shop/packs` (disponibilidade de hoje), `shop/purchases`, `shop/codes`, `converter`.
-- **Partidas:** `queue` (entrar, sair); `rooms` (CRUD, `join`, `ready`, `kick`); `matches/:id` (`state`, `responses`, `timeout_claim`, `surrender`, `side_deck`, `replay`, `bug_report`).
-- **Outros:** `realtime/token`, `challenges`, `profile/:apelido`, `admin/*`.
+- **Partidas:** `queue` (entrar, sair); `rooms` (CRUD, `join`, `ready`, `kick`); `matches/:id` (`state`, `responses`, `timeout_claim`, `surrender`, `side_deck`, `replay`).
+- **Outros:** `realtime/token`, `challenges`, `bug_reports`, `profile/:apelido`, `admin/*`.
 
 ### 5.7 Modelo de dados
 - **Contas:** `users` (email, apelido, faixa_idade, nível, dp_ganho_total, role, banned_at); `friendships`, `blocks`, `reports`.
@@ -297,7 +297,7 @@ saiu na conferência: pede cartão para ativar e cobra o excedente (ADR 0004).
 - **GitHub:** CI, `dependabot.yml`, template de PR, `auto-merge.yml`, `jira.yml`, `uptime.yml` (a cada 4 h), backup semanal e limpeza diária.
 - **Vercel:** Hobby, prévias desligadas, `ignoreCommand`.
 - **Jira:** um épico por fase e um card por PR, com transições automáticas.
-- **Slack:** `#gx-project` com o CI da `main`, PRs e bugs de carta.
+- **Slack:** `#gx-project` com o CI da `main`, PRs e o aviso de report de problema novo (webhook, ADR 0017).
 - **Figma/FigJam:** diagrama de arquitetura; telas do duelo, da loja e do Deck Edit antes da F3.
 - **Resumo semanal** agendado, incluindo o uso dos planos gratuitos.
 

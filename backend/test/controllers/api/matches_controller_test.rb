@@ -163,6 +163,19 @@ class Api::MatchesControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ 200, 1 ], [ session.response.status, session.response.parsed_body.dig("data", "turn") ]
   end
 
+  it "o admin abre o replay de partida que não jogou, do lado que pedir, e só o replay" do
+    session_for(first).post surrender_api_match_path(match), as: :json
+    admin = User.create!(email: "crowler@example.com", password: "duelista123", nickname: "Crowler", age_group: "18+", role: "admin")
+    as_admin = session_for(admin)
+
+    as_admin.get replay_api_match_path(match, team: 1)
+    assert_equal [ 200, 1 ], [ as_admin.response.status, as_admin.response.parsed_body.dig("data", "you") ]
+    as_admin.get replay_api_match_path(match, team: "x")
+    assert_equal [ 200, 0 ], [ as_admin.response.status, as_admin.response.parsed_body.dig("data", "you") ]
+    as_admin.get api_match_path(match)
+    assert_equal 404, as_admin.response.status
+  end
+
   it "a frase vai para o outro na hora, aparece na mesa por alguns segundos e tem limite" do
     session = session_for(first)
     session.post emotes_api_match_path(match), params: { emote: "nice" }, as: :json

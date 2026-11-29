@@ -49,6 +49,22 @@ class RackAttackTest < ActionDispatch::IntegrationTest
     end
   end
 
+  it "reports: 3 por hora por IP sem login e 10 por hora por IP ao todo" do
+    at_noon do
+      send_report = -> { post api_bug_reports_path, params: { reason: "?" }, as: :json }
+      3.times { send_report.call }
+      _(response.status).must_equal 422
+      send_report.call
+      _(response.status).must_equal 429
+
+      cookies["session_id"] = "qualquer"
+      6.times { send_report.call }
+      _(response.status).must_equal 422
+      send_report.call
+      _(response.status).must_equal 429
+    end
+  end
+
   it "barra a 6ª confirmação de senha do admin no mesmo minuto, e o admin tem limite próprio" do
     at_noon do
       5.times { post api_admin_confirmation_path, params: { password: "x" }, as: :json }
