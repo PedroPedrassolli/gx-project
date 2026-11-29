@@ -2,6 +2,7 @@ import { savedCardLanguage } from "../catalog/language.ts";
 import { savedChainMode } from "../duel/chainSetting.ts";
 import { savedMotion } from "../duel/motion.ts";
 import { buildContext, noteConsoleError, type CrashInfo } from "./journal.ts";
+import { runningInstalled } from "../install/install.ts";
 
 export function currentContext(crash?: CrashInfo) {
   return buildContext(
@@ -11,7 +12,7 @@ export function currentContext(crash?: CrashInfo) {
       appVersion: import.meta.env.VITE_APP_VERSION,
       userAgent: navigator.userAgent,
       viewport: `${innerWidth}x${innerHeight}`,
-      installed: matchMedia("(display-mode: standalone)").matches,
+      installed: runningInstalled(window),
       language: savedCardLanguage(),
       animations: savedMotion(),
       chainMode: savedChainMode(),

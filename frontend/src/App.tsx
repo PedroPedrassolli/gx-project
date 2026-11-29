@@ -10,6 +10,7 @@ import { useCollection } from "./collection/api.ts";
 import { useShop } from "./shop/api.ts";
 import { currentPhase, PHASES } from "./roadmap.ts";
 import { usePageTitle } from "./pageTitle.ts";
+import { InstallApp } from "./install/InstallApp.tsx";
 
 type Duel = { match_id: number; room_code: string | null };
 type ChallengeCount = { done: number; total: number };
@@ -91,6 +92,7 @@ function PlayerHome({ nickname, duel }: { nickname: string; duel: Duel | null })
         </span>
       </Link>
 
+      <InstallApp />
       <Roadmap />
     </main>
   );

@@ -296,6 +296,57 @@ const PAGES: [string, string, boolean][] = [
   ["/duelo/5/replay", "Replay", true],
 ];
 
+type Insets = { top: number; bottom: number; left: number; right: number };
+
+function outsideSafeArea(page: Page, insets: Insets) {
+  return page.evaluate(({ top, bottom, left, right }) => {
+    const found: string[] = [];
+    const fixed = (element: Element) =>
+      [...Array(20)].reduce<Element | null>(
+        (node) => (node && getComputedStyle(node).position !== "fixed" ? node.parentElement : node),
+        element,
+      ) !== null;
+    const targets = "a[href], button, input, select, textarea, summary, h1, h2, p, img";
+    for (const element of document.querySelectorAll(targets)) {
+      const box = element.getBoundingClientRect();
+      if (box.width < 2 || box.height < 2 || element.closest(".skip-link")) continue;
+      const name = `${element.tagName.toLowerCase()} "${element.textContent?.trim().slice(0, 30)}"`;
+      if (box.left < left - 1 || box.right > innerWidth - right + 1)
+        found.push(`${name} embaixo do notch`);
+      if (box.top + scrollY < top - 1) found.push(`${name} embaixo da barra de status`);
+      if (fixed(element) && box.bottom > innerHeight - bottom + 1)
+        found.push(`${name} embaixo da barra de gesto`);
+    }
+    const duel = document.querySelector(".duel-page")?.getBoundingClientRect();
+    if (duel && duel.bottom > innerHeight - bottom + 1)
+      found.push("mesa embaixo da barra de gesto");
+    return found;
+  }, insets);
+}
+
+const NOTCHED: [number, number, Insets][] = [
+  [390, 844, { top: 47, bottom: 34, left: 0, right: 0 }],
+  [844, 390, { top: 0, bottom: 21, left: 47, right: 47 }],
+];
+
+test("no iPhone com notch e barra de gesto, nada fica embaixo delas", async ({ page }) => {
+  await mockSession(page, { loggedIn: true });
+  await mockApi(page);
+  const cdp = await page.context().newCDPSession(page);
+  for (const [width, height, insets] of NOTCHED) {
+    await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets });
+    await page.setViewportSize({ width, height });
+    for (const path of ["/", "/jogar", "/decks/7", "/duelo/5"]) {
+      await page.goto(path);
+      await expect(page.locator("main h1").first()).toBeAttached();
+      await page.waitForLoadState("networkidle");
+      const where = `${path} em ${width}x${height}`;
+      expect(await problems(page), where).toEqual([]);
+      expect(await outsideSafeArea(page, insets), where).toEqual([]);
+    }
+  }
+});
+
 for (const [path, name, loggedIn] of PAGES) {
   test(`${name} fica inteira em todas as larguras`, async ({ page }) => {
     await mockSession(page, { loggedIn });

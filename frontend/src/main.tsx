@@ -8,6 +8,7 @@ import { restoreStoredCatalog } from "./catalog/data.ts";
 import { ApiError } from "./api.ts";
 import { SESSION_KEY } from "./account/session.ts";
 import { recordPageErrors } from "./report/collect.ts";
+import { watchInstall } from "./install/install.ts";
 import { ErrorBoundary } from "./report/ErrorBoundary.tsx";
 // Fontes do tema Holo (ADR 0015), servidas pelo próprio site (a CSP só aceita fontes daqui):
 // Hanken Grotesk no texto e Oxanium nos títulos, números e botões. As duas são variáveis (um
@@ -108,6 +109,7 @@ const queryClient = new QueryClient({
 // O catálogo e os textos guardados da última visita aparecem já, sem esperar o servidor.
 void restoreStoredCatalog(queryClient);
 recordPageErrors();
+watchInstall(window);
 
 const root = document.getElementById("root");
 if (!root) throw new Error("elemento #root não encontrado no index.html");

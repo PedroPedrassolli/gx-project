@@ -287,15 +287,26 @@ function skipToContent(event: MouseEvent<HTMLAnchorElement>) {
 }
 
 // Aviso de fã, créditos, textos legais e o código-fonte (escopo, telas: "Legais").
+function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noreferrer">
+      {children}
+      <span className="visually-hidden"> (abre em outra aba)</span>
+    </a>
+  );
+}
+
 function SiteFooter() {
   return (
     <footer className="site-footer">
       <p>
         Projeto de fã, sem fins lucrativos. Yu-Gi-Oh! é marca registrada da Konami; este projeto não
         tem ligação com a Konami nem é aprovado por ela. Dados das cartas da{" "}
-        <a href="https://yugipedia.com">Yugipedia</a> (
-        <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br">CC BY-SA</a>) e imagens
-        do <a href="https://ygoprodeck.com">YGOPRODeck</a>.
+        <ExternalLink href="https://yugipedia.com">Yugipedia</ExternalLink> (
+        <ExternalLink href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br">
+          CC BY-SA
+        </ExternalLink>
+        ) e imagens do <ExternalLink href="https://ygoprodeck.com">YGOPRODeck</ExternalLink>.
       </p>
       <ul className="footer-links">
         <li>
