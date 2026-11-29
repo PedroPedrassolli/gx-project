@@ -14,7 +14,9 @@ limite de tentativas com Rack::Attack (6). O front e a API estão no mesmo domí
 
 1. **Senha:** `has_secure_password` (bcrypt), de 8 caracteres a 72 bytes (o limite do
    bcrypt). Sem regra de maiúscula ou símbolo: tamanho protege mais e irrita menos (NIST
-   SP 800-63B).
+   SP 800-63B). Desde o GXP-181, a senha também não pode estar entre as 3.000 mais usadas de 8
+   caracteres ou mais (`config/senhas-comuns.txt`, da lista do zxcvbn, sem diferenciar
+   maiúsculas), como pede o ASVS 5.0.
 2. **Sessão:** como o gerador de autenticação do Rails 8. Cada login cria uma linha em
    `sessions`, e o cookie assinado `session_id` guarda o id dela: `httponly`,
    `SameSite=Lax`, `Secure` em produção. Cada login vale 90 dias (o cookie vence junto) e,
@@ -26,7 +28,10 @@ limite de tentativas com Rack::Attack (6). O front e a API estão no mesmo domí
    e voltou só para isso. O front pega o token em `GET /api/session` e manda no cabeçalho
    `X-CSRF-Token` em todo pedido que muda algo; sem ele, 403. Entrar e sair trocam a sessão
    do Rails (`reset_session`), então o token de antes deixa de valer. As rotas do catálogo só leem
-   e não mexem na sessão, então não criam cookie e a CDN continua guardando as respostas.
+   e não mexem na sessão, então não criam cookie e a CDN continua guardando as respostas. O
+   Rails só confere o `Origin` no `ActionController::Base`; aqui o `Api::BaseController` recusa
+   (403, "Pedido de outro site.") pedido que muda algo com `Origin` de outro endereço que não o
+   do site (`APP_URL`) ou o do próprio pedido (GXP-181).
 4. **Idade:** o cadastro recebe a data de nascimento, calcula os anos completos no dia de
    hoje em São Paulo e guarda só a faixa: `13-17` ou `18+`. Menos de 13 anos (ou data no
    futuro) recebe erro e nada é gravado. A data não aparece no log (`filter_parameters`).
@@ -64,6 +69,12 @@ limite de tentativas com Rack::Attack (6). O front e a API estão no mesmo domí
     nesse dia, e as páginas `/termos` e `/privacidade` mostram a data da versão. Texto novo
     muda essa data e ganha aviso no site; o aceite de novo, se um dia for preciso, fica para
     quando houver a primeira mudança.
+11. **O que a resposta conta (GXP-181):** o login e o "esqueci a senha" respondem igual para
+    e-mail com e sem conta. O cadastro diz que o e-mail já está em uso: é o preço de entrar na
+    hora, sem esperar o e-mail de confirmação, e o limite de 10 cadastros por hora por IP
+    segura quem quiser varrer e-mails. O link de troca de senha vale 1 hora e uma vez só (o
+    token muda com a senha); o de confirmação vale 2 dias e, usado de novo, só confirma o que
+    já estava confirmado. Login recusado vai para o log, sem o e-mail.
 
 ## Alternativas consideradas
 

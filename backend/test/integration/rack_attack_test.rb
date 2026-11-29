@@ -170,6 +170,48 @@ class RackAttackTest < ActionDispatch::IntegrationTest
     end
   end
 
+  it "toda rota que escreve tem limite por IP e por conta" do
+    writes = Rails.application.routes.routes.filter_map do |route|
+      path = route.path.spec.to_s.delete_suffix("(.:format)")
+      [ route.verb, path.gsub(/:\w+/, "1") ] if path.start_with?("/api/") && route.verb.present? && route.verb != "GET"
+    end
+
+    missing = writes.uniq.reject do |verb, path|
+      env = Rack::MockRequest.env_for(path, method: verb, "HTTP_X_REAL_IP" => "200.1.1.1", "HTTP_COOKIE" => "session_id=conta-1",
+                                            input: "{}", "CONTENT_TYPE" => "application/json")
+      keys = Rack::Attack.throttles.values.filter_map { |throttle| throttle.block.call(Rack::Attack::Request.new(env)) }
+      keys.include?("200.1.1.1") && keys.include?("conta-1")
+    end
+
+    assert_empty missing
+  end
+
+  it "barra a 6ª tentativa de apagar a conta em 10 minutos, pelo IP e pela conta" do
+    at_noon do
+      5.times { delete api_me_path, params: { password: "errada123" }, headers: { "X-Real-IP" => "200.1.1.1" }, as: :json }
+      _(response.status).must_equal 401
+      delete api_me_path, params: { password: "errada123" }, headers: { "X-Real-IP" => "200.1.1.1" }, as: :json
+      _(response.status).must_equal 429
+
+      cookies["session_id"] = "conta-1"
+      5.times { |n| delete api_me_path, params: { password: "errada123" }, headers: { "X-Real-IP" => "200.2.2.#{n}" }, as: :json }
+      delete api_me_path, params: { password: "errada123" }, headers: { "X-Real-IP" => "200.3.3.3" }, as: :json
+      _(response.status).must_equal 429
+    end
+  end
+
+  it "a 241ª escrita da mesma conta no minuto é barrada mesmo de outro IP, e o limite estourado vai para o log" do
+    at_noon do
+      cookies["session_id"] = "conta-1"
+      240.times { |n| post seen_api_collection_path, headers: { "X-Real-IP" => "200.1.#{n / 200}.#{n % 200}" }, as: :json }
+      _(response.status).must_equal 401
+
+      Rails.logger.expects(:warn).with("Limite estourado (escritas por conta): POST /api/collection/seen")
+      post seen_api_collection_path, headers: { "X-Real-IP" => "200.9.9.9" }, as: :json
+      _(response.status).must_equal 429
+    end
+  end
+
   it "ignora corpo que não é JSON e deixa o Rails responder" do
     post api_session_path, params: "email=jaden", headers: { "Content-Type" => "text/plain" }
 

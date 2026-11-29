@@ -92,7 +92,8 @@ class Api::SessionsControllerTest < ActionDispatch::IntegrationTest
       assert_equal 201, response.status
     end
 
-    it "não conta se o erro foi no e-mail ou na senha" do
+    it "não conta se o erro foi no e-mail ou na senha, e o login recusado vai para o log sem o e-mail" do
+      Rails.logger.expects(:warn).with("Login recusado.").twice
       log_in(password: "errada123")
       wrong_password = response.parsed_body
 

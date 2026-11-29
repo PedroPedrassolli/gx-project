@@ -22,7 +22,11 @@ A F3 ainda não paga DP; a F4 paga, com o anti-farm do [ADR 0005](0005-economia.
    "pronto" e o duelo espera.
 4. **Limites por IP** (Rack::Attack, contadores no Solid Cache): salas 60 por minuto,
    jogadas e desistência 240, consultas da mesa 240 e token do tempo real 30. Folgados para
-   duas pessoas na mesma casa; barram robô, que gastaria banco, engine e a cota do Ably.
+   duas pessoas na mesma casa; barram robô, que gastaria banco, engine e a cota do Ably. Desde o GXP-181, toda rota que escreve tem
+   limite por IP (300 por minuto, além dos próprios) e por conta (240 por minuto, pelo cookie
+   da sessão, mesmo trocando de IP); apagar a conta, que pede a senha, aceita 5 tentativas em
+   10 minutos por IP e por conta. O IP vem do `X-Real-IP`, que a Vercel sobrescreve (não dá
+   para falsificar pelo navegador). Limite estourado vai para o log com o nome da regra.
 5. **Cada um vê só o que pode:** a mesa e o histórico de cada time passam pelo
    `Duel::View` e pelo `Duel::Events`; os duelos do robô conferem, a cada resposta, que a mão,
    as cartas viradas e o deck do outro não vazam.

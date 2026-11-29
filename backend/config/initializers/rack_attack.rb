@@ -118,6 +118,43 @@ Rack::Attack.throttle("reports sem login por IP", limit: 3, period: 1.hour) do |
   client_ip.call(request) if bug_report.call(request) && request.cookies["session_id"].blank?
 end
 
+writes = ->(request) { !request.get? && !request.head? && request.path.start_with?("/api/") }
+account = ->(request) { request.cookies["session_id"].presence }
+delete_account = ->(request) { request.delete? && request.path == "/api/me" }
+
+Rack::Attack.throttle("escritas por IP", limit: 300, period: 1.minute) do |request|
+  client_ip.call(request) if writes.call(request)
+end
+
+Rack::Attack.throttle("escritas por conta", limit: 240, period: 1.minute) do |request|
+  account.call(request) if writes.call(request)
+end
+
+Rack::Attack.throttle("exclusão da conta por IP", limit: 5, period: 10.minutes) do |request|
+  client_ip.call(request) if delete_account.call(request)
+end
+
+Rack::Attack.throttle("exclusão da conta por conta", limit: 5, period: 10.minutes) do |request|
+  account.call(request) if delete_account.call(request)
+end
+
+Rack::Attack.throttle("senha do admin por conta", limit: 5, period: 1.minute) do |request|
+  account.call(request) if request.post? && request.path == "/api/admin/confirmation"
+end
+
+Rack::Attack.throttle("links do e-mail por IP", limit: 20, period: 1.hour) do |request|
+  client_ip.call(request) if (request.patch? || request.put?) && %w[/api/password /api/email_verification].include?(request.path)
+end
+
+Rack::Attack.throttle("receitas por IP", limit: 10, period: 1.minute) do |request|
+  client_ip.call(request) if request.post? && request.path.match?(%r{\A/api/characters/[^/]+/recipe})
+end
+
+ActiveSupport::Notifications.subscribe("throttle.rack_attack") do |_name, _start, _finish, _id, payload|
+  request = payload[:request]
+  Rails.logger.warn("Limite estourado (#{request.env["rack.attack.matched"]}): #{request.request_method} #{request.path}")
+end
+
 Rack::Attack.throttled_responder = lambda do |_request|
   body = { error: { status: 429, message: "Muitas tentativas. Espere um pouco e tente de novo." } }
   [ 429, { "content-type" => "application/json" }, [ body.to_json ] ]

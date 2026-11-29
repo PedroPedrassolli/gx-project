@@ -13,4 +13,20 @@ class Api::BaseControllerTest < ActionDispatch::IntegrationTest
     assert_equal({ "status" => 422, "message" => "Confira os campos.", "fields" => { "nickname" => [ "já está em uso" ] } },
                  response.parsed_body["error"])
   end
+
+  it "pedido que muda algo vindo de outro site é recusado; do próprio site ou sem Origin, passa" do
+    post api_session_path, params: { email: "x@example.com", password: "errada123" }, headers: { "Origin" => "https://outro.example" }, as: :json
+    assert_equal [ 403, "Pedido de outro site." ], [ response.status, response.parsed_body.dig("error", "message") ]
+    post api_session_path, params: { email: "x@example.com", password: "errada123" }, headers: { "Origin" => "null" }, as: :json
+    assert_response :forbidden
+    post api_session_path, params: { email: "x@example.com", password: "errada123" }, headers: { "Origin" => "http://[" }, as: :json
+    assert_response :forbidden
+
+    [ "https://gx-project-two.vercel.app", "http://www.example.com", nil ].each do |origin|
+      post api_session_path, params: { email: "x@example.com", password: "errada123" }, headers: { "Origin" => origin }.compact, as: :json
+      assert_response :unauthorized
+    end
+    get api_session_path, headers: { "Origin" => "https://outro.example" }
+    assert_response :success
+  end
 end

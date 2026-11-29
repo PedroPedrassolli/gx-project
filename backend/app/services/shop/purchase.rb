@@ -21,7 +21,10 @@ module Shop
       User.transaction do
         @user.lock!
         done = @user.pack_openings.where(purchase_key: @key).order(:position).to_a
-        done.presence || buy
+        if done.empty? then buy
+        elsif done.size == @count && done.all? { |opening| opening.pack_id == @pack.id } then done
+        else raise Unavailable, "Esta chave já foi usada em outra compra."
+        end
       end
     end
 
