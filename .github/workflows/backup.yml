@@ -113,8 +113,8 @@ jobs:
       - name: Abrir e restaurar
         env:
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
-          CARTAS: ${{ needs.backup.outputs.cartas }}
-          MIGRACAO: ${{ needs.backup.outputs.migracao }}
+          CARTAS_NA_PRODUCAO: ${{ needs.backup.outputs.cartas }}
+          MIGRACAO_NA_PRODUCAO: ${{ needs.backup.outputs.migracao }}
         run: |
           set -o errtrace
           trap 'echo "::error title=Restauração::Parou em: $BASH_COMMAND"' ERR
@@ -143,8 +143,8 @@ jobs:
             echo "::error title=Restauração::O backup voltou sem nenhuma conta."
             exit 1
           fi
-          if [ "$cartas" != "$CARTAS" ] || [ "$migracao" != "$MIGRACAO" ]; then
-            echo "::error title=Restauração::O backup não voltou inteiro: $cartas cartas (produção: $CARTAS) e migração $migracao (produção: $MIGRACAO)."
+          if [ "$cartas" != "$CARTAS_NA_PRODUCAO" ] || [ "$migracao" != "$MIGRACAO_NA_PRODUCAO" ]; then
+            echo "::error title=Restauração::O backup não voltou inteiro: $cartas cartas (produção: $CARTAS_NA_PRODUCAO) e migração $migracao (produção: $MIGRACAO_NA_PRODUCAO)."
             exit 1
           fi
           echo "::notice title=Restauração::Voltou inteiro num Postgres $VERSAO local: $tabelas tabelas, $cartas cartas, migração $migracao."
