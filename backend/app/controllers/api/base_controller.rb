@@ -11,6 +11,7 @@ class Api::BaseController < ApplicationController
 
   # O Postgres e o bcrypt recusam o caractere nulo (\u0000): pedido com ele volta 400.
   before_action :reject_null_bytes
+  before_action :reject_other_origin
 
   rescue_from ActiveRecord::RecordNotFound, with: :not_found
   rescue_from ActionController::InvalidAuthenticityToken, with: :stale_page
@@ -51,6 +52,15 @@ class Api::BaseController < ApplicationController
   end
 
   def stale_page = render_error(:forbidden, "A página ficou velha. Recarregue e tente de novo.")
+
+  def reject_other_origin
+    origin = request.origin
+    return if request.get? || request.head? || origin.blank?
+
+    render_error(:forbidden, "Pedido de outro site.") unless [ URI(Rails.configuration.x.app_url).host, request.host ].include?(URI(origin).host)
+  rescue URI::InvalidURIError
+    render_error(:forbidden, "Pedido de outro site.")
+  end
 
   # Número inteiro que vem do cliente (texto ou número, em base 10), ou nil. Lista, hash e
   # texto que não é número viram nil, em vez de erro 500 (GXP-110).

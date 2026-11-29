@@ -30,7 +30,10 @@ module Shop
     def call
       User.transaction do
         @user.lock!
-        @user.card_conversions.find_by(key: @key) || convert
+        done = @user.card_conversions.find_by(key: @key)
+        raise Invalid, "Esta chave já foi usada em outra conversão." if done && done.spent != @cards.transform_keys(&:to_s)
+
+        done || convert
       end
     end
 

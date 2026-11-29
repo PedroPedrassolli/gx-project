@@ -68,6 +68,10 @@ class Api::ShopControllerTest < ActionDispatch::IntegrationTest
 
     buy(count: 10)
     assert_equal [ 201, 100, 10 ], [ response.status, response.parsed_body.dig("data", "balance"), user.pack_openings.count ]
+    buy(count: 1)
+    assert_equal [ 422, "Esta chave já foi usada em outra compra." ], [ response.status, response.parsed_body.dig("error", "message") ]
+    buy(count: 10, pack: Pack.find_by!(name: "Pack B"))
+    assert_equal [ 422, 100, 10 ], [ response.status, Economy::Ledger.balance(user), user.pack_openings.count ]
   end
 
   it "recusa sem DP, pacote bloqueado e pedido fora do formato" do
@@ -144,7 +148,9 @@ class Api::ShopControllerTest < ActionDispatch::IntegrationTest
       assert_equal [ assailant.id, 11, false ], data.values_at("card_id", "amount", "new")
       convert([ { id: trap_hole.id, quantity: 6 }, { id: assailant.id, quantity: 5 } ])
       assert_equal [ 201, data ], [ response.status, response.parsed_body["data"] ]
-      assert_equal 1, user.card_conversions.count
+      convert([ { id: trap_hole.id, quantity: 7 }, { id: assailant.id, quantity: 4 } ])
+      assert_equal [ 422, "Esta chave já foi usada em outra conversão." ], [ response.status, response.parsed_body.dig("error", "message") ]
+      assert_equal [ 1, 2 ], [ user.card_conversions.count, user.collection_cards.find_by!(card_id: trap_hole.id).quantity ]
     end
 
     it "recusa pedido fora do formato e cartas que não dá para converter" do

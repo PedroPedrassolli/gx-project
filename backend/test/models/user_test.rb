@@ -43,6 +43,12 @@ class UserTest < ActiveSupport::TestCase
     _(errors_on(build_user(password: "1234567"), :password)).must_include "é curta demais (mínimo de 8 caracteres)"
   end
 
+  it "recusa as senhas mais usadas, com qualquer maiúscula" do
+    _(errors_on(build_user(password: "Password"), :password)).must_equal [ "é uma das senhas mais usadas: escolha outra" ]
+    _(errors_on(build_user(password: "iloveyou"), :password)).must_equal [ "é uma das senhas mais usadas: escolha outra" ]
+    _(errors_on(build_user, :password)).must_be_empty
+  end
+
   it "recusa senha com mais de 72 bytes, o limite do bcrypt" do
     _(errors_on(build_user(password: "a" * 73), :password)).must_include "é longa demais (máximo de 72 bytes)"
   end

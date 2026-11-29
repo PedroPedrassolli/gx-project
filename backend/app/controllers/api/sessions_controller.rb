@@ -11,7 +11,10 @@ class Api::SessionsController < Api::BaseController
   # POST /api/session. A resposta não conta se o erro foi no e-mail ou na senha.
   def create
     user = User.authenticate_by(email: params[:email].to_s, password: params[:password].to_s)
-    return render_error(:unauthorized, "E-mail ou senha incorretos.") unless user
+    unless user
+      Rails.logger.warn("Login recusado.")
+      return render_error(:unauthorized, "E-mail ou senha incorretos.")
+    end
     return render_error(:forbidden, suspension(user)) if user.banned?
 
     start_new_session_for(user)

@@ -19,6 +19,7 @@ pt-BR:
             password:
               blank: "não pode ficar em branco"
               too_short: "é curta demais (mínimo de %{count} caracteres)"
+              common: "é uma das senhas mais usadas: escolha outra"
             nickname:
               invalid: "só aceita letras sem acento, números, _ e -"
               offensive: "não é permitido"

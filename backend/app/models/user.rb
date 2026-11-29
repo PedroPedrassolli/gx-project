@@ -38,6 +38,7 @@ class User < ApplicationRecord
   validates :age_group, inclusion: { in: AGE_GROUPS }
   validates :role, inclusion: { in: ROLES }
   validate :nickname_must_be_clean
+  validate :password_must_be_uncommon, if: -> { password.present? }
 
   # O que a API mostra do usuário: nunca a senha.
   # O saldo de DP sai do razão (ADR 0005): o topo e a conta mostram, com o nível.
@@ -54,5 +55,9 @@ class User < ApplicationRecord
 
   def nickname_must_be_clean
     errors.add(:nickname, :offensive) if nickname.present? && !Accounts::NicknameFilter.clean?(nickname)
+  end
+
+  def password_must_be_uncommon
+    errors.add(:password, :common) if Accounts::CommonPasswords.include?(password)
   end
 end
