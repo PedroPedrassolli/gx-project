@@ -45,7 +45,7 @@ Rails.application.routes.draw do
       post :duels, on: :member, action: :duel
       post :recipe, on: :member
     end
-    resources :matches, only: :show do
+    resources :matches, only: %i[index show] do
       post :responses, on: :member, action: :respond
       post :surrender, on: :member
       post :emotes, on: :member, action: :emote

@@ -115,7 +115,7 @@ medidos da engine (ADR 0001). O que diz "estimado" ainda precisa ser medido na F
 | Vercel: 360 GB-h de memória | ~0,007 GB-h | estimado: 2 GB (o máximo do Hobby) × 100 ms por requisição | ~50.000 |
 | Ably: 6 milhões de mensagens | 480 | ADR 0002 | ~12.500 |
 | Supabase: 5 GB de saída | ~0,4 MB | estimado: ~1,5 KB por ação quente e ~15 KB por ação fria | ~12.500 |
-| Supabase: 500 MB de banco | ~50 KB, por 30 dias | estimado: 403 respostas × ~130 bytes por linha, com os índices | ~9.000 nos últimos 30 dias, se o banco fosse só isso |
+| Supabase: 500 MB de banco | ~50 KB, por 7 dias (eram 30 até o GXP-172) | estimado: 403 respostas × ~130 bytes por linha, com os índices | ~9.000 nos últimos 30 dias, se o banco fosse só isso |
 
 Conclusão: os planos grátis aguentam uns **7 mil duelos 1x1 por mês** (cerca de 230 por
 dia), e o primeiro limite a chegar é o da Vercel (invocações e CPU). Antes disso, o Ably
@@ -131,7 +131,9 @@ gasta perto do dobro.
 - **Respostas do duelo:** uma linha por resposta, como no modelo de dados (escopo, 5.7),
   ocupa uns 50 KB por duelo. Na F3, medir; se passar de 20 KB por duelo, juntar as
   respostas da partida numa coluna só (por volta de 4 KB por duelo) e limpar os replays
-  depois de 30 dias, como o escopo pede.
+  depois do prazo do escopo (30 dias; 7 desde o GXP-172). Em 29/11, o banco local de
+  desenvolvimento tinha 25 MB, e `match_responses` era a maior tabela; o workflow *Banco de
+  produção* agora mostra o tamanho do banco e as cinco maiores tabelas a cada execução.
 - **Publicar no Ably custa uns 130 ms por chamada.** Na F3: o jogador que agiu recebe a
   própria mesa na resposta HTTP, e só os outros recebem pelo Ably. O Ably não tem
   datacenter na América do Sul (o mais perto fica nos Estados Unidos), então cada conexão
