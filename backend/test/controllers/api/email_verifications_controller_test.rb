@@ -35,7 +35,7 @@ class Api::EmailVerificationsControllerTest < ActionDispatch::IntegrationTest
       post api_email_verification_path
 
       assert_response :service_unavailable
-      _(response.parsed_body["error"]["message"]).must_equal "Não deu para enviar agora. Tente de novo em alguns minutos."
+      _(response.parsed_body["error"]["message"]).must_equal "Não deu para enviar agora. Tente de novo mais tarde."
     end
   end
 

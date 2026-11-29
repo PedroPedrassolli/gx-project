@@ -160,6 +160,27 @@ class RackAttackTest < ActionDispatch::IntegrationTest
     end
   end
 
+  it "barra o 6º reenvio da confirmação da mesma conta na hora, mesmo vindo de outro IP" do
+    at_noon do
+      cookies["session_id"] = "conta-1"
+      5.times { |n| post api_email_verification_path, headers: { "X-Real-IP" => "200.1.1.#{n}" }, as: :json }
+      _(response.status).must_equal 401
+
+      post api_email_verification_path, headers: { "X-Real-IP" => "200.9.9.9" }, as: :json
+      _(response.status).must_equal 429
+    end
+  end
+
+  it "o 429 sai com os cabeçalhos de segurança da API" do
+    at_noon do
+      6.times { log_in("jaden@example.com") }
+
+      _(response.status).must_equal 429
+      _(response.headers.values_at("Content-Security-Policy", "X-Content-Type-Options", "X-Frame-Options"))
+        .must_equal [ "default-src 'none'; frame-ancestors 'none'", "nosniff", "DENY" ]
+    end
+  end
+
   it "barra o 31º token do tempo real do mesmo IP dentro de 1 minuto" do
     at_noon do
       30.times { post api_realtime_token_path, as: :json }

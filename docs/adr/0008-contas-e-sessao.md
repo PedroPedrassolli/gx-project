@@ -57,11 +57,15 @@ limite de tentativas com Rack::Attack (6). O front e a API estão no mesmo domí
    tem fila de jobs. Se o envio falhar, a conta não volta atrás; a pessoa pede de novo. O
    link de confirmação vale 2 dias e deixa de valer se o e-mail mudar
    (`generates_token_for`); o de troca de senha vale 1 hora e deixa de valer depois da troca
-   (`has_secure_password`). Limites: reenvio da confirmação, 5 por hora por IP; pedido de
-   troca de senha, 5 por hora por e-mail e 20 por IP. Os dados do Brevo ficam nos secrets
+   (`has_secure_password`). Limites: reenvio da confirmação, 5 por hora por IP e por conta;
+   pedido de troca de senha, 5 por hora por e-mail e 20 por IP; e, desde o GXP-159, um teto de
+   250 e-mails por dia (UTC) ao todo, abaixo dos 300 do plano grátis do Brevo, para uma
+   enxurrada de cadastros não gastar a cota inteira nem encher o Brevo de endereço que volta
+   (`Accounts::Mailing::DAILY_LIMIT`). Os dados do Brevo ficam nos secrets
    do GitHub `BREVO_SMTP_LOGIN`, `BREVO_SMTP_KEY` e `MAIL_FROM` (só o endereço do
    remetente verificado), e o workflow *E-mail na Vercel* copia para a Vercel e publica de
-   novo. Sem a chave, nada sai e o envio só aparece no log. O SMTP desiste em 5 s sem
+   novo. Sem a chave, nada sai e o envio só aparece no log; o erro de envio vai para o log sem
+   o endereço da pessoa. O SMTP desiste em 5 s sem
    conexão e em 10 s sem resposta, para o pedido não ficar preso.
 10. **Termos e privacidade (GXP-40):** o cadastro só cria a conta com o aceite dos termos de
     uso e da política de privacidade (`terms_accepted`; sem ele, 422 com o erro em `terms`).
@@ -75,6 +79,13 @@ limite de tentativas com Rack::Attack (6). O front e a API estão no mesmo domí
     segura quem quiser varrer e-mails. O link de troca de senha vale 1 hora e uma vez só (o
     token muda com a senha); o de confirmação vale 2 dias e, usado de novo, só confirma o que
     já estava confirmado. Login recusado vai para o log, sem o e-mail.
+12. **Os dados da conta (GXP-36 e GXP-159):** `GET /api/me/export` baixa um JSON com tudo o
+    que aponta para a conta, inclusive as configurações da corrente de cada partida, a sala
+    aberta e, para quem é admin, as ações que fez (sem dizer em quem). `DELETE /api/me`, com a
+    senha, apaga as linhas da conta e desliga dela as partidas, as ações do admin e os valores
+    do jogo que ela mudou, que ficam sem dono. Um teste lê as chaves estrangeiras que apontam
+    para `users` e falha quando surgir tabela nova sem lugar no arquivo ou sem conferir a
+    exclusão.
 
 ## Alternativas consideradas
 

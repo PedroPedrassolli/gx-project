@@ -53,7 +53,8 @@ class Api::MeControllerTest < ActionDispatch::IntegrationTest
       user.pack_openings.create!(pack:, purchase_key: "k1", position: 0, seed: 1, cards: [ { id: card.id, rarity: "common", new: true } ])
       match = Match.create!(mode: "1x1", banlist: true, destiny_draw: false, seed: [ 1, 2, 3, 4 ], started_at: Time.current,
                             status: "finished", winner_team: 0, finished_at: Time.current)
-      match.players.create!(team: 0, seat: 0, user:, deck: { main: [], extra: [] }, rewards: { total: 42 })
+      match.players.create!(team: 0, seat: 0, user:, deck: { main: [], extra: [] }, rewards: { total: 42 },
+                            chain_mode: "always", self_chain: true, choose_order: true)
       user.user_challenges.create!(number: 26, match:)
       user.mission_completions.create!(mission: "carta_da_semana", period: "2026-W46", card:, match:)
       user.code_unlocks.create!(code: "↑↑↓↓")
@@ -67,7 +68,8 @@ class Api::MeControllerTest < ActionDispatch::IntegrationTest
       file = JSON.parse(response.body)
       _(file["dp"].map { |row| row.slice("amount", "balance_after", "reason") }).must_equal [ { "amount" => 100, "balance_after" => 100, "reason" => "duel" } ]
       _(file["pack_openings"].map { |row| row.slice("pack", "cards") }).must_equal [ { "pack" => "Pacote de teste", "cards" => [ "D.D. Assailant" ] } ]
-      _(file["matches"].map { |row| row.slice("result", "dp") }).must_equal [ { "result" => "vitória", "dp" => 42 } ]
+      _(file["matches"].map { |row| row.slice("result", "dp", "chain_mode", "self_chain", "choose_order") })
+        .must_equal [ { "result" => "vitória", "dp" => 42, "chain_mode" => "always", "self_chain" => true, "choose_order" => true } ]
       _(file["challenges"].map { |row| row.slice("number", "label") }).must_equal [ { "number" => 26, "label" => "Empatar um duelo" } ]
       _(file["missions"].map { |row| row.slice("mission", "period", "card") }).must_equal [ { "mission" => "Carta da semana", "period" => "2026-W46", "card" => "D.D. Assailant" } ]
       _(file["secret_codes"].map { |row| row["code"] }).must_equal [ "↑↑↓↓" ]
@@ -123,5 +125,63 @@ class Api::MeControllerTest < ActionDispatch::IntegrationTest
       get api_session_path
       _(response.parsed_body["user"]).must_be_nil
     end
+
+    it "exporta e apaga tudo o que aponta para a conta, em toda tabela" do
+      _(references_to_users.sort).must_equal EXPORTED.keys.sort
+
+      fill_every_table
+      log_in
+      _(references_to_users.select { |reference| rows_of_user(reference).zero? }).must_be_empty
+
+      get export_api_me_path
+      _(EXPORTED.values.uniq.reject { |key| response.parsed_body[key].present? }).must_be_empty
+
+      delete api_me_path, params: { password: "duelista123" }, as: :json
+      assert_response :no_content
+      _(references_to_users.sum { |reference| rows_of_user(reference) }).must_equal 0
+    end
+  end
+
+  EXPORTED = {
+    "admin_actions.admin_id" => "moderation", "admin_actions.user_id" => "admin_actions", "bug_reports.user_id" => "bug_reports",
+    "card_conversions.user_id" => "conversions", "character_wins.user_id" => "characters", "code_unlocks.user_id" => "secret_codes",
+    "collection_cards.user_id" => "collection", "decks.user_id" => "decks", "dp_transactions.user_id" => "dp",
+    "game_settings.updated_by_id" => "moderation", "match_players.user_id" => "matches", "mission_completions.user_id" => "missions",
+    "pack_openings.user_id" => "pack_openings", "player_records.user_id" => "duel_record", "room_players.user_id" => "room",
+    "rooms.owner_id" => "room", "sessions.user_id" => "sessions", "user_challenges.user_id" => "challenges"
+  }.freeze
+
+  def db = ActiveRecord::Base.connection
+
+  def references_to_users
+    db.tables.flat_map do |table|
+      db.foreign_keys(table).select { |key| key.to_table == "users" }.map { |key| "#{table}.#{key.column}" }
+    end
+  end
+
+  def rows_of_user(reference)
+    table, column = reference.split(".")
+    db.select_value("SELECT COUNT(*) FROM #{db.quote_table_name(table)} WHERE #{db.quote_column_name(column)} = #{user.id}")
+  end
+
+  def fill_every_table
+    other = User.create!(email: "syrus@example.com", password: "duelista123", nickname: "Syrus", age_group: "13-17")
+    card = Card.find_by!(name: "D.D. Assailant")
+    pack = Pack.create!(name: "Pacote de teste", position: 99, price: 50, cards_per_pack: 1, source_revision: 1)
+    match = Match.create!(mode: "1x1", banlist: true, destiny_draw: false, seed: [ 1, 2, 3, 4 ], started_at: Time.current, status: "dueling")
+    match.players.create!(team: 0, seat: 0, user:, deck: { main: [], extra: [] })
+    Room.create!(owner: user, code: Room.new_code).players.create!(user:, seat: 0)
+    AdminAction.create!(admin: user, user: other, kind: "adjust_dp", reason: "Compensação", before: { "dp" => 0 }, after: { "dp" => 5 })
+    AdminAction.create!(user:, kind: "promote", reason: "Promovido")
+    GameSetting.create!(key: "shop", value: { "enabled" => true, "message" => "" }, updated_by: user)
+    BugReport.create!(reason: "screen", user:)
+    Economy::Ledger.post!(user, 100, reason: "duel", key: "teste:1", note: "duelo")
+    PlayerRecord.create!(user:, player_wins: 1)
+    user.pack_openings.create!(pack:, purchase_key: "k1", position: 0, seed: 1, cards: [ { id: card.id, rarity: "common", new: true } ])
+    user.user_challenges.create!(number: 26, match:)
+    user.mission_completions.create!(mission: "carta_da_semana", period: "2026-W46", card:, match:)
+    user.code_unlocks.create!(code: "↑↑↓↓")
+    user.card_conversions.create!(key: "c1", amount: 10, spent: { card.id => 10 }, seed: 1, card:, new_card: false)
+    user.character_wins.create!(character: "chumley", wins: 1)
   end
 end
