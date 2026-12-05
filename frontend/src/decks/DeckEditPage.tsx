@@ -1,9 +1,16 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link, useLocation, useNavigate, useParams } from "react-router";
+import {
+  Link,
+  useBeforeUnload,
+  useBlocker,
+  useLocation,
+  useNavigate,
+  useParams,
+} from "react-router";
 import { ApiError, request } from "../api.ts";
 import { useSession } from "../account/session.ts";
-import type { CardSummary, Language, Pack } from "../catalog/cards.ts";
+import { displayName, type CardSummary, type Language, type Pack } from "../catalog/cards.ts";
 import { CardPanel } from "../catalog/CardPanel.tsx";
 import { useCatalog } from "../catalog/data.ts";
 import { useCardLanguage } from "../catalog/language.ts";
@@ -21,6 +28,7 @@ import {
   type DeckRow,
 } from "./deck.ts";
 import { usePageTitle } from "../pageTitle.ts";
+import { PlainDialog } from "../PlainDialog.tsx";
 
 // Deck Edit (escopo 3.3 e 4): o deck em grade, o baú, a validação ao vivo e salvar.
 export function DeckEditPage() {
@@ -92,11 +100,21 @@ function Editor({ deck, cards, packs, owned, language, onLanguage }: EditorProps
     [rows, cards, owned, language],
   );
   const unsaved = name !== deck.name || JSON.stringify(rows) !== JSON.stringify(deck.cards);
+  const [undo, setUndo] = useState<{ rows: DeckRow[]; cardId: number } | null>(null);
+  const leaving = useRef(false);
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      unsaved && !leaving.current && currentLocation.pathname !== nextLocation.pathname,
+  );
+  useBeforeUnload((event) => {
+    if (unsaved && !leaving.current) event.preventDefault();
+  });
 
   const save = useMutation({
     mutationFn: () =>
       request<{ data: Deck }>("PATCH", `/api/decks/${deck.id}`, { name, cards: rows }),
     onSuccess: ({ data }) => {
+      setUndo(null);
       client.setQueryData(["deck", deck.id], data);
       client.invalidateQueries({ queryKey: ["decks"] });
     },
@@ -105,10 +123,16 @@ function Editor({ deck, cards, packs, owned, language, onLanguage }: EditorProps
     mutationFn: () => request("DELETE", `/api/decks/${deck.id}`),
     onSuccess: () => {
       client.invalidateQueries({ queryKey: ["decks"] });
+      leaving.current = true;
       navigate("/decks");
     },
   });
-  const edit = (change: DeckEdit) => setRows((old) => editDeck(old, change));
+  const edit = (change: DeckEdit) => {
+    setUndo(change.type === "remove" ? { rows, cardId: change.cardId } : null);
+    setRows((old) => editDeck(old, change));
+  };
+  const undoneCard = undo ? cards.get(undo.cardId) : undefined;
+  const undoneName = undoneCard ? displayName(undoneCard, language) : "";
   // A carta que cai no deck vai para a seção dela: Fusão e Sincro no Extra, o resto no Main.
   const drop = (cardId: number) => {
     const card = cards.get(cardId);
@@ -137,8 +161,25 @@ function Editor({ deck, cards, packs, owned, language, onLanguage }: EditorProps
         >
           {save.isPending ? "Salvando…" : unsaved ? "Salvar" : "Salvo"}
         </button>
+        {undo && (
+          <button
+            type="button"
+            className="secondary"
+            aria-label={`Desfazer: voltar ${undoneName} para o deck`}
+            onClick={() => {
+              setRows(undo.rows);
+              setUndo(null);
+            }}
+          >
+            Desfazer
+          </button>
+        )}
         <span role="status" className="visually-hidden">
-          {save.isSuccess && !unsaved ? "Deck salvo." : ""}
+          {undo
+            ? `Saiu uma cópia de ${undoneName}.`
+            : save.isSuccess && !unsaved
+              ? "Deck salvo."
+              : ""}
         </span>
       </div>
       {save.error && (
@@ -156,6 +197,23 @@ function Editor({ deck, cards, packs, owned, language, onLanguage }: EditorProps
           </ul>
         </section>
       )}
+
+      <PlainDialog
+        id="leave-deck-title"
+        title="Sair sem salvar?"
+        open={blocker.state === "blocked"}
+        onClose={() => blocker.reset?.()}
+      >
+        <p>As mudanças deste deck ainda não foram salvas. Se sair agora, elas se perdem.</p>
+        <p className="actions">
+          <button type="button" className="cta" onClick={() => blocker.reset?.()}>
+            Continuar editando
+          </button>
+          <button type="button" className="danger" onClick={() => blocker.proceed?.()}>
+            Sair sem salvar
+          </button>
+        </p>
+      </PlainDialog>
 
       <div className="deck-layout" data-tab={tab}>
         <section

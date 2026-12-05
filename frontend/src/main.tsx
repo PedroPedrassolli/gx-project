@@ -1,7 +1,14 @@
 import { lazy, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import {
+  createBrowserRouter,
+  createRoutesFromElements,
+  Navigate,
+  Route,
+  RouterProvider,
+  useRouteError,
+} from "react-router";
 import { App } from "./App.tsx";
 import { Layout, NotFound } from "./Layout.tsx";
 import { restoreStoredCatalog } from "./catalog/data.ts";
@@ -111,6 +118,48 @@ void restoreStoredCatalog(queryClient);
 recordPageErrors();
 watchInstall(window);
 
+function RouteError(): never {
+  throw useRouteError();
+}
+
+const router = createBrowserRouter(
+  createRoutesFromElements(
+    <Route element={<Layout />} errorElement={<RouteError />}>
+      <Route index element={<App />} />
+      <Route path="cartas" element={<Catalog />} />
+      <Route path="jogar" element={<PlayPage />} />
+      <Route path="colecao" element={<CollectionPage />} />
+      <Route path="loja" element={<ShopPage />} />
+      <Route path="loja/conversor" element={<ConverterPage />} />
+      <Route path="desafios" element={<ChallengesPage />} />
+      <Route path="personagens" element={<CharactersPage />} />
+      <Route path="decks" element={<DecksPage />} />
+      <Route path="decks/:id" element={<DeckEditPage />} />
+      <Route path="salas" element={<RoomsPage />} />
+      <Route path="salas/:code" element={<RoomPage />} />
+      <Route path="duelo/:id" element={<DuelPage />} />
+      <Route path="duelo/:id/replay" element={<ReplayPage />} />
+      <Route path="entrar" element={<LogInPage />} />
+      <Route path="perfil" element={<ProfilePage />} />
+      <Route path="replays" element={<ReplaysPage />} />
+      <Route path="conta" element={<Navigate to="/perfil" replace />} />
+      <Route path="cadastro" element={<SignUpPage />} />
+      <Route path="esqueci-a-senha" element={<ForgotPasswordPage />} />
+      <Route path="nova-senha" element={<NewPasswordPage />} />
+      <Route path="verificar-email" element={<VerifyEmailPage />} />
+      <Route path="admin" element={<AdminUsersPage />} />
+      <Route path="admin/jogadores/:id" element={<AdminUserPage />} />
+      <Route path="admin/historico" element={<AdminActionsPage />} />
+      <Route path="admin/reports" element={<AdminReportsPage />} />
+      <Route path="admin/reports/:id" element={<AdminReportPage />} />
+      <Route path="admin/jogo" element={<AdminGamePage />} />
+      <Route path="termos" element={<TermsPage />} />
+      <Route path="privacidade" element={<PrivacyPage />} />
+      <Route path="*" element={<NotFound />} />
+    </Route>,
+  ),
+);
+
 const root = document.getElementById("root");
 if (!root) throw new Error("elemento #root não encontrado no index.html");
 
@@ -118,43 +167,7 @@ createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <ErrorBoundary standalone>
-        <BrowserRouter>
-          <Routes>
-            <Route element={<Layout />}>
-              <Route index element={<App />} />
-              <Route path="cartas" element={<Catalog />} />
-              <Route path="jogar" element={<PlayPage />} />
-              <Route path="colecao" element={<CollectionPage />} />
-              <Route path="loja" element={<ShopPage />} />
-              <Route path="loja/conversor" element={<ConverterPage />} />
-              <Route path="desafios" element={<ChallengesPage />} />
-              <Route path="personagens" element={<CharactersPage />} />
-              <Route path="decks" element={<DecksPage />} />
-              <Route path="decks/:id" element={<DeckEditPage />} />
-              <Route path="salas" element={<RoomsPage />} />
-              <Route path="salas/:code" element={<RoomPage />} />
-              <Route path="duelo/:id" element={<DuelPage />} />
-              <Route path="duelo/:id/replay" element={<ReplayPage />} />
-              <Route path="entrar" element={<LogInPage />} />
-              <Route path="perfil" element={<ProfilePage />} />
-              <Route path="replays" element={<ReplaysPage />} />
-              <Route path="conta" element={<Navigate to="/perfil" replace />} />
-              <Route path="cadastro" element={<SignUpPage />} />
-              <Route path="esqueci-a-senha" element={<ForgotPasswordPage />} />
-              <Route path="nova-senha" element={<NewPasswordPage />} />
-              <Route path="verificar-email" element={<VerifyEmailPage />} />
-              <Route path="admin" element={<AdminUsersPage />} />
-              <Route path="admin/jogadores/:id" element={<AdminUserPage />} />
-              <Route path="admin/historico" element={<AdminActionsPage />} />
-              <Route path="admin/reports" element={<AdminReportsPage />} />
-              <Route path="admin/reports/:id" element={<AdminReportPage />} />
-              <Route path="admin/jogo" element={<AdminGamePage />} />
-              <Route path="termos" element={<TermsPage />} />
-              <Route path="privacidade" element={<PrivacyPage />} />
-              <Route path="*" element={<NotFound />} />
-            </Route>
-          </Routes>
-        </BrowserRouter>
+        <RouterProvider router={router} />
       </ErrorBoundary>
     </QueryClientProvider>
   </StrictMode>,

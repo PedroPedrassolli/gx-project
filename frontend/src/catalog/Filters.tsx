@@ -1,6 +1,6 @@
 import { useId, useRef, type ReactNode } from "react";
 import type { Filters, Pack } from "./cards.ts";
-import { ATTRIBUTES, CARD_TYPES, MONSTER_TYPES, RACES } from "./labels.ts";
+import { ATTRIBUTES, BANLIST, CARD_TYPES, MONSTER_TYPES, RACES } from "./labels.ts";
 import { Choices, Field } from "./parts.tsx";
 
 const LEVELS = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [i + 1, String(i + 1)]));
@@ -14,6 +14,7 @@ const MORE_FILTERS: [TextFilter, string, Record<string, string>?][] = [
   ["atkMax", "ATK máximo"],
   ["defMin", "DEF mínima"],
   ["defMax", "DEF máxima"],
+  ["banlist", "Banlist", BANLIST],
 ];
 const SORTS: Record<string, string> = {
   "name-asc": "Nome (A a Z)",

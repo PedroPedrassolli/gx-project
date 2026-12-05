@@ -116,6 +116,10 @@ test("mostra só as cartas do jogador, com as cópias e o progresso", async ({ p
   // "Todas" mostra o pool inteiro, com a carta que falta apagada e sem o número de cópias.
   await page.getByRole("button", { name: "Todas" }).click();
   await expect(results.getByRole("status")).toHaveText("3 cartas");
+  await expect(page).toHaveURL("/colecao?ver=todas");
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Todas" })).toHaveAttribute("aria-pressed", "true");
+  await expect(results.getByRole("status")).toHaveText("3 cartas");
   const missing = results.getByRole("button", { name: /Pote da Ganância/ });
   await expect(missing).toHaveClass(/missing/);
   await expect(missing).not.toContainText("cópia");

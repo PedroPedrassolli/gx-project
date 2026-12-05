@@ -1,8 +1,8 @@
-import { startTransition, useDeferredValue, useMemo, useState } from "react";
-import { useSearchParams } from "react-router";
+import { startTransition, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useSession } from "../account/session.ts";
 import {
   EMPTY_FILTERS,
+  FIRST_TILES,
   filtersChanged,
   matches,
   sortCards,
@@ -11,6 +11,7 @@ import {
 import { CardPanel, WIDE, useMediaQuery } from "../catalog/CardPanel.tsx";
 import { NO_PACKS, useCatalog, usePackRarities } from "../catalog/data.ts";
 import { CatalogFilters } from "../catalog/Filters.tsx";
+import { currentQuery, filtersFromQuery, filtersQuery, replaceQuery } from "../catalog/query.ts";
 import { useCardLanguage } from "../catalog/language.ts";
 import { CardTile } from "../catalog/parts.tsx";
 import { useCollection, useMarkSeen, type Progress } from "./api.ts";
@@ -34,14 +35,13 @@ export function CollectionPage() {
   const user = session.data?.user;
   const catalog = useCatalog();
   const collection = useCollection(Boolean(user));
-  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
+  const [filters, setFilters] = useState<Filters>(() => filtersFromQuery(currentQuery()));
   // A loja abre a coleção já num pacote e em "Todas" (?pacote=10&ver=todas; GXP-152).
-  const [params] = useSearchParams();
-  const [pack, setPack] = useState(() => params.get("pacote") ?? "");
+  const [pack, setPack] = useState(() => currentQuery().get("pacote") ?? "");
   const [language, setLanguage] = useCardLanguage();
   const [shown, setShown] = useState(PAGE);
-  const [selected, setSelected] = useState(0);
-  const [all, setAll] = useState(() => params.get("ver") === "todas");
+  const [selected, setSelected] = useState(() => Number(currentQuery().get("carta")) || 0);
+  const [all, setAll] = useState(() => currentQuery().get("ver") === "todas");
   const wide = useMediaQuery(WIDE);
   const rarities = usePackRarities(pack).data ?? null;
   const markSeen = useMarkSeen();
@@ -68,6 +68,10 @@ export function CollectionPage() {
     return sortCards(list, deferred, language);
   }, [catalog.data, owned, all, deferred, pack, rarities, language]);
   const packNames = catalog.data?.packNames ?? NO_PACKS;
+  useEffect(
+    () => replaceQuery({ ...filtersQuery(deferred), pacote: pack, ver: all ? "todas" : "" }),
+    [deferred, pack, all],
+  );
 
   if (session.isSuccess && !user) {
     return <SignInFirst title="Coleção" reason="para ver a sua coleção" />;
@@ -156,7 +160,10 @@ export function CollectionPage() {
             onLanguage={setLanguage}
             packs={packNames}
             wide={wide}
-            onClose={() => setSelected(0)}
+            onClose={() => {
+              setSelected(0);
+              replaceQuery({ carta: "" });
+            }}
           />
         )}
         <section className="results" aria-label="Cartas da coleção">
@@ -166,17 +173,19 @@ export function CollectionPage() {
               : "Carregando a coleção…"}
           </p>
           <ul className="card-grid">
-            {results.slice(0, shown).map((card) => {
+            {results.slice(0, shown).map((card, index) => {
               const copies = owned.get(card.id) ?? 0;
               return (
                 <li key={card.id}>
                   <CardTile
                     card={card}
                     language={language}
+                    priority={index < FIRST_TILES}
                     selected={selected === card.id}
                     missing={copies === 0}
                     onSelect={() => {
                       setSelected(card.id);
+                      replaceQuery({ carta: String(card.id) });
                       if (fresh.has(card.id)) markSeen([card.id]);
                     }}
                   >

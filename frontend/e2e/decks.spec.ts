@@ -159,6 +159,51 @@ test("marca Destiny, tira uma cópia e salva", async ({ page }) => {
   ]);
 });
 
+test("tirar uma cópia sem querer: Desfazer volta o deck como estava", async ({ page }) => {
+  await page.goto("/decks/7");
+  const main = page.getByRole("list", { name: "Main Deck" });
+  const magician = main.getByRole("listitem").filter({ hasText: "Mago Negro" });
+  await magician.getByLabel("Destiny").check();
+  await magician.getByRole("button", { name: "Tirar uma cópia de Mago Negro" }).click();
+  await magician.getByRole("button", { name: "Tirar uma cópia de Mago Negro" }).click();
+  await expect(magician).toHaveCount(0);
+  await expect(
+    page.getByRole("status").filter({ hasText: "Saiu uma cópia de Mago Negro." }),
+  ).toBeAttached();
+
+  await page.getByRole("button", { name: "Desfazer: voltar Mago Negro para o deck" }).click();
+  await expect(magician.getByLabel("Destiny")).toBeChecked();
+  await expect(page.getByRole("button", { name: /^Desfazer/ })).toHaveCount(0);
+  await expectAccessible(page);
+});
+
+test("sair do deck com mudança sem salvar pergunta antes, e salvo não pergunta", async ({
+  page,
+}) => {
+  await page.goto("/decks/7");
+  await page.getByLabel("Nome do deck").fill("Heróis do Jaden");
+  const topbar = page.getByRole("navigation", { name: "Principal" });
+  await topbar.getByRole("link", { name: "Coleção" }).click();
+
+  const ask = page.getByRole("dialog", { name: "Sair sem salvar?" });
+  await expect(ask).toBeVisible();
+  await expectAccessible(page);
+  await ask.getByRole("button", { name: "Continuar editando" }).click();
+  await expect(page).toHaveURL("/decks/7");
+  await expect(page.getByLabel("Nome do deck")).toHaveValue("Heróis do Jaden");
+
+  await topbar.getByRole("link", { name: "Coleção" }).click();
+  await ask.getByRole("button", { name: "Sair sem salvar" }).click();
+  await expect(page).toHaveURL("/colecao");
+
+  await page.goto("/decks/7");
+  await page.getByLabel("Nome do deck").fill("Heróis do Jaden");
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await expect(page.getByRole("button", { name: "Salvo" })).toBeDisabled();
+  await topbar.getByRole("link", { name: "Coleção" }).click();
+  await expect(page).toHaveURL("/colecao");
+});
+
 test("avisa do deck que não existe", async ({ page }) => {
   await page.goto("/decks/99");
 
