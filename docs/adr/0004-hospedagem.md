@@ -81,10 +81,12 @@ Descartados na conferência:
 8. **Medir toda semana.** O resumo semanal mostra o uso de cada serviço e avisa acima de
    80% (escopo, 5.9). Ele também confere se o `uptime.yml` rodou: se o workflow agendado
    parar, o Supabase pausa em uma semana.
-9. **Ruby com YJIT e jemalloc no container** (GXP-63). O YJIT já vinha ligado pelo Rails
-   (`load_defaults 8.1`), e a imagem oficial do Ruby já vem com ele. O jemalloc entra pelo
-   `LD_PRELOAD` do `Dockerfile.vercel`, como no Dockerfile padrão do Rails 8. O `/up/engine`
-   responde `yjit` e `jemalloc`, e a CI recusa a imagem que não tiver os dois.
+9. **Ruby 4.0 com YJIT e jemalloc no container** (GXP-63; Ruby 4.0 desde o GXP-192, porque o
+   3.3 só recebe correção de segurança desde março de 2026 e sai de vez em 2027). O YJIT já
+   vinha ligado pelo Rails (`load_defaults 8.1`), e a imagem oficial do Ruby já vem com ele.
+   O jemalloc entra pelo `LD_PRELOAD` do `Dockerfile.vercel`, como no Dockerfile padrão do
+   Rails 8. O `/up/engine` responde `yjit` e `jemalloc`, e a CI recusa a imagem que não tiver
+   os dois.
 10. **Cuidados do container** (antes em comentários; ADR 0021): o Puma não levanta exceção
     no SIGTERM (`raise_exception_on_sigterm false`), porque a Vercel desliga assim o container
     ocioso e registraria cada desligamento normal como erro. O `/up` fica fora do
