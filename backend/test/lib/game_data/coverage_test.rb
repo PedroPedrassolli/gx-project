@@ -64,4 +64,20 @@ describe GameData::Coverage do
 
     _(images).must_equal({ "Clear Wall" => "yugipedia", "Frog-hael" => "yugipedia", "Miracle" => 800 })
   end
+
+  it "lê o BabelCDB e os scripts da engine" do
+    pot_of_greed = GameData::Coverage.engine_database.find { |row| row[:id] == 55_144_522 }
+    scripts = GameData::Coverage.engine_scripts
+
+    _(pot_of_greed).must_equal({ id: 55_144_522, alias: 0, type: 0x2, name: "Pot of Greed", unofficial: false })
+    _(scripts.keys).must_equal %w[official pre-errata unofficial]
+    _(scripts["official"]).must_include 55_144_522
+  end
+
+  it "pede ao YGOPRODeck os ids das imagens de uma vez" do
+    body = { data: [ { card_images: [ { id: 1 }, { id: 2 } ] }, { card_images: [ { id: 3 } ] } ] }.to_json
+    Net::HTTP.expects(:get).with(GameData::Coverage::YGOPRODECK, "User-Agent" => GameData::Yugipedia::USER_AGENT).returns(body)
+
+    _(GameData::Coverage.ygoprodeck_images).must_equal Set[1, 2, 3]
+  end
 end
