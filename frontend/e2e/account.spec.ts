@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { mockSession, PASSWORD, PLAYER } from "./support.ts";
+import { expectAccessible, mockSession, PASSWORD, PLAYER } from "./support.ts";
 
 const topbar = (page: import("@playwright/test").Page) =>
   page.getByRole("navigation", { name: "Principal" });
@@ -9,18 +8,37 @@ test("entra com e-mail e senha e vê o apelido na barra do topo", async ({ page 
   await mockSession(page);
   await page.goto("/entrar");
   await page.getByLabel("E-mail").fill(PLAYER.email);
-  await page.getByLabel("Senha").fill(PASSWORD);
+  await page.getByLabel("Senha", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Entrar" }).click();
 
   await expect(page).toHaveURL("/");
   await expect(page.getByRole("banner").getByRole("link", { name: "JadenYuki" })).toBeVisible();
 });
 
+test("no login, o e-mail usa o teclado de e-mail e a senha pode aparecer", async ({ page }) => {
+  await mockSession(page);
+  await page.goto("/entrar");
+  const email = page.getByLabel("E-mail");
+  const password = page.getByLabel("Senha", { exact: true });
+  await expect(email).toHaveAttribute("type", "email");
+  await expect(email).toHaveAttribute("autocomplete", "email");
+  await expect(password).toHaveAttribute("autocomplete", "current-password");
+
+  await password.fill(PASSWORD);
+  await page.getByLabel("Mostrar senha").check();
+  await expect(password).toHaveAttribute("type", "text");
+  await expect(password).toHaveValue(PASSWORD);
+  await page.getByLabel("Mostrar senha").uncheck();
+  await expect(password).toHaveAttribute("type", "password");
+
+  await expectAccessible(page);
+});
+
 test("mostra o erro do login e fica na página", async ({ page }) => {
   await mockSession(page);
   await page.goto("/entrar");
   await page.getByLabel("E-mail").fill(PLAYER.email);
-  await page.getByLabel("Senha").fill("errada123");
+  await page.getByLabel("Senha", { exact: true }).fill("errada123");
   await page.getByRole("button", { name: "Entrar" }).click();
 
   await expect(page.getByRole("alert")).toHaveText("E-mail ou senha incorretos.");
@@ -65,8 +83,7 @@ test("a página de entrar passa no axe, também com erro na tela", async ({ page
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page.getByRole("alert")).toBeVisible();
 
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 });
 
 test.describe("cadastro", () => {
@@ -113,12 +130,27 @@ test.describe("cadastro", () => {
 
   async function fill(page: import("@playwright/test").Page, nickname: string, accept = true) {
     await page.getByLabel("E-mail").fill(PLAYER.email);
-    await page.getByLabel("Senha").fill(PASSWORD);
+    await page.getByLabel("Senha", { exact: true }).fill(PASSWORD);
     await page.getByLabel("Apelido").fill(nickname);
     await page.getByLabel("Data de nascimento").fill("2010-05-01");
     if (accept) await terms(page).check();
     await page.getByRole("main").getByRole("button", { name: "Criar conta" }).click();
   }
+
+  test("o apelido não vira o usuário do gerenciador de senhas, e a senha pode aparecer", async ({
+    page,
+  }) => {
+    await expect(page.getByLabel("E-mail")).toHaveAttribute("autocomplete", "email");
+    await expect(page.getByLabel("Senha", { exact: true })).toHaveAttribute(
+      "autocomplete",
+      "new-password",
+    );
+    await expect(page.getByLabel("Apelido")).toHaveAttribute("autocomplete", "nickname");
+
+    await page.getByLabel("Senha", { exact: true }).fill(PASSWORD);
+    await page.getByLabel("Mostrar senha").check();
+    await expect(page.getByLabel("Senha", { exact: true })).toHaveAttribute("type", "text");
+  });
 
   test("cria a conta e pede para confirmar o e-mail", async ({ page }) => {
     await fill(page, "JadenYuki");
@@ -134,9 +166,13 @@ test.describe("cadastro", () => {
       "target",
       "_blank",
     );
+    await expect(page.getByRole("link", { name: "Termos de uso" }).first()).toHaveAccessibleName(
+      "Termos de uso (abre em outra aba)",
+    );
     await fill(page, "JadenYuki", false);
 
     await expect(terms(page)).toHaveAttribute("aria-invalid", "true");
+    await expect(terms(page)).toBeFocused();
     await expect(terms(page)).toHaveAccessibleDescription(
       "Aceite os termos de uso e a política de privacidade para criar a conta.",
     );
@@ -149,14 +185,14 @@ test.describe("cadastro", () => {
     await fill(page, "Mestre_Porra");
 
     await expect(page.getByLabel("Apelido")).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByLabel("Apelido")).toBeFocused();
     await expect(page.getByLabel("Apelido")).toHaveAccessibleDescription(/Não é permitido\./);
     await expect(page.getByLabel("Data de nascimento")).toHaveAccessibleDescription(
       /Precisa ser de quem tem 13 anos ou mais\./,
     );
     await expect(page.getByLabel("E-mail")).not.toHaveAttribute("aria-invalid", "true");
 
-    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-    expect(results.violations).toEqual([]);
+    await expectAccessible(page);
   });
 });
 
@@ -171,6 +207,5 @@ test("pede para confirmar o e-mail e manda o link de novo", async ({ page }) => 
   await notice.getByRole("button", { name: "Mandar de novo" }).click();
   await expect(notice).toContainText("Mandamos de novo.");
 
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 });

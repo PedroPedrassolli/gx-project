@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { mockSession, PASSWORD } from "./support.ts";
+import { expectAccessible, mockSession, PASSWORD } from "./support.ts";
 
 test("mostra os dados da conta, o link para baixar e passa no axe", async ({ page }) => {
   await mockSession(page, { loggedIn: true });
@@ -18,9 +17,10 @@ test("mostra os dados da conta, o link para baixar e passa no axe", async ({ pag
     "href",
     "/api/me/export",
   );
+  await expect(main).toContainText("duelos, DP, reports");
+  await expect(main).toContainText("os duelos com outros jogadores ficam sem o seu nome");
 
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 });
 
 test("exclui a conta com a senha, depois de confirmar", async ({ page }) => {
@@ -31,7 +31,7 @@ test("exclui a conta com a senha, depois de confirmar", async ({ page }) => {
     return route.fulfill({ status: 204 });
   });
   await page.goto("/conta");
-  await page.getByLabel("Senha").fill(PASSWORD);
+  await page.getByLabel("Senha", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Excluir minha conta" }).click();
   await page.getByRole("button", { name: "Confirmar: excluir minha conta" }).click();
 
@@ -50,9 +50,12 @@ test("avisa da senha errada", async ({ page }) => {
     }),
   );
   await page.goto("/conta");
-  await page.getByLabel("Senha").fill("errada123");
+  await page.getByLabel("Senha", { exact: true }).fill("errada123");
   await page.getByRole("button", { name: "Excluir minha conta" }).click();
   await page.getByRole("button", { name: "Confirmar: excluir minha conta" }).click();
 
-  await expect(page.getByLabel("Senha")).toHaveAccessibleDescription(/Não confere\./);
+  await expect(page.getByLabel("Senha", { exact: true })).toHaveAccessibleDescription(
+    /Não confere\./,
+  );
+  await expect(page.getByLabel("Senha", { exact: true })).toBeFocused();
 });

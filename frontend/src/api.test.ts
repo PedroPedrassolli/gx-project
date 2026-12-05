@@ -1,6 +1,6 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { ApiError, forgetCsrfToken, getSession, request } from "./api.ts";
+import { ApiError, forgetCsrfToken, getSession, NetworkError, request } from "./api.ts";
 
 // fetch falso: cada chamada leva a próxima resposta da fila e fica gravada.
 type Call = {
@@ -120,5 +120,27 @@ test("erro sem JSON vira mensagem genérica", async () => {
 
   await assert.rejects(request("GET", "/api/cards"), {
     message: "Algo deu errado. Tente de novo em instantes.",
+  });
+});
+
+test("sem conexão, o erro diz o que fazer em português e não é um erro da API", async () => {
+  globalThis.fetch = async () => {
+    throw new TypeError("Failed to fetch");
+  };
+
+  const error = await request("GET", "/api/cards").catch((caught: unknown) => caught);
+  assert.ok(error instanceof NetworkError);
+  assert.ok(!(error instanceof ApiError));
+  assert.equal(error.message, "Sem conexão com o servidor. Confira a internet e tente de novo.");
+});
+
+test("o servidor que passa do tempo limite tem mensagem própria", async () => {
+  globalThis.fetch = async () => {
+    throw new DOMException("The operation timed out.", "TimeoutError");
+  };
+
+  await assert.rejects(request("GET", "/api/cards"), {
+    name: "NetworkError",
+    message: "O servidor demorou para responder. Tente de novo.",
   });
 });

@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { mockSession } from "./support.ts";
+import { expectAccessible, mockSession } from "./support.ts";
 
 const cards = [
   {
@@ -131,8 +130,7 @@ test("mostra o deck em grade, com o resumo por tipo, e valida ao vivo", async ({
     "Elemental HERO Flame Wingman",
   );
 
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 });
 
 test("marca Destiny, tira uma cópia e salva", async ({ page }) => {
@@ -248,8 +246,7 @@ test("põe cartas do baú no deck, até 3 cópias, e mostra o detalhe", async ({
       .getByLabel("Destiny"),
   ).toBeChecked();
 
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 });
 
 test("a carta nova aparece marcada, dá para ver só as novas, e ela deixa de ser nova ao abrir", async ({
@@ -348,8 +345,7 @@ test("no celular, Deck e Baú ficam em abas e a do deck conta o Main", async ({ 
   await expect(page.getByRole("heading", { name: "Main Deck 4", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Salvar" })).toBeInViewport();
 
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 });
 
 test("no limite de 50 decks, criar e importar desativam e a página diz por quê", async ({

@@ -1,8 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { mockSession } from "./support.ts";
-
-const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+import { expectAccessible, mockSession } from "./support.ts";
 
 const AGAINST_SYRUS = {
   id: 30,
@@ -66,8 +63,7 @@ test("a lista mostra os duelos dos últimos 7 dias, com o que importa de cada um
   const second = page.getByRole("listitem").filter({ hasText: "Vitória contra Chumley" });
   await expect(second.getByText("30 min", { exact: true })).toBeVisible();
   await expect(second.getByText("No duelo", { exact: true })).toBeVisible();
-  const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 
   await page.getByRole("button", { name: "Carregar mais" }).click();
   await expect(page.getByRole("link", { name: "Ver replay contra Syrus" })).toHaveCount(2);

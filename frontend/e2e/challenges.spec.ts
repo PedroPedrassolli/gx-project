@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { mockSession } from "./support.ts";
+import { expectAccessible, mockSession } from "./support.ts";
 
 const challenges = [
   {
@@ -67,8 +66,7 @@ test("a lista mostra o progresso, os concluídos e os que ainda não dá para co
     "Vencer uma partida melhor de trêsEm breve",
     "Empatar um duelo",
   ]);
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 
   await page.getByLabel("Só os que faltam").check();
   await expect(items).toHaveCount(2);
