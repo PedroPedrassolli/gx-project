@@ -10,7 +10,7 @@ import { PERSONAL } from "../browserData.ts";
 
 type Draft = { reason: Reason | ""; note: string; card?: ReportedCard };
 
-export const NOTE_LIMIT = 1000;
+const NOTE_LIMIT = 1000;
 
 function readDraft(): Draft | undefined {
   try {

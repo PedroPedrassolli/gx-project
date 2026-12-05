@@ -3,8 +3,8 @@ import { request } from "../api.ts";
 
 // Duelos contra personagens (escopo 3.10; ADR 0013): a lista na ordem de liberar, com o que o
 // jogador já venceu, e o começo do duelo.
-export type CharacterStatus = "beaten" | "unlocked" | "locked";
-export type SignatureCard = { id: number; name: string; name_pt?: string; image?: number };
+type CharacterStatus = "beaten" | "unlocked" | "locked";
+type SignatureCard = { id: number; name: string; name_pt?: string; image?: number };
 export type Character = {
   id: string;
   position: number;
@@ -46,7 +46,7 @@ export async function startDuel(character: string, deckId: string, replace = fal
 }
 
 // A receita (GXP-154): o deck criado e as cartas que faltam, cada uma com os pacotes onde sai.
-export type RecipeMissing = {
+type RecipeMissing = {
   card_id: number;
   quantity: number;
   packs: { id: number; name: string }[];

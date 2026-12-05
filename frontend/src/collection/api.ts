@@ -10,7 +10,7 @@ export type Collection = {
   meta: { total: Progress; packs: (Progress & { id: number })[] };
 };
 
-export const collectionKey = ["collection"];
+const collectionKey = ["collection"];
 
 // Marca como vistas essas cartas (sem a lista, todas). A tela muda na hora; se o servidor
 // recusar, a coleção é buscada de novo.

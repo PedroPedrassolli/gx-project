@@ -28,7 +28,7 @@ const sumsOf = (prompt: Prompt, cards: ChoiceCard[]) =>
 
 // O "sum" de cada carta traz dois valores: o normal (16 bits de baixo) e outro que a carta
 // também pode valer (16 bits de cima, zero quando não há).
-export const sumValues = (sum: number): [number, number] => [sum & 0xffff, sum >>> 16];
+const sumValues = (sum: number): [number, number] => [sum & 0xffff, sum >>> 16];
 
 // Soma exata: dá para chegar ao total usando um dos dois valores de cada carta.
 export function exactSum(sums: number[], total: number, index = 0): boolean {

@@ -3,7 +3,7 @@ import type { Frame, MatchState } from "./api.ts";
 import { lastId, type Motion } from "./motion.ts";
 import { SEEN_STEP } from "../browserData.ts";
 
-export const STEP_MS: Record<Motion, number> = { normal: 700, fast: 350, off: 0 };
+const STEP_MS: Record<Motion, number> = { normal: 700, fast: 350, off: 0 };
 
 const NO_FRAMES: Frame[] = [];
 

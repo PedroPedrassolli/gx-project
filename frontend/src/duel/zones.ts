@@ -18,7 +18,7 @@ export type Spot = { controller: number; location: number; sequence: number; pos
 
 export const onField = (spot: Spot) => spot.location === MZONE || spot.location === SZONE;
 
-export const isFaceDown = (spot: Spot) => (Number(spot.position) & FACE_DOWN) !== 0;
+const isFaceDown = (spot: Spot) => (Number(spot.position) & FACE_DOWN) !== 0;
 
 // "sua zona de monstro, 3ª da esquerda" ou "zona de campo do oponente".
 export function zoneName(location: number, sequence: number, mine: boolean) {
