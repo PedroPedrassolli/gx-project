@@ -1,9 +1,6 @@
 module Duel
-  # Lê números little-endian de uma string binária, avançando a posição.
-  # As mensagens da engine são sequências desses números.
   class ByteReader
     class TruncatedError < StandardError; end
-
     def initialize(bytes)
       @bytes = bytes
       @offset = 0
@@ -17,7 +14,6 @@ module Duel
 
     attr_reader :offset
 
-    # Os próximos bytes, sem interpretar.
     def bytes(size)
       raise TruncatedError, "mensagem acabou antes do esperado" if @offset + size > @bytes.bytesize
 
@@ -25,12 +21,10 @@ module Duel
       @bytes.byteslice(@offset - size, size)
     end
 
-    # Posição de uma carta no formato loc_info da engine (10 bytes).
     def location
       { controller: u8, location: u8, sequence: u32, position: u32 }
     end
 
-    # Lista com a quantidade (u32) na frente.
     def list
       Array.new(u32) { yield }
     end

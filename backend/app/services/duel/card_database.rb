@@ -1,12 +1,6 @@
 require "sqlite3"
 
 module Duel
-  # Dados das cartas que a engine pede durante o duelo (tipo, ATK, DEF...).
-  # Vêm dos arquivos .cdb (SQLite) do BabelCDB, que entra como submódulo: o repositório
-  # guarda só o endereço e o commit, não os dados (docs/adr/0001-engine.md).
-  #
-  # Cada carta é lida do SQLite na primeira vez que a engine pede e fica em memória. Ler
-  # as 20 mil cartas de uma vez custava ~300 ms no primeiro duelo de cada instância.
   class CardDatabase
     TYPE_NORMAL = 0x10
     TYPE_LINK = 0x4000000
@@ -22,14 +16,10 @@ module Duel
       new(DEFAULT_FILES.map { |name| Rails.root.join("vendor/engine/BabelCDB", name) })
     end
 
-    # Quando o mesmo código aparece em dois arquivos, vale o primeiro da lista.
     def initialize(paths)
       @databases = paths.map { |path| SQLite3::Database.new(path.to_s, readonly: true) }
       @cards = {}
-      # Lista de setcodes no formato da engine, uma por carta. Fica guardada: a engine lê
-      # a lista depois que o callback termina.
       @setcode_pointers = {}
-      # Uma conexão SQLite não pode ser usada por duas threads ao mesmo tempo (Puma).
       @mutex = Mutex.new
     end
 
@@ -37,8 +27,6 @@ module Duel
       @mutex.synchronize { card_for(code) }
     end
 
-    # Os textos dos efeitos da carta (str1 a str16 do BabelCDB, em inglês): é o que a pergunta
-    # mostra quando a carta tem mais de um efeito ou opção. "" quando não tem.
     def strings(code)
       @mutex.synchronize do
         @strings ||= {}
@@ -46,8 +34,6 @@ module Duel
       end
     end
 
-    # O nome e o texto da carta, em inglês, como estão no BabelCDB: é o que a mesa mostra da
-    # carta que o catálogo não tem, como as fichas (Duel::CardSummary). nil quando não existe.
     def texts(code)
       @mutex.synchronize do
         @texts ||= {}
@@ -55,8 +41,6 @@ module Duel
       end
     end
 
-    # Preenche a estrutura que a engine mandou no callback de leitura. Código que não
-    # existe fica só com o código (a engine trata como carta sem dados).
     def fill(code, data)
       @mutex.synchronize do
         card = card_for(code)
@@ -88,8 +72,6 @@ module Duel
       data[:link_marker] = card.link_marker
     end
 
-    # O .cdb guarda alguns campos "empacotados": até 4 setcodes num inteiro de 64 bits,
-    # e as escalas de pêndulo junto com o nível. Monstro Link guarda as setas na DEF.
     def build_card(code, alias_code, setcode, type, attack, defense, level, race, attribute)
       link = type.anybits?(TYPE_LINK)
       Card.new(

@@ -1,43 +1,27 @@
 module Duel
-  # Um duelo vivo dentro da engine. Quem usa monta com semente e decks, chama #start e
-  # depois alterna #advance (roda até a próxima pergunta) e #respond. No fim, #close.
-  #
-  # Os decks vêm na ordem dos turnos: [A, B] no 1x1 e [A1, B1, A2, B2] no Tag (as posições
-  # pares são do time 0, que começa). Cada deck é { main:, extra:, destiny: }, e destiny
-  # lista os códigos que o duelista marcou como Destiny.
-  #
-  # A engine não embaralha os decks no começo: a ordem das listas é a ordem do deck (a
-  # última carta é a do topo). Quem cria a partida embaralha e guarda essa ordem, junto
-  # com a semente e as respostas (é isso que permite refazer o duelo igualzinho no replay).
   class Engine
     class Error < StandardError; end
-
-    MODE_MR1 = 853_760 # DUEL_MODE_MR1
+    MODE_MR1 = 853_760
     STATUS_END = 0
     STATUS_CONTINUE = 2
     LOCATION_DECK = 0x01
     LOCATION_EXTRA = 0x40
     POS_FACEDOWN_DEFENSE = 0x8
-    LOG_ERROR = 0 # OCG_LOG_TYPE_ERROR
+    LOG_ERROR = 0
     MAX_ERRORS = 20
 
-    # Regra do Destiny Draw do jogo de referência (destiny_draw.lua): vale com PV até 4000
-    # (Yugipedia). A pergunta é a descrição do SELECT_YESNO (aux.Stringid).
     DESTINY_DRAW_SCRIPT = File.binread(File.join(__dir__, "destiny_draw.lua")).freeze
     DESTINY_DRAW_LP = 4000
     DESTINY_DRAW_QUESTION = 511_004_000 << 20
 
     class << self
-      # Carregados uma vez por processo, no primeiro duelo.
       def cards = @cards ||= CardDatabase.default
       def scripts = @scripts ||= ScriptLibrary.default
 
-      # Carta Normal não tem script; as outras precisam ter.
       def without_script(codes)
         codes.reject { |code| scripts.read("c#{code}.lua") || cards.find(code)&.type.to_i.anybits?(CardDatabase::TYPE_NORMAL) }
       end
 
-      # Carrega todas na engine de uma vez: script que pede outro que não está aqui dá erro.
       def load_errors(codes)
         half = codes.size / 2
         engine = new(seed: [ 1, 2, 3, 4 ], decks: [ { main: codes.first(half) }, { main: codes.drop(half) } ], destiny_draw: false).start
@@ -50,9 +34,6 @@ module Duel
       def finalizer(handle) = proc { Native.destroy_duel(handle) }
     end
 
-    # Callbacks que a engine chama. São criados uma vez por processo e ficam em constantes
-    # para o GC não recolher. Nenhuma exceção pode escapar daqui: ela atravessaria o
-    # código C++ da engine.
     CARD_READER = FFI::Function.new(:void, %i[pointer uint32 pointer]) do |_payload, code, data|
       Engine.cards.fill(code, Native::CardData.new(data))
     rescue StandardError => error
@@ -75,8 +56,6 @@ module Duel
 
     attr_reader :status, :errors
 
-    # starting_lp é o PV de cada lado; no Tag, o PV é da dupla (8000, como no OCG).
-    # O Destiny Draw vem ligado, como nas configurações do jogo; destiny_draw: false desliga.
     def initialize(seed:, decks:, flags: MODE_MR1, starting_lp: 8000, destiny_draw: true)
       raise ArgumentError, "são 2 decks (1x1) ou 4 (Tag), não #{decks.size}" unless [ 2, 4 ].include?(decks.size)
 
@@ -96,7 +75,6 @@ module Duel
       @handle = handle.read_pointer
       ObjectSpace.define_finalizer(self, self.class.finalizer(@handle))
       as_current do
-        # A engine só carrega sozinha o script de cada carta; estes dois são a base de todos.
         %w[constant.lua utility.lua].each { |name| load_base_script(name) }
         add_cards
         load_destiny_draw if @destiny_draw
@@ -105,7 +83,6 @@ module Duel
       self
     end
 
-    # Roda até a engine precisar de uma resposta ou o duelo acabar; devolve as mensagens.
     def advance
       messages = []
       as_current do
@@ -124,8 +101,6 @@ module Duel
 
     def finished? = @status == STATUS_END
 
-    # As cartas de um lugar de um lado (Duel::Query::HAND, MONSTERS...), com código,
-    # posição, ATK/DEF e se estão à vista. A tela de cada jogador sai daqui (Duel::View).
     def query_location(team, location)
       info = Native::QueryInfo.new
       info[:flags] = Query::CARD_FLAGS
@@ -134,7 +109,6 @@ module Duel
       Query.cards(read_query { |length| Native.query_location(@handle, length, info) })
     end
 
-    # PV e quantas cartas há em cada lugar, dos dois lados.
     def query_field = Query.field(read_query { |length| Native.query_field(@handle, length) })
 
     def close
@@ -145,7 +119,6 @@ module Duel
       @handle = nil
     end
 
-    # Chamado pelo LOG_HANDLER. Guarda poucos erros: o suficiente para diagnosticar.
     def record_error(text)
       Rails.logger.warn("engine: #{text}")
       @errors << text if @errors.size < MAX_ERRORS
@@ -153,7 +126,6 @@ module Duel
 
     private
 
-    # Os erros de script chegam por um callback global; isto diz a ele de qual duelo são.
     def as_current
       Thread.current[:duel_engine] = self
       yield
@@ -186,9 +158,6 @@ module Duel
       raise Error, "a engine não carregou #{name}" unless loaded == 1
     end
 
-    # A regra e, depois, a chamada com os dados do duelo: o limite de PV e as cartas Destiny
-    # de cada duelista, por lado, na ordem dos turnos. Integer() garante que só entram
-    # números no código Lua.
     def load_destiny_draw
       load_script(DESTINY_DRAW_SCRIPT, "destiny_draw.lua")
       sides = [ 0, 1 ].map do |team|
@@ -209,10 +178,6 @@ module Duel
       end
     end
 
-    # No Tag, a engine troca o duelista do lado no começo de cada turno, menos no turno 1.
-    # O time 0 começa, então quem joga primeiro por ele é o duelista 0. O time 1 troca antes
-    # do primeiro turno dele, então o primeiro a jogar precisa ser o duelista 1. Assim a
-    # ordem fica A1 → B1 → A2 → B2. No 1x1 é sempre o duelista 0.
     def duelist_index(team, position)
       team.zero? ? position : (position + 1) % (@decks.size / 2)
     end
@@ -229,8 +194,6 @@ module Duel
       Native.new_card(@handle, info)
     end
 
-    # A engine devolve um ponteiro para o buffer dela e o tamanho em length: copia logo,
-    # porque a próxima consulta reaproveita o buffer.
     def read_query
       length = FFI::MemoryPointer.new(:uint32)
       pointer = as_current { yield length }

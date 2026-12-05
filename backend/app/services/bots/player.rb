@@ -1,21 +1,9 @@
 module Bots
-  # O computador dos duelos contra personagens (escopo 3.10; ADR 0013). Responde às perguntas
-  # da engine olhando só a mesa que um jogador veria do lado dele (Duel::View): a mão e o deck
-  # do oponente e as cartas viradas para baixo ficam escondidos, como para qualquer um.
-  #
-  # Joga por regras simples: invoca o monstro mais forte, ataca o que consegue destruir, baixa
-  # as armadilhas e ativa na hora em que o oponente ataca ou invoca. O que a regra não sabe
-  # decidir vai para o robô que escolhe ao acaso (Bots::RandomPlayer). skill de 1 a 3: quanto
-  # menor, mais vezes ele erra de propósito (escolhe ao acaso) e mais vezes deixa passar a
-  # hora de ativar uma armadilha.
   class Player
     MISTAKES = { 1 => 0.2, 2 => 0.07, 3 => 0.0 }.freeze
     RESPONDS = { 1 => 0.6, 2 => 0.9, 3 => 1.0 }.freeze
-    # Ações na fase principal num mesmo pedido: depois disso, vai para a batalha ou encerra (um
-    # efeito que dá para ativar sem fim não prende o turno).
     MAX_ACTIONS = 15
 
-    # Tipos de carta e posições (TYPE_* e POS_* do ocgapi_constants.h).
     MONSTER = 0x1
     TRAP = 0x4
     QUICKPLAY = 0x10000
@@ -24,27 +12,27 @@ module Bots
     ATTACK = 0x1
     DEFENSE = 0x4
 
-    # As dicas da pergunta (HINTMSG_*; duel/hints.ts no front). Escolher o alvo do ataque, e as
-    # escolhas que são boas para o dono da carta: pôr na mão, invocar, equipar, pôr no campo.
-    # As outras (destruir, banir, descartar, tributar...) são ruins para o dono.
     ATTACK_TARGET = 549
     GOOD_FOR_OWNER = [ 506, 508, 509, 518, 527 ].freeze
 
-    # As perguntas que têm regra aqui; as outras vão para o robô.
     RULES = %i[select_idlecmd select_battlecmd select_card select_unselect_card select_tribute select_chain
                select_effectyn select_yesno select_position sort_card sort_chain].freeze
 
-    # Cartas que só valem a pena em certa hora (passcode => quando).
+    DARK_HOLE = 53_129_443
+    HEAVY_STORM = 19_613_556
+    GIANT_TRUNADE = 42_703_248
+    MYSTICAL_SPACE_TYPHOON = 5_318_639
+    TWISTER = 45_939_841
+    DUST_TORNADO = 60_082_869
     CAREFUL = {
-      53129443 => :behind_in_monsters, # Dark Hole: destrói todos os monstros
-      19613556 => :behind_in_spells,   # Heavy Storm: destrói todas as magias e armadilhas
-      42703248 => :behind_in_spells,   # Giant Trunade: devolve todas as magias e armadilhas
-      5318639 => :their_spells,        # Mystical Space Typhoon
-      45939841 => :their_spells,       # Twister
-      60082869 => :their_spells        # Dust Tornado
+      DARK_HOLE => :behind_in_monsters,
+      HEAVY_STORM => :behind_in_spells,
+      GIANT_TRUNADE => :behind_in_spells,
+      MYSTICAL_SPACE_TYPHOON => :their_spells,
+      TWISTER => :their_spells,
+      DUST_TORNADO => :their_spells
     }.freeze
 
-    # codes: as cartas do deck do computador, para declarar um nome quando a carta pede.
     def initialize(team:, skill:, random:, codes:)
       @team = team
       @skill = skill
@@ -53,7 +41,6 @@ module Bots
       @activated = Hash.new(0)
     end
 
-    # A escolha para a pergunta da mesa (o JSON que a tela mandaria).
     def choose(view)
       new_turn(view[:turn])
       @view = view
@@ -64,12 +51,10 @@ module Bots
       send(type, prompt)
     end
 
-    # Ao acaso entre as opções válidas.
     def guess(prompt) = @guesser.choose(prompt)
 
     private
 
-    # As contas da fase principal valem por turno.
     def new_turn(turn)
       return if turn == @turn
 
@@ -78,7 +63,6 @@ module Bots
       @activated.clear
     end
 
-    # Fase principal: uma ação por pergunta, até não ter mais o que fazer.
     def select_idlecmd(prompt)
       @actions += 1
       action = (special_summon(prompt) || activate(prompt) || normal_summon(prompt) || set_monster(prompt) ||
@@ -91,8 +75,6 @@ module Bots
       { command: "spsummon", index: } if index
     end
 
-    # Magias e efeitos de monstro, menos o que é para a hora certa: armadilha fica para o turno
-    # do oponente e a carta de CAREFUL só quando vale a pena.
     def activate(prompt)
       index = prompt[:activatable].each_index.find do |i|
         card = prompt[:activatable][i]
@@ -115,8 +97,6 @@ module Bots
       end
     end
 
-    # O mais forte. Com Tributo, só se fica mais forte que o melhor que já está no campo; mais
-    # fraco que o mais forte do oponente, só se não der para baixar um monstro no lugar.
     def normal_summon(prompt)
       cards = prompt[:summonable]
       strongest = monsters(mine).map { |card| card[:atk].to_i }.max.to_i
@@ -132,21 +112,17 @@ module Bots
 
     def no_tribute?(code) = level_of(code) <= 4
 
-    # Baixa o de mais DEF entre os que não pedem Tributo.
     def set_monster(prompt)
       options = prompt[:msetable].each_index.select { |i| no_tribute?(prompt[:msetable][i][:code]) }
       index = options.max_by { |i| defense_of(prompt[:msetable][i][:code]) }
       { command: "mset", index: } if index
     end
 
-    # Baixa armadilha e Magia Rápida; as outras magias ficam na mão para quando servirem.
     def set_spell_or_trap(prompt)
       index = prompt[:ssetable].each_index.find { |i| type?(prompt[:ssetable][i][:code], TRAP | QUICKPLAY) }
       { command: "sset", index: } if index
     end
 
-    # Antes da batalha, vira para o ataque quem vence o mais forte do oponente; depois dela, vira
-    # para a defesa quem perderia.
     def reposition(prompt)
       index = prompt[:repositionable].each_index.find do |i|
         card = mine[:monsters][prompt[:repositionable][i][:sequence]]
@@ -168,8 +144,6 @@ module Bots
       guess(prompt)
     end
 
-    # Ataca quando destrói algo sem perder o monstro (ou ataca direto). O alvo fica guardado
-    # para a pergunta seguinte, a do alvo do ataque.
     def select_battlecmd(prompt)
       attack = prompt[:attackable].each_index.filter_map { |i| plan_attack(prompt[:attackable][i], i) }.max_by(&:last)
       if attack
@@ -182,7 +156,6 @@ module Bots
       { command: "attack", index: 0 }
     end
 
-    # [índice, alvo (nil é direto), quanto vale]. Nil quando não vale atacar.
     def plan_attack(attacker, index)
       power = mine[:monsters][attacker[:sequence]]&.dig(:atk).to_i
       targets = theirs[:monsters].each_with_index.filter_map { |card, sequence| [ sequence, card ] if card }
@@ -192,8 +165,6 @@ module Bots
       [ index, sequence, value ] if sequence
     end
 
-    # Quanto vale atacar a carta: o ATK dela quando ela cai e o atacante fica. Virada para
-    # baixo, só um atacante forte arrisca. Nil quando não vale.
     def target_value(card, power)
       return (power >= 1900 ? 1 : nil) if card[:face_down]
 
@@ -201,7 +172,6 @@ module Bots
       card[:atk].to_i + 1 if power > guard
     end
 
-    # O alvo do ataque é o planejado (ou o mais fraco). Nas outras, as de melhor nota.
     def select_card(prompt)
       cards = prompt[:cards]
       if prompt[:hint] == ATTACK_TARGET
@@ -212,21 +182,18 @@ module Bots
       { indexes: ranked.first(prompt[:min].clamp(1, cards.size)) }
     end
 
-    # Uma carta por vez, a de melhor nota, até a engine deixar concluir.
     def select_unselect_card(prompt)
       return { index: -1 } if prompt[:finishable] || prompt[:selectable].empty?
 
       { index: prompt[:selectable].each_index.max_by { |i| score(prompt[:selectable][i], prompt[:hint]) } }
     end
 
-    # Nota para escolher a carta: o valor dela, a favor de quem a escolha é boa.
     def score(card, hint)
       value = value_of(card)
       good_for_owner = GOOD_FOR_OWNER.include?(hint)
       (card[:controller] == @team) == good_for_owner ? value : -value
     end
 
-    # Monstro vale o ATK (o da mesa, se está à vista); o resto, um valor médio.
     def value_of(card)
       on_field = side(card[:controller])[:monsters][card[:sequence]] if card[:location] == Duel::Query::MONSTERS
       return on_field[:atk].to_i if on_field&.key?(:atk)
@@ -235,14 +202,11 @@ module Bots
       type?(card[:code], MONSTER) ? attack_of(card[:code]) : 1000
     end
 
-    # Tributa os mais fracos.
     def select_tribute(prompt)
       indexes = RandomPlayer.tributes(prompt, prompt[:cards].each_index.sort_by { |i| value_of(prompt[:cards][i]) })
       indexes ? { indexes: } : guess(prompt)
     end
 
-    # Gatilho do próprio computador (spe_count) é quase sempre bom. Do resto, ativa armadilha e
-    # Magia Rápida quando o oponente ataca ou invoca; Contra-Armadilha quando ele ativa algo.
     def select_chain(prompt)
       chains = prompt[:chains]
       return { index: 0 } if prompt[:forced] || prompt[:spe_count].to_i.positive?
@@ -252,7 +216,6 @@ module Bots
       { index: index || -1 }
     end
 
-    # Os tipos de carta que valem para responder ao último lance do oponente, ou nil.
     def response_types
       event = @view[:events].to_a.reverse.find { |item| %w[attack summon chain chain_solved].include?(item[:type]) }
       return unless event && event[:type] != "chain_solved"
@@ -266,7 +229,6 @@ module Bots
     def select_effectyn(_prompt) = { yes: true }
     def select_yesno(_prompt) = { yes: true }
 
-    # Em ataque quando vence o mais forte do oponente ou o ATK passa a DEF; senão, em defesa.
     def select_position(prompt)
       attack = attack_of(prompt[:code]) >= threat || attack_of(prompt[:code]) >= defense_of(prompt[:code])
       preferred = attack ? [ ATTACK, DEFENSE ] : [ DEFENSE, ATTACK ]
@@ -283,15 +245,12 @@ module Bots
     def monsters(side) = side[:monsters].compact
     def spells(side) = [ *side[:spells], side[:field_spell] ].compact
 
-    # O ATK do monstro mais forte do oponente com a face para cima (0 sem nenhum).
     def threat = monsters(theirs).reject { |card| card[:face_down] }.map { |card| card[:atk].to_i }.max.to_i
 
     def best_index(cards, &)
       cards.each_index.max_by { |i| yield cards[i] }
     end
 
-    # Os dados da carta pela engine. Carta desconhecida (ou escondida, código 0) vale 0; ATK e
-    # DEF "?" (negativos na engine) também.
     def card(code) = Duel::Engine.cards.find(code)
     def attack_of(code) = [ card(code)&.attack || 0, 0 ].max
     def defense_of(code) = [ card(code)&.defense || 0, 0 ].max

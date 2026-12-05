@@ -46,6 +46,26 @@ aqui deve ser possível vencer."
    entre as opções válidas, como o robô dos testes (`Bots::RandomPlayer`, que saiu de
    `test/support` para `app/`). Nos alunos, 20% das escolhas são ao acaso de propósito e só 60%
    das armadilhas saem na hora; nos chefes, 7% e 90%; nas lendas, nenhuma e todas.
+   As regras, em detalhe (`Bots::Player`; GXP-188):
+   - **Fase principal:** uma ação por pergunta, com um limite por turno, para um efeito que dá
+     para ativar sem fim não prender o turno. Invoca o monstro mais forte; com Tributo, só se
+     ficar mais forte que o melhor que já está no campo; mais fraco que o mais forte do
+     oponente, só se não der para baixar um monstro no lugar. Baixa o de mais DEF entre os que
+     não pedem Tributo, e baixa armadilha e Magia Rápida (as outras magias ficam na mão).
+   - **Cartas para a hora certa:** Dark Hole só atrás em monstros; Heavy Storm e Giant Trunade
+     só atrás em magias e armadilhas; Mystical Space Typhoon, Twister e Dust Tornado só com
+     magia ou armadilha do oponente no campo. Armadilha fica para o turno do oponente.
+   - **Batalha:** ataca quando destrói algo sem perder o monstro (ou direto) e lembra o alvo
+     para a pergunta seguinte; carta virada para baixo, só um atacante forte arrisca. Antes da
+     batalha, vira para o ataque quem vence o mais forte do oponente; depois, vira para a
+     defesa quem perderia. Fica em ataque quando vence o mais forte do oponente ou quando o ATK
+     passa a DEF.
+   - **Escolhas de carta:** a nota é o ATK do monstro à vista (o resto vale um valor médio), a
+     favor de quem a escolha é boa pela dica da engine (pôr na mão, invocar, equipar, pôr no
+     campo e o alvo do ataque são bons para o dono; destruir, banir, descartar e tributar são
+     ruins). Tributa os mais fracos. Carta escondida ou desconhecida, e ATK ou DEF "?", valem 0.
+   - **Corrente:** o gatilho do próprio computador quase sempre vale; armadilha e Magia Rápida
+     quando o oponente ataca ou invoca; Contra-Armadilha quando ele ativa algo.
 8. **No `Matches::Game`:** o lugar do computador é um `match_players` sem conta e com o
    `character` preenchido. Depois de cada resposta, o jogo responde sozinho tudo o que é do
    computador até a pergunta voltar para o jogador. Se a engine recusar a jogada dele, ele
