@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { mockSession, PLAYER } from "./support.ts";
+import { expectAccessible, mockSession, PLAYER } from "./support.ts";
 
 const STALE_LINK = {
   error: { status: 422, message: "Link vencido ou inválido. Peça outro e-mail." },
@@ -46,8 +45,7 @@ test("senha nova: link vencido oferece pedir outro, e a tela passa no axe", asyn
     "href",
     "/esqueci-a-senha",
   );
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 });
 
 test("confirmar e-mail: confirma assim que abre o link", async ({ page }) => {

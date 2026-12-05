@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, NavLink, useParams, useSearchParams } from "react-router";
 import { useSession } from "../account/session.ts";
-import { PageNotice, SignInFirst } from "../PageNotice.tsx";
+import { LoadError, PageNotice, SignInFirst } from "../PageNotice.tsx";
 import { usePageTitle } from "../pageTitle.ts";
 import { ActionDialog } from "./AdminDialogs.tsx";
 import {
@@ -91,6 +91,9 @@ function UserSearch() {
         <input
           id="admin-q"
           type="search"
+          enterKeyHint="search"
+          autoCapitalize="none"
+          spellCheck={false}
           autoComplete="off"
           value={text}
           onChange={(event) => setText(event.target.value)}
@@ -98,9 +101,7 @@ function UserSearch() {
         <button type="submit">Buscar</button>
       </form>
       {users.isError && (
-        <p role="alert" className="form-error">
-          {users.error.message}
-        </p>
+        <LoadError what="os jogadores" error={users.error} onRetry={() => void users.refetch()} />
       )}
       {users.data?.length === 0 && <p>Nenhum jogador encontrado.</p>}
       <ul className="admin-list">
@@ -476,9 +477,11 @@ function ActionHistory() {
         )}
       </div>
       {actions.isError && (
-        <p role="alert" className="form-error">
-          {actions.error.message}
-        </p>
+        <LoadError
+          what="o histórico"
+          error={actions.error}
+          onRetry={() => void actions.refetch()}
+        />
       )}
       {actions.isSuccess && rows.length === 0 && <p>Nenhuma ação com estes filtros.</p>}
       <ActionRows actions={rows} />

@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { mockSession } from "./support.ts";
+import { expectAccessible, mockSession } from "./support.ts";
 
 const character = (
   id: string,
@@ -108,8 +107,7 @@ test("o deck do personagem vencido vira receita: cria o deck e diz o que falta, 
     "href",
     "/decks/7",
   );
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 });
 
 test("sem login, pede para entrar", async ({ page }) => {
@@ -142,8 +140,7 @@ test("a lista em grupos, na ordem: vencido, liberado e bloqueado com a dica", as
   await expect(page.getByRole("button", { name: "Duelar contra Yugi" })).toHaveCount(0);
   // O Yugi é o 14º da lista, mesmo no grupo dele.
   await expect(page.locator("ol.characters").nth(1)).toHaveAttribute("start", "14");
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 });
 
 test("duelar abre o modal do deck e começa o duelo com o deck escolhido", async ({ page }) => {
@@ -163,8 +160,7 @@ test("duelar abre o modal do deck e começa o duelo com o deck escolhido", async
   const dialog = page.getByRole("dialog", { name: "Duelar contra Syrus" });
   await expect(dialog).toContainText("Deck dele: Deck de Syrus.");
   await expect(page).toHaveURL(/duelar=syrus/);
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
   await dialog.getByLabel("Seu deck").selectOption("Heróis");
   await dialog.getByRole("button", { name: "Começar o duelo" }).click();
 
@@ -291,10 +287,7 @@ test("com uma sala aberta, duelar pergunta antes do modal do deck e manda trocar
   await page.getByRole("button", { name: "Duelar contra Syrus" }).click();
   const question = page.getByRole("dialog", { name: "Você já está na sala ABC234" });
   await expect(question).toContainText("Apagar essa sala e duelar contra Syrus?");
-  const results = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-    .analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
   await question.getByRole("button", { name: "Cancelar" }).click();
   await expect(question).toBeHidden();
   await expect(page).not.toHaveURL(/duelar=/);

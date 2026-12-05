@@ -1,8 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { mockSession } from "./support.ts";
+import { expectAccessible, mockSession } from "./support.ts";
 
-const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const COUNTS = { new: 2, seen: 1, resolved: 0, discarded: 0 };
 
 const FIRST = {
@@ -111,8 +109,7 @@ test("a lista mostra os reports, filtra por estado, motivo, carta e data e passa
   await expect(page.getByRole("link", { name: "Report nº 12" })).toBeVisible();
   await expect(page.getByText("Sem login")).toBeVisible();
   await expect(page.getByRole("option", { name: "Novo (2)" })).toBeAttached();
-  const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 
   await page.getByLabel("Estado").selectOption("seen");
   await expect(page).toHaveURL(/estado=seen/);
@@ -156,8 +153,7 @@ test("o detalhe mostra o texto como texto, o que veio junto e o replay do lado d
   await expect(
     page.getByText("Partida 5, seq 7, turno 4, fase main1, pergunta select_chain."),
   ).toBeVisible();
-  const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 });
 
 test("a triagem muda o estado e a nota, e o histórico mostra a mudança", async ({ page }) => {
