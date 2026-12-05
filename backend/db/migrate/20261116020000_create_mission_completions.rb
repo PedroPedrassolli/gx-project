@@ -1,7 +1,3 @@
-# Missões e códigos secretos (GXP-89; db/seeds/missoes.yml e Economy::Missions): as missões
-# que cada jogador concluiu (a que repete, uma vez por período), com a carta que ganhou; os
-# códigos que ele já digitou na loja; e a vitória que conta para missão, marcada no jogador
-# da partida.
 class CreateMissionCompletions < ActiveRecord::Migration[8.1]
   def change
     create_table :mission_completions do |t|

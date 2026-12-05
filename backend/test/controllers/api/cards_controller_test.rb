@@ -18,7 +18,6 @@ class Api::CardsControllerTest < ActionDispatch::IntegrationTest
       _(response.parsed_body["meta"]["total"]).must_equal 5
       _(data.last).must_equal({ "id" => card_id(200), "code" => 200, "name" => "Trap Hole", "card_type" => "Trap",
                                 "property" => "Normal", "banlist" => "limited", "image" => 200 })
-      # A carta do anime vem com a imagem publicada pelo código da engine (GXP-142).
       _(data.find { |card| card["name"] == "Clear Wall" }).must_equal({ "id" => card_id(900), "code" => 900, "name" => "Clear Wall", "image" => 900 })
     end
 
@@ -120,7 +119,6 @@ class Api::CardsControllerTest < ActionDispatch::IntegrationTest
       etag = response.headers["ETag"]
 
       _(response.headers["Cache-Control"].split(", ")).must_include "s-maxage=3600"
-      # A cópia velha vale 30 dias: quem volta depois de muito tempo não espera o servidor acordar.
       _(response.headers["Cache-Control"]).must_include "stale-while-revalidate=2592000"
       _(response.headers["Cache-Control"]).must_include "public"
       get api_cards_path, params: { q: "trap" }, headers: { "If-None-Match" => etag }

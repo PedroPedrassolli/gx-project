@@ -10,18 +10,18 @@ describe Duel::CardSummary do
   end
 
   it "escreve os tipos do monstro na ordem do catálogo e deixa o ? sem número" do
-    synchro = Duel::CardSummary.call(50091196) # Formula Synchron
+    synchro = Duel::CardSummary.call(50091196)
     _(synchro.values_at(:monster_types, :race, :attribute)).must_equal [ [ "Synchro", "Tuner", "Effect" ], "Machine", "LIGHT" ]
-    _(Duel::CardSummary.call(10000).values_at(:atk, :def)).must_equal [ nil, nil ] # Ten Thousand Dragon: ATK e DEF ?
+    _(Duel::CardSummary.call(10000).values_at(:atk, :def)).must_equal [ nil, nil ]
   end
 
   it "dá a propriedade da magia e da armadilha" do
-    _(Duel::CardSummary.call(46173679)[:property]).must_equal "Quick-Play" # Fires of Doomsday
-    _(Duel::CardSummary.call(4931121).values_at(:card_type, :property)).must_equal [ "Trap", "Normal" ] # Full Force Virus
+    _(Duel::CardSummary.call(46173679)[:property]).must_equal "Quick-Play"
+    _(Duel::CardSummary.call(4931121).values_at(:card_type, :property)).must_equal [ "Trap", "Normal" ]
   end
 
   it "não dá imagem para a carta do anime e devolve nil para o código que não existe" do
-    _(Duel::CardSummary.call(511000005)).wont_include :image # Toy Soldier, do anime
+    _(Duel::CardSummary.call(511000005)).wont_include :image
     _(Duel::CardSummary.call(1)).must_be_nil
   end
 end

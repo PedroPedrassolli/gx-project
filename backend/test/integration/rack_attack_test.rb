@@ -1,7 +1,6 @@
 require "test_helper"
 
 class RackAttackTest < ActionDispatch::IntegrationTest
-  # Nos testes o cache é nulo; aqui os contadores precisam de um de verdade.
   before do
     @store = Rack::Attack.cache.store
     Rack::Attack.cache.store = ActiveSupport::Cache::MemoryStore.new
@@ -10,7 +9,6 @@ class RackAttackTest < ActionDispatch::IntegrationTest
 
   def log_in(email) = post(api_session_path, params: { email:, password: "errada123" }, as: :json)
 
-  # Hora fixa: o contador do Rack::Attack começa de novo a cada minuto (ou hora) cheio.
   def at_noon(&) = travel_to(Time.zone.local(2026, 11, 8, 12), &)
 
   it "barra o 6º login no mesmo e-mail dentro de 1 minuto, com mensagem em português" do

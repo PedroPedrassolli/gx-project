@@ -5,12 +5,10 @@ class Duel::SessionTest < ActiveSupport::TestCase
   let(:responses) { recording[:responses].map { |hex| [ hex ].pack("H*") } }
   let(:cache) { Duel::EngineCache.new(4) }
 
-  # Como o servidor monta a sessão a cada ação: dados do banco + o cache da instância.
   def session(given, id: "duelo-1", cache: self.cache)
     Duel::Session.new(id:, seed: recording[:seed], decks: recording[:decks], responses: given, cache:)
   end
 
-  # Mensagens de referência: o duelo refeito do zero, sem cache nenhum.
   def reference(step)
     session(responses.first(step), id: "referência", cache: Duel::EngineCache.new(1)).respond(responses[step])
   end

@@ -13,7 +13,6 @@ class Economy::DuelRewardsTest < ActiveSupport::TestCase
 
   before { load_starter_deck_cards }
 
-  # Uma partida entre os dois, com o Jaden no time 0; turns e minutes dizem quanto ela durou.
   def match(turns: 6, minutes: 10)
     @room ||= Room.create!(owner: jaden, code: Room.new_code).tap do |room|
       [ jaden, syrus ].each_with_index do |user, seat|
@@ -25,7 +24,6 @@ class Economy::DuelRewardsTest < ActiveSupport::TestCase
     Matches::Start.new(@room, first_seat: 0).call.tap { |match| match.update!(turn: turns, started_at: minutes.minutes.ago) }
   end
 
-  # O Syrus desiste: o Jaden vence (sem as formas de vencer, que são só da engine).
   def surrender(match) = Matches::Game.new(match).surrender!(1)
 
   def rewards(user, match) = match.players.find_by!(user:).rewards
@@ -35,14 +33,10 @@ class Economy::DuelRewardsTest < ActiveSupport::TestCase
     surrender(played)
 
     won = rewards(jaden, played)
-    # Os prêmios do GX Project e, como ninguém jogou nada, os bônus de vencer sem magia, sem
-    # armadilha e sem Invocação-Especial (15, 15 e 10).
     assert_equal({ "prize" => 300, "win_prize" => 200, "level" => 2, "turns" => 12, "network_win" => 50, "duelist" => 90,
                    "no_spells" => 15, "no_traps" => 15, "no_special" => 10 },
                  won["lines"].to_h { |line| line.values_at("key", "dp") })
-    # 694 DP sobem o Jaden para o nível 3 (a cada 300), e cada nível novo paga 100.
     assert_equal [ 894, [], 894, 3 ], won.values_at("total", "cuts", "balance", "level")
-    # Quem perde leva o prêmio do duelo e os bônus de sempre: dá para uns três pacotes.
     assert_equal({ "prize" => 300, "level" => 2, "loss" => 10, "turns" => 6 }, rewards(syrus, played)["lines"].to_h { |line| line.values_at("key", "dp") })
     assert_equal [ 418, 418, 2 ], rewards(syrus, played).values_at("total", "balance", "level")
     assert_equal [ [ "duel", "partida:#{played.id}", 694 ], [ "level_up", "nivel:3", 200 ] ],
@@ -78,7 +72,6 @@ class Economy::DuelRewardsTest < ActiveSupport::TestCase
     surrender(match(turns: 2))
     assert_equal [ 10, [ "short" ] ], rewards(jaden, Match.last).then { |data| [ data["total"], data["cuts"].pluck("key") ] }
 
-    # O 4º duelo do dia contra o Syrus paga a soma inteira das linhas, sem corte.
     3.times { surrender(match) }
     data = rewards(jaden, Match.last)
     assert_equal [ [], data["lines"].sum { |line| line["dp"] } ], [ data["cuts"], data["total"] - data["level_ups"].sum { |line| line["dp"] } ]
@@ -89,7 +82,6 @@ class Economy::DuelRewardsTest < ActiveSupport::TestCase
     played = match
     surrender(played)
 
-    # 290 + 694 = 984 DP ganhos: nível 4, três níveis de uma vez.
     assert_equal [ { "key" => "level_up", "label" => "Subiu para o nível 4", "dp" => 300 } ], rewards(jaden, played)["level_ups"]
     assert_equal [ 994, 4, 994, 984 ], [ rewards(jaden, played)["total"], jaden.reload.level, Economy::Ledger.balance(jaden), jaden.dp_earned ]
   end
@@ -132,8 +124,6 @@ class Economy::DuelRewardsTest < ActiveSupport::TestCase
     again.update!(status: "finished", winner_team: 0, finish_reason: "duel", win_reason: 1, finished_at: Time.current)
     Economy::DuelRewards.new(again, [ { lp: 8000, deck: 30 }, { lp: 0, deck: 30 } ]).call
 
-    # Sem dano sofrido (27), em 6 turnos (31), com o deck inicial, que só tem monstros Guerreiro
-    # (83) e nenhuma carta da banlist (99), e sem tributo nem invocação (101 a 103).
     assert_equal [ 27, 31, 83, 99, 101, 102, 103 ], jaden.user_challenges.order(:number).pluck(:number)
     assert_empty syrus.user_challenges
   end

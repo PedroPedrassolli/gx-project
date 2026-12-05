@@ -1,16 +1,9 @@
 require "test_helper"
 
-# Teste de contrato do Destiny Draw (destiny_draw.lua), com a regra do jogo de referência: com
-# PV até 4000 e o lado em apuros no campo, se a situação não virar até a segunda Fase de
-# Compra, o duelista da vez pode comprar uma das cartas Destiny que marcou. Uma vez por
-# duelo para cada lado, inclusive no Tag. Vem ligado por padrão.
 class Duel::DestinyDrawTest < ActiveSupport::TestCase
   MONSTER_REBORN, PREMATURE_BURIAL, CALL_OF_THE_HAUNTED = 83764718, 70828912, 97077563
   MOKEY_MOKEY, LUSTER_DRAGON = 27288416, 11091375
 
-  # O lado 0 não tem monstros: só magias que não dá para usar aqui (Monster Reborn sem
-  # monstro no cemitério) e as cartas Destiny no fundo do deck, que só saem pela regra.
-  # O lado 1 tem Mokey Mokey (ATK 300): ataca direto todo turno, e o lado 0 fica em apuros.
   let(:helpless) { { main: [ PREMATURE_BURIAL ] * 3 + [ MONSTER_REBORN ] * 37, destiny: [ PREMATURE_BURIAL ] } }
   let(:mokeys) { { main: [ MOKEY_MOKEY ] * 40 } }
 
@@ -18,18 +11,15 @@ class Duel::DestinyDrawTest < ActiveSupport::TestCase
     Duel::BotMatch.new(seed: [ 1, 2, 3, 4 ], decks:, starting_lp:, destiny: [ answer, true ], **rules).play
   end
 
-  # Turnos em que o lado 0 ouviu a pergunta do Destiny Draw.
   def asked(result)
     result.questions.select { |_, side, description| side.zero? && description == Duel::Engine::DESTINY_DRAW_QUESTION }.map(&:first)
   end
 
-  # O que o lado 0 comprou em cada turno.
   def draws(result)
     result.draws.select { |turn, side, _| turn.positive? && side.zero? }.to_h { |turn, _, cards| [ turn, cards ] }
   end
 
   describe "no 1x1" do
-    # Turno 3: primeira Fase de Compra em apuros. Turno 5: a segunda.
     it "pergunta na segunda Fase de Compra seguida em apuros, não na primeira" do
       assert_equal 5, asked(play([ helpless, mokeys ])).first
     end
@@ -68,7 +58,6 @@ class Duel::DestinyDrawTest < ActiveSupport::TestCase
   end
 
   describe "no Tag" do
-    # A2 marcou outra carta como Destiny. Ordem dos turnos do lado 0: A1 (1, 5, 9) e A2 (3, 7, 11).
     let(:partner) { { main: [ CALL_OF_THE_HAUNTED ] * 3 + [ MONSTER_REBORN ] * 37, destiny: [ CALL_OF_THE_HAUNTED ] } }
 
     it "usa as cartas Destiny do duelista da vez" do

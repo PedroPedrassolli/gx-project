@@ -11,7 +11,6 @@ class Api::MatchesControllerTest < ActionDispatch::IntegrationTest
 
   let(:jaden) { player("Jaden") }
   let(:syrus) { player("Syrus") }
-  # A partida começa como no jogo: sala, decks iniciais e os dois prontos.
   let(:match) do
     load_starter_deck_cards
     room = Room.create!(owner: jaden, code: "ABC234")
@@ -21,7 +20,6 @@ class Api::MatchesControllerTest < ActionDispatch::IntegrationTest
     end
     Matches::Start.new(room).call
   end
-  # Quem começa saiu no sorteio.
   let(:first) { User.find(match.players.find_by!(team: 0).user_id) }
   let(:second) { User.find(match.players.find_by!(team: 1).user_id) }
 
@@ -76,7 +74,6 @@ class Api::MatchesControllerTest < ActionDispatch::IntegrationTest
     answer(other, { command: "end" })
     assert_equal [ 409, "Não é a sua vez." ], [ other.response.status, other.response.parsed_body.dig("error", "message") ]
 
-    # Quem não joga a partida nem fica sabendo que ela existe.
     outsider = session_for(player("Chazz"))
     answer(outsider, { command: "end" })
     assert_equal 404, outsider.response.status
@@ -153,13 +150,11 @@ class Api::MatchesControllerTest < ActionDispatch::IntegrationTest
     data = session.response.parsed_body["data"]
     assert_equal [ 200, 1, 1, 0, "surrender" ], [ session.response.status, data["turn"], data["turns"], data["you"], data["finish_reason"] ]
     assert_equal [ 1 ], data["frames"].map { |frame| frame.dig("view", "turn") }.uniq
-    # A partida acabada não muda: o navegador guarda por um dia.
     assert_equal "max-age=86400, private", session.response.headers["Cache-Control"]
 
     outsider = session_for(player("Chazz"))
     outsider.get replay_api_match_path(match)
     assert_equal 404, outsider.response.status
-    # Turno que não é número (até um hash na URL) cai no primeiro, sem erro 500.
     session.get "#{replay_api_match_path(match)}?turn[a]=1"
     assert_equal [ 200, 1 ], [ session.response.status, session.response.parsed_body.dig("data", "turn") ]
   end

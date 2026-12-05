@@ -1,12 +1,6 @@
 require "test_helper"
 
-# Teste de contrato da engine: um duelo inteiro entre dois bots, com semente e decks
-# fixos, termina sempre do mesmo jeito. Se a engine ou os scripts mudarem de
-# comportamento (ex.: numa atualização), este teste avisa.
 class Duel::BotDuelTest < ActiveSupport::TestCase
-  # O duelo gravado do /up/engine (app/services/duel/health_check_duel.json): monstros
-  # Normais e de efeito, magias e armadilhas clássicas, numa ordem fixa (a engine não
-  # embaralha no começo); o time 1 usa a mesma lista girada.
   let(:recording) { Duel::HealthCheck.recording }
   let(:match) { Duel::BotMatch.new(seed: recording[:seed], decks: recording[:decks]) }
 

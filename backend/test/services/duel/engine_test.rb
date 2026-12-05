@@ -1,13 +1,11 @@
 require "test_helper"
 
 class Duel::EngineTest < ActiveSupport::TestCase
-  # 20 cartas clássicas (monstros Normais e alguns de efeito), duas vezes.
   DECK = ([ 70781052, 91152256, 69140098, 14898066, 97590747, 11091375, 15025844, 13039848,
             43096270, 69247929, 12493482, 5053103, 49881766, 89631139, 46986414, 26202165,
             54652250, 71413901, 83011277, 74131780 ] * 2).freeze
 
   let(:seed) { [ 1, 2, 3, 4 ] }
-  # O time 1 tem um monstro de Fusão no Extra Deck (Flame Swordsman).
   let(:decks) { [ { main: DECK }, { main: DECK.reverse, extra: [ 45231177 ] } ] }
   let(:no_chain) { [ -1 ].pack("l<") }
 
@@ -15,7 +13,6 @@ class Duel::EngineTest < ActiveSupport::TestCase
 
   after { subject.close }
 
-  # Liga o duelo, manda as respostas e devolve todas as mensagens como [tipo, bytes].
   def play(engine, responses)
     messages = engine.start.advance
     responses.each do |response|

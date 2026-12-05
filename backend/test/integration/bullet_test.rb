@@ -1,7 +1,5 @@
 require "test_helper"
 
-# Garante que o Bullet continua ligado nos testes de API: uma consulta por deck (N+1)
-# precisa derrubar a requisição.
 class BulletTest < ActionDispatch::IntegrationTest
   class DecksWithNPlusOneController < ActionController::API
     def index

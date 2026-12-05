@@ -1,7 +1,3 @@
-# Economia (GXP-85; ADR 0005): o razão de DP, em que cada mudança de saldo é uma linha nova com
-# o saldo depois dela e uma chave que não se repete por jogador; o nível e o DP ganho do
-# jogador; os bônus de cada duelo no jogador da partida; e o motivo da vitória que a engine deu
-# (PV, deck vazio, Exodia...).
 class CreateDpTransactions < ActiveRecord::Migration[8.1]
   def change
     create_table :dp_transactions do |t|

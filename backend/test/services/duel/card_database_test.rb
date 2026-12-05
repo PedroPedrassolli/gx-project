@@ -5,7 +5,7 @@ class Duel::CardDatabaseTest < ActiveSupport::TestCase
 
   describe "#strings" do
     it "traz os textos dos efeitos, na ordem; carta desconhecida não tem nenhum" do
-      strings = subject.strings(74191942) # Painful Choice
+      strings = subject.strings(74191942)
 
       assert_equal [ "Select 5 cards from your Deck", "Select 1 card to add to your opponent's hand" ], strings.first(2)
       assert_equal 16, strings.size
@@ -15,7 +15,7 @@ class Duel::CardDatabaseTest < ActiveSupport::TestCase
 
   describe "#texts" do
     it "traz o nome e o texto da carta, e nil para código que não existe" do
-      name, text = subject.texts(73915052) # Sheep Token
+      name, text = subject.texts(73915052)
 
       assert_equal "Sheep Token", name
       assert_match(/Scapegoat/, text)
@@ -25,7 +25,7 @@ class Duel::CardDatabaseTest < ActiveSupport::TestCase
 
   describe "#find" do
     it "traz os dados de um monstro Normal" do
-      card = subject.find(46986414) # Dark Magician
+      card = subject.find(46986414)
       assert_equal [ 17, 2500, 2100, 7 ], [ card.type, card.attack, card.defense, card.level ]
     end
 
@@ -34,12 +34,12 @@ class Duel::CardDatabaseTest < ActiveSupport::TestCase
     end
 
     it "separa nível e escalas de pêndulo" do
-      card = subject.find(16178681) # Odd-Eyes Pendulum Dragon
+      card = subject.find(16178681)
       assert_equal [ 7, 4, 4, [ 153, 4338 ] ], [ card.level, card.lscale, card.rscale, card.setcodes ]
     end
 
     it "lê as setas do Link da DEF" do
-      card = subject.find(1861629) # Decode Talker
+      card = subject.find(1861629)
       assert_equal [ 0, 133 ], [ card.defense, card.link_marker ]
     end
 

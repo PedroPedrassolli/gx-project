@@ -25,9 +25,6 @@ describe Characters::Roster do
     _(Characters::Roster.find("yugi").victory_bonus).must_equal 840
   end
 
-  # Os decks contra o pool do jogo (cartas.yml e cobertura.yml), sem banco: toda carta tem
-  # código na engine e o deck segue as regras de tamanho e cópias. A banlist não vale: os
-  # decks dos personagens no jogo de referência também não seguem.
   describe "os decks" do
     def self.pool
       @pool ||= begin

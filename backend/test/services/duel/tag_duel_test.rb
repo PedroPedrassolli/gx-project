@@ -1,10 +1,6 @@
 require "test_helper"
 
-# Teste de contrato do Tag: dois duelistas por lado, na ordem A1 → B1 → A2 → B2. O campo e
-# o PV são da dupla; mão e deck são de cada duelista.
 class Duel::TagDuelTest < ActiveSupport::TestCase
-  # Um monstro Normal diferente por duelista, para saber de quem é cada compra:
-  # Mokey Mokey, Luster Dragon, Petit Moth e Gene-Warped Warwolf.
   A1, B1, A2, B2 = 27288416, 11091375, 58192742, 69247929
   NAMES = { A1 => :a1, B1 => :b1, A2 => :a2, B2 => :b2 }.freeze
 

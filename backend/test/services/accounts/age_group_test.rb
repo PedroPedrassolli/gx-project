@@ -28,7 +28,6 @@ class Accounts::AgeGroupTest < ActiveSupport::TestCase
   end
 
   it "usa o dia de hoje no fuso de São Paulo" do
-    # 2h de 9/11 em UTC ainda é 23h de 8/11 em São Paulo: a pessoa não fez 13 anos.
     travel_to Time.utc(2026, 11, 9, 2) do
       _(Accounts::AgeGroup.for(Date.new(2013, 11, 9))).must_be_nil
     end

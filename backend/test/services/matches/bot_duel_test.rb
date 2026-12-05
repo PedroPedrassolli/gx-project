@@ -1,9 +1,5 @@
 require "test_helper"
 
-# Duelos inteiros do computador (Bots::Player) contra o robô que escolhe ao acaso, pelo mesmo
-# caminho da API (Matches::Game): o computador responde sozinho tudo o que é dele, no mesmo
-# pedido da jogada do outro lado. Confere que ele termina os duelos sem desistir e que joga
-# melhor que o acaso.
 class Matches::BotDuelTest < ActiveSupport::TestCase
   MAX_RESPONSES = 3000
   SEEDS = Rails.root.join("db/seeds/jogo")
@@ -13,14 +9,12 @@ class Matches::BotDuelTest < ActiveSupport::TestCase
 
   before { Duel::Engine.any_instance.expects(:record_error).never }
 
-  # O deck do personagem com os códigos da engine, como a partida guarda.
   def character_deck(id, random)
     codes = ->(cards) { cards.flat_map { |name, copies| [ GameData::Pool.engine_code(CARDS.fetch(name), EXCEPTIONS) ] * copies } }
     deck = Characters::Roster.find(id).deck
     { main: codes.call(deck.main).shuffle(random:), extra: codes.call(deck.extra), destiny: [] }
   end
 
-  # Joga até o fim. bot_team: o lugar do computador (o time 0 começa).
   def play(seed, character:, bot_team:)
     random = Random.new(seed)
     match = Match.create!(mode: "1x1", banlist: false, destiny_draw: false, seed: Array.new(4) { random.rand(2**63) }, started_at: Time.current)
@@ -65,8 +59,6 @@ class Matches::BotDuelTest < ActiveSupport::TestCase
     end
   end
 
-  # O replay refaz a partida só com as respostas gravadas: se o computador escolhesse algo que
-  # não fica no log, o duelo refeito terminaria diferente. O do Yugi é longo (dezenas de turnos).
   it "o replay refaz o duelo contra o computador até o fim, com os mesmos pontos de vida" do
     play(102, character: "yugi", bot_team: 1)
     match = Match.last

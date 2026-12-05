@@ -1,6 +1,3 @@
-# O conversor da loja (GXP-90; Shop::Converter): cada conversão de um jogador, com as cartas
-# que ele gastou, a semente do sorteio e a carta que saiu. A chave da conversão é única por
-# jogador: o mesmo pedido mandado duas vezes não gasta cartas de novo.
 class CreateCardConversions < ActiveRecord::Migration[8.1]
   def change
     create_table :card_conversions do |t|

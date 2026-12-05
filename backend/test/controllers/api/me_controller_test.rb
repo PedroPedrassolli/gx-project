@@ -1,6 +1,5 @@
 require "test_helper"
 
-# Direitos da LGPD sobre a própria conta: baixar os dados e excluir a conta (GXP-36).
 class Api::MeControllerTest < ActionDispatch::IntegrationTest
   include StarterDeckCards
 

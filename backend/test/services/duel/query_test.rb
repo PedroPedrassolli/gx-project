@@ -28,7 +28,6 @@ class Duel::QueryTest < ActiveSupport::TestCase
   end
 
   describe ".field" do
-    # PV, 15 zonas vazias e as contagens (deck, mão, cemitério, banidas, Extra e mais uma).
     def side(lp) = [ lp ].pack("l<") + ("\x00" * 15) + [ 30, 5, 2, 0, 0, 0 ].pack("L<*")
 
     it "PV abaixo de zero aparece como 0, não como 4294967096 (GXP-78)" do

@@ -1,7 +1,3 @@
-# Palavrões e ofensas barrados no apelido (Accounts::NicknameFilter; ADR 0008).
-# Só letras de a a z, minúsculas e sem acento; expressão vai junta ("filhodaputa").
-# Palavra com menos de 5 letras só é barrada quando aparece separada no apelido.
-# A lista é curta de propósito: o resto fica com a denúncia (F7).
 pt:
   - arrombada
   - arrombado

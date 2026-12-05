@@ -65,7 +65,6 @@ describe GameData::Export do
       wiki_page(id: 15, revision: 1500, title: "Anime Card (X)", text: "{{Game card\n| internal_number = 3800\n}}"),
       wiki_page(id: 16, revision: 1600, title: "Anime Card", text: "{{CardTable2\n| password = 99999999\n}}"),
       wiki_page(id: 17, revision: 1700, title: "No Code", text: "{{CardTable2\n| password = none\n}}"),
-      # Nome que é também de um pacote e de um episódio: a carta está em outra página.
       wiki_page(id: 18, revision: 1800, title: "Labyrinth", text: "{{About|the set|the card|\"Labyrinth (card)\"}}\n{{Infobox set\n}}"),
       wiki_page(id: 19, revision: 1900, title: "Labyrinth (card)", text: "{{CardTable2\n| password = 66526672\n}}"),
       wiki_page(id: 20, revision: 2000, title: "Penalty", text: "{{For|the card|\"[[Penalty!]]\"}}\n{{episode\n}}"),

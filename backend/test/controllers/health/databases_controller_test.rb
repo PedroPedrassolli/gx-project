@@ -3,7 +3,6 @@ require "test_helper"
 class Health::DatabasesControllerTest < ActionDispatch::IntegrationTest
   subject { ActiveRecord::Base.connection }
 
-  # GET /up
   describe "GET /up" do
     it "responde 200 quando o app sobe" do
       get rails_health_check_path
@@ -11,7 +10,6 @@ class Health::DatabasesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # GET /up/db
   describe "GET #show" do
     it "responde ok quando o banco está no ar" do
       get database_health_check_path

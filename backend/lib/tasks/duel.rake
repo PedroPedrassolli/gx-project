@@ -1,7 +1,6 @@
 namespace :duel do
   desc "Grava de novo o duelo do /up/engine (rode depois de atualizar a engine ou os scripts)"
   task record_health_check: :environment do
-    # Os bots ficam nos testes: só este comando de desenvolvimento usa eles.
     Rails.root.glob("test/support/duel/*.rb").each { |file| require file }
 
     duel = Duel::HealthCheck.recording.slice(:seed, :decks)

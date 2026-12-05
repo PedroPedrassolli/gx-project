@@ -1,5 +1,3 @@
-# Coleção do jogador (escopo 3.2 e 5.7): quantas cópias de cada carta ele tem e quando
-# ganhou a primeira (para ordenar o baú por data de obtenção).
 class CreateCollectionCards < ActiveRecord::Migration[8.1]
   def change
     create_table :collection_cards do |t|

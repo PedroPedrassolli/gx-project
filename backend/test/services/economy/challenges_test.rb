@@ -10,12 +10,8 @@ class Economy::ChallengesTest < ActiveSupport::TestCase
   def spell = FakeCard.new(1, "Magia", "Spell", nil, nil, [], nil, nil)
   def trap = FakeCard.new(2, "Armadilha", "Trap", nil, nil, [], nil, nil)
 
-  # Um deck que não conclui nenhum desafio de deck: monstros de dois atributos, dois tipos,
-  # nível 4 e 6, com 1.500 de ATK, de Efeito, mais magia e armadilha, com carta repetida e
-  # uma carta da banlist.
   def mixed = [ monster(id: 3), monster(id: 3), monster(name: "Outro", attribute: "LIGHT", race: "Fairy", level: 6, id: 4), spell, trap ]
 
-  # Um duelo vencido em que o jogador fez de tudo um pouco: nenhum "sem isso" vale.
   BUSY = { "damage_taken" => 100, "tributes" => 1, "special_summons" => 1, "normal_summons" => 1 }.freeze
 
   def facts(counts: {}, **changes)

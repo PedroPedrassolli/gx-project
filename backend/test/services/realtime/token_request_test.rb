@@ -12,8 +12,6 @@ class Realtime::TokenRequestTest < ActiveSupport::TestCase
       assert_equal [ "app.chave", "42", 3_600_000 ], subject.values_at(:keyName, :clientId, :ttl)
     end
 
-    # Spec do Ably: HMAC-SHA256 com o segredo da chave, em base64, dos campos keyName, ttl,
-    # capability, clientId, timestamp e nonce, cada um seguido de "\n".
     it "assina os campos na ordem do Ably" do
       text = "app.chave\n3600000\n{\"private:user:42\":[\"subscribe\"]}\n42\n1700000000000\n0123456789abcdef\n"
       assert_equal Base64.strict_encode64(OpenSSL::HMAC.digest("SHA256", "segredo", text)), subject[:mac]

@@ -15,7 +15,6 @@ class UserTest < ActiveSupport::TestCase
     assert_equal [ true, false ], [ build_user(role: "admin").admin?, build_user.admin? ]
   end
 
-  # Mensagens de erro de um campo, depois de validar.
   def errors_on(user, attribute)
     user.validate
     user.errors[attribute]

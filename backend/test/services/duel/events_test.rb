@@ -1,7 +1,6 @@
 require "test_helper"
 
 class Duel::EventsTest < ActiveSupport::TestCase
-  # Uma mensagem como a engine manda (o nome "message" já é do Minitest) e a posição de carta (loc_info, 10 bytes).
   def engine_message(type, payload) = Duel::MessageParser::Message.new(type:, payload: payload.b)
   def loc(controller, location, sequence, position) = [ controller, location, sequence, position ].pack("CCL<L<")
   def at(controller, location, sequence, position) = { controller:, location:, sequence:, position: }

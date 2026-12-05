@@ -1,7 +1,6 @@
 require "test_helper"
 
 class Duel::MessageParserTest < ActiveSupport::TestCase
-  # Duas mensagens como a engine manda: [tamanho][tipo][conteúdo].
   let(:buffer) { [ 3, 5, 1, 2 ].pack("L<CCC") + [ 1, 11 ].pack("L<C") }
 
   subject { Duel::MessageParser }

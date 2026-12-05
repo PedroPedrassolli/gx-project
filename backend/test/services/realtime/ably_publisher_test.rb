@@ -6,7 +6,6 @@ class Realtime::AblyPublisherTest < ActiveSupport::TestCase
 
   let(:http) { connection_mock("http") }
 
-  # Conexão falsa, já configurada e aberta como o publicador faz.
   def connection_mock(name)
     mock(name).tap do |connection|
       connection.stubs(:use_ssl=)
@@ -17,7 +16,6 @@ class Realtime::AblyPublisherTest < ActiveSupport::TestCase
     end
   end
 
-  # Captura a requisição que iria para o Ably e responde com o status pedido.
   def answer_with(response)
     sent = []
     http.expects(:request).with { |request| sent << request }.returns(response)
@@ -25,7 +23,6 @@ class Realtime::AblyPublisherTest < ActiveSupport::TestCase
     sent
   end
 
-  # Cada teste começa sem conexão guardada na thread.
   before { Thread.current[Realtime::AblyPublisher::CONNECTION] = nil }
   after { Thread.current[Realtime::AblyPublisher::CONNECTION] = nil }
 

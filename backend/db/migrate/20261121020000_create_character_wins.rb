@@ -1,5 +1,3 @@
-# As vitórias de cada jogador contra cada personagem (escopo 3.10; ADR 0013): a primeira libera o
-# próximo da lista e dá a carta-símbolo, uma vez só (o índice único garante).
 class CreateCharacterWins < ActiveRecord::Migration[8.1]
   def change
     create_table :character_wins do |t|

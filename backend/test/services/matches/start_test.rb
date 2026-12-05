@@ -36,7 +36,6 @@ class Matches::StartTest < ActiveSupport::TestCase
   end
 
   it "deck mexido depois do pronto não entra no duelo: o dono dele deixa de estar pronto" do
-    # Depois do pronto, o Main ficou vazio (salvar deck incompleto vale; duelar com ele, não).
     syrus.decks.sole.deck_cards.where(section: "main").destroy_all
 
     assert_nil Matches::Start.new(room).call

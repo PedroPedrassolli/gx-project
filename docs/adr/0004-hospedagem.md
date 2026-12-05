@@ -85,6 +85,12 @@ Descartados na conferência:
    (`load_defaults 8.1`), e a imagem oficial do Ruby já vem com ele. O jemalloc entra pelo
    `LD_PRELOAD` do `Dockerfile.vercel`, como no Dockerfile padrão do Rails 8. O `/up/engine`
    responde `yjit` e `jemalloc`, e a CI recusa a imagem que não tiver os dois.
+10. **Cuidados do container** (antes em comentários; ADR 0021): o Puma não levanta exceção
+    no SIGTERM (`raise_exception_on_sigterm false`), porque a Vercel desliga assim o container
+    ocioso e registraria cada desligamento normal como erro. O `/up` fica fora do
+    redirecionamento para HTTPS: os monitores podem chamar por HTTP dentro da rede da Vercel.
+    O SMTP do Brevo desiste em 5 s para conectar e 10 s para ler, e o pedido do jogador não
+    fica preso por 1 minuto.
 
 ## Região: medição do navegador, em São Paulo
 

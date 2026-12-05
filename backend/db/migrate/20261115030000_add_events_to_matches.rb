@@ -1,6 +1,3 @@
-# O log e a pilha da corrente da mesa (GXP-65): os últimos eventos do duelo, com os códigos
-# (a Duel::View tira o que cada lado não vê), quantos já houve (para numerar) e os elos da
-# corrente aberta.
 class AddEventsToMatches < ActiveRecord::Migration[8.1]
   def change
     change_table :matches, bulk: true do |t|

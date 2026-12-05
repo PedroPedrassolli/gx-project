@@ -1,16 +1,13 @@
 module GameData
-  # Monta os dados do jogo de referência a partir da Yugipedia e devolve o texto dos YAML de
-  # db/seeds/jogo. O título das páginas traz o nome do jogo, que não entra no repositório
-  # (ADR 0003): por isso as páginas vão pelo id, e a fonte de cada dado é a revisão (oldid).
   class Export
-    SETS_CATEGORY = 938_407   # categoria com os pacotes, o deck inicial e o conversor
-    GAME = 32_602             # página do jogo: total de cartas e as Destiny do deck inicial
+    SETS_CATEGORY = 938_407
+    GAME = 32_602
     INITIAL_DECK = 46_497
     CONVERTER = 987_199
     CHALLENGES = 1_025_416
     BANLIST = 1_054_589
     DLC = 1_093_942
-    MINIGAME_PRIZES = 710_773 # cartas que só saem num minigame
+    MINIGAME_PRIZES = 710_773
 
     RARITIES = { "Ultra Rare" => "ultra_rara", "Super Rare" => "super_rara", "Rare" => "rara",
                  "Common" => "comum" }.freeze
@@ -22,7 +19,6 @@ module GameData
       @client = client
     end
 
-    # { "arquivo.yml" => texto do arquivo }
     def files
       {
         "cartas.yml" => cards_file, "pacotes.yml" => packs_file,
@@ -32,8 +28,6 @@ module GameData
       }
     end
 
-    # Conferências que o rake mostra: total de cartas, tamanho dos pacotes que juntam
-    # outros e títulos que não acharam página.
     def checks
       pool = "#{cards.size} cartas; a página do jogo diz #{page(GAME).text[/total of (\d+) cards/, 1]}"
       sizes = packs.select { |pack| pack[:includes] }.map do |pack|
@@ -45,8 +39,6 @@ module GameData
     end
 
     private
-
-    # ---- páginas ---------------------------------------------------------------------
 
     def page(id)
       @fixed ||= @client.pages_by_id([ GAME, INITIAL_DECK, CONVERTER, CHALLENGES, BANLIST, DLC,
@@ -62,7 +54,6 @@ module GameData
       end
     end
 
-    # A ordem da loja vem da infobox: cada pacote aponta o anterior (prev) e o próximo (next).
     def shop_order(sets)
       by_title = sets.index_by(&:title)
       current = sets.find { |set| Wikitext.field(set.text, "prev").nil? }
@@ -82,8 +73,6 @@ module GameData
         cards: Wikitext.set_list(set.text).map { |item| item.merge(rarity: rarity(item[:rarity])) } }
     end
 
-    # Pacotes que juntam outros: "all cards from the first 34 packs (except for ...)" ou
-    # "all cards from all other packs".
     def includes(text)
       if (first = text[/all cards from the first (\d+) packs/, 1])
         { primeiros_pacotes: first.to_i, exceto: text.scan(/except for ''\[\[[^|\]]+\|([^\]]+)\]\]''/).flatten }
@@ -92,7 +81,6 @@ module GameData
       end
     end
 
-    # Cartas de um pacote que junta outros, na raridade de origem, mais as do próprio pacote.
     def pack_contents(pack)
       rule = pack[:includes]
       sources = packs.reject { |other| other.equal?(pack) || other[:includes] }
@@ -107,8 +95,6 @@ module GameData
       name && RARITIES.fetch(name) { raise Yugipedia::Error, "raridade desconhecida: #{name}" }
     end
 
-    # ---- cartas ------------------------------------------------------------------------
-
     def initial_deck = Wikitext.set_list(page(INITIAL_DECK).text)
     def side_deck = Wikitext.set_list(Wikitext.section(page(INITIAL_DECK).text, "Side Deck"))
     def converter = Wikitext.converter_groups(page(CONVERTER).text)
@@ -116,8 +102,6 @@ module GameData
     def dlc = Wikitext.linked_items(page(DLC).text, "Downloadable cards")
     def prizes = Wikitext.set_list(page(MINIGAME_PRIZES).text).pluck(:title)
 
-    # Todos os títulos de carta das listas. Os pacotes vêm primeiro: o nome que aparece neles
-    # é o do jogo.
     def titles
       @titles ||= (pack_titles + list_titles).uniq
     end
@@ -126,9 +110,6 @@ module GameData
 
     def list_titles = (initial_deck + side_deck).pluck(:title) + converter.values.flatten + banlist.pluck(:title) + dlc + prizes
 
-    # { título => página da carta }. Cada título pode ter duas páginas: a da carta no jogo
-    # (o título inteiro, com o qualificador) e a da carta oficial (sem o qualificador, com o
-    # redirecionamento do nome antigo para o atual).
     def card_pages
       @card_pages ||= begin
         in_game = card_pages_by_title(titles)
@@ -141,8 +122,6 @@ module GameData
       end
     end
 
-    # Título sem página que só difere de outra carta na caixa das letras ("Feeds On Life" e
-    # "Feeds on Life"): a Yugipedia diferencia, o jogo não.
     def same_name_ignoring_case(chosen)
       by_name = chosen.values.index_by { |card| Wikitext.card_name(card.title).downcase }
       (titles - chosen.keys).each do |title|
@@ -152,9 +131,6 @@ module GameData
       chosen
     end
 
-    # Página oficial de cada título, sem o qualificador do jogo. Quando o nome puro é de
-    # outra coisa (pacote, arquétipo, episódio), a carta está em "Nome (card)" ou na página
-    # que o aviso do topo indica ("For the card, see Penalty Game!").
     def official_pages
       bases = titles.map { |title| Wikitext.base_title(title) }.uniq
       pages = @client.pages_by_title(bases, section: 0)
@@ -167,16 +143,12 @@ module GameData
       end.compact
     end
 
-    # Só vale página com a caixa de uma carta.
     def card_pages_by_title(titles)
       @client.pages_by_title(titles, section: 0).select { |_title, page| card_page?(page) }
     end
 
     def card_page?(page) = page.present? && Wikitext.card_infobox?(page.text)
 
-    # Carta do anime que o jogo trouxe vale pela página do jogo, mesmo que o OCG tenha
-    # impresso uma carta com o mesmo nome depois. As outras valem pela carta oficial (com
-    # passcode e o nome atual); sem ela, pela página do jogo.
     def choose(title, in_game, official)
       return in_game if in_game && anime_titles.include?(title)
       return official if official && passcode(official)
@@ -184,14 +156,12 @@ module GameData
       in_game || official
     end
 
-    # Cartas do anime listadas na página do jogo.
     def anime_titles
       @anime_titles ||= Wikitext.links(Wikitext.section(page(GAME).text, "Anime original cards")).to_set
     end
 
     def missing_titles = titles - card_pages.keys
 
-    # Uma entrada por carta (pelo passcode ou pelo número interno), na ordem das listas.
     def cards
       @cards ||= titles.filter_map { |title| [ card_pages[title], title ] if card_pages[title] }
                        .uniq { |card, _title| identity_key(card) }
@@ -207,10 +177,6 @@ module GameData
         impressao: printed && details(printed).merge(fonte: printed.revision).compact, fonte: card.revision }
     end
 
-    # O que o jogador vê, como a página da carta mostra: tipo (Monster, Spell ou Trap), a
-    # propriedade da magia ou armadilha, atributo, raça e os outros tipos do monstro
-    # ("Fiend / Effect"), nível, ATK, DEF ("?" fica sem valor) e o texto em inglês e, se a
-    # carta saiu em português, também em português. A página do jogo chama o texto de "lore".
     def details(card)
       race, *types = text_field(card, "types").to_s.split("/").map(&:strip)
       { tipo: text_field(card, "card_type") || "Monster", propriedade: text_field(card, "property"),
@@ -222,15 +188,11 @@ module GameData
 
     def text_field(card, name) = Wikitext.plain(Wikitext.field(card.text, name))
 
-    # Carta do anime que o OCG imprimiu depois (com outro efeito ou outro nome): a página da
-    # impressão. A cobertura usa o passcode dela quando não há script da versão do jogo, e
-    # aí o jogador vê os dados da impressão (impressao no cartas.yml).
     def printed_version(card, title)
       official = @official[Wikitext.base_title(title)]
       official if official && official.id != card.id && passcode(card).nil? && passcode(official)
     end
 
-    # Carta oficial tem passcode; versão que só existe no jogo tem o número interno dele.
     def identity(card)
       code = passcode(card)
       code ? { passcode: code } : { numero_interno: number(card, "internal_number") }.compact
@@ -243,10 +205,8 @@ module GameData
       value.to_i if value&.match?(/\A\d+\z/)
     end
 
-    # Chave para juntar a mesma carta vinda de páginas diferentes.
     def identity_key(card) = identity(card).presence || { pagina: card.id }
 
-    # Como as outras listas citam uma carta: nome atual e passcode (ou número interno).
     def reference(title)
       card = card_pages[title]
       return { nome: Wikitext.card_name(title), sem_pagina: true } unless card
@@ -255,8 +215,6 @@ module GameData
     end
 
     def key(title) = card_pages[title] ? identity_key(card_pages[title]) : title
-
-    # ---- arquivos ----------------------------------------------------------------------
 
     def cards_file
       document([ "Cartas do jogo de referência, uma por página da Yugipedia.",
@@ -327,7 +285,6 @@ module GameData
 
     def flow(hash) = "{ #{hash.compact.map { |key, value| "#{key}: #{json(value)}" }.join(', ')} }"
 
-    # Item de lista com um campo por linha ("- nome: ...", "  passcode: ...").
     def block(hash)
       hash.compact.map.with_index { |(key, value), index| "#{index.zero? ? '-' : ' '} #{key}: #{json(value)}" }.join("\n")
     end

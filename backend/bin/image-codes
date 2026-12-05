@@ -1,15 +1,4 @@
 #!/usr/bin/env ruby
-# Lista as imagens que o jogo usa, para o workflow "Imagens das cartas".
-#
-# Sem argumento, uma por linha, os códigos das imagens do YGOPRODeck: as das cartas do pool
-# (GXP-26) e as das que entram no duelo sem estar nele, como as fichas (GXP-141). Lê os
-# scripts e o banco da engine (submódulos).
-#
-# Com --yugipedia, as das cartas do anime sem impressão oficial (GXP-142), uma por linha,
-# separadas por tab: o código, o endereço na Yugipedia e o recorte, quando é uma tela do jogo.
-# Pede à API da Yugipedia.
-#
-# Usa a gem sqlite3: rode com "bundle exec bin/image-codes".
 require_relative "../lib/game_data/pool"
 require_relative "../lib/game_data/auxiliary"
 require_relative "../lib/game_data/yugipedia"

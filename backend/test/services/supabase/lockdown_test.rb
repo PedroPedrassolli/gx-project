@@ -1,10 +1,7 @@
 require "test_helper"
 
-# Roda no banco de teste, dentro da transação do teste: o RLS, o papel criado aqui e os
-# privilégios voltam ao que eram no fim de cada teste.
 class Supabase::LockdownTest < ActiveSupport::TestCase
   let(:connection) { ActiveRecord::Base.connection }
-  # Um papel que faz as vezes do anon do Supabase.
   let(:role) { "gx_api_#{Process.pid}" }
 
   def allowed?(table)

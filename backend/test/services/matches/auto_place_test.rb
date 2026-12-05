@@ -1,7 +1,6 @@
 require "test_helper"
 
 class Matches::AutoPlaceTest < ActiveSupport::TestCase
-  # O "flag" da engine: bit ligado é zona que não vale (ocupada ou de outro tipo).
   ONLY_MY_MONSTERS = 0xFFFFFFFF & ~0x1F
   ONLY_MY_SPELLS = 0xFFFFFFFF & ~(0x3F << 8)
 

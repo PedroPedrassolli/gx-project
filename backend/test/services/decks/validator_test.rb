@@ -1,20 +1,16 @@
 require "test_helper"
 
 class Decks::ValidatorTest < ActiveSupport::TestCase
-  # Cartas 1 a 21 são monstros comuns; 100 e 102 a 105 são de Fusão e 101 é Sincro. Nada vai
-  # para o banco.
   let(:cards) do
     monsters = (1..21).to_h { |id| [ id, Card.new(id:, name: "Monstro #{id}", monster_types: [ "Normal" ]) ] }
     fusions = (102..105).to_h { |id| [ id, Card.new(id:, name: "Fusão #{id}", monster_types: %w[Fusion]) ] }
     monsters.merge(fusions, 100 => Card.new(id: 100, name: "Herói de Fusão", monster_types: %w[Fusion Effect]),
                             101 => Card.new(id: 101, name: "Guerreiro Sincro", monster_types: %w[Synchro]))
   end
-  # O jogador tem 3 cópias de cada carta, salvo quando o teste diz outra coisa.
   let(:collection) { cards.keys.index_with(3) }
 
   def entry(card_id, section, quantity, destiny: false) = Decks::Entry.new(card_id:, section:, quantity:, destiny:)
 
-  # Main de 40 cartas: 2 cópias de cada uma das cartas 1 a 20.
   def main_deck(copies: 2, ids: 1..20) = ids.map { |id| entry(id, "main", copies) }
 
   def errors(entries, banlist: {}, collection: self.collection)
@@ -46,7 +42,6 @@ class Decks::ValidatorTest < ActiveSupport::TestCase
   end
 
   it "segue a banlist, somando as seções" do
-    # A 3 (semi-limitada, 2 cópias) e a 21 (limitada, 1 cópia) estão dentro do limite.
     banlist = { 1 => "forbidden", 2 => "limited", 3 => "semi_limited", 4 => "semi_limited", 21 => "limited" }
     deck = main_deck + [ entry(4, "main", 1), entry(21, "main", 1) ]
 
@@ -105,7 +100,6 @@ class Decks::ValidatorStarterDeckTest < ActiveSupport::TestCase
     entries = deck["principal"].map do |row|
       Decks::Entry.new(row["passcode"], "main", row["quantidade"], deck["destiny"].include?(row["nome"]))
     end
-    # As do Side do jogo de referência vão para a coleção, não para o deck (GXP-125).
     collection = (deck["principal"] + deck["side"]).group_by { |row| row["passcode"] }
                                                   .transform_values { |rows| rows.sum { |row| row["quantidade"] } }
 

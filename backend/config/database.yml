@@ -1,6 +1,3 @@
-# Banco: Postgres. No seu computador vale o socket local. Na CI, a variável DATABASE_URL
-# aponta para o Postgres do serviço e o Rails usa ela no lugar destes valores. Em
-# produção, o Supabase pelas variáveis da seção production (ADR 0004).
 default: &default
   adapter: postgresql
   encoding: unicode
@@ -16,9 +13,6 @@ test:
 
 production:
   <<: *default
-  # Supabase pelo pooler compartilhado (ADR 0004). Host, porta, usuário e banco ficam nas
-  # variáveis de ambiente da Vercel; a senha, em DATABASE_PASSWORD, só nos painéis. Em modo
-  # transação (porta 6543) o pooler não aceita prepared statements.
   host: <%= ENV["DATABASE_HOST"] %>
   port: <%= ENV.fetch("DATABASE_PORT", 6543) %>
   username: <%= ENV["DATABASE_USER"] %>

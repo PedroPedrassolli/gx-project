@@ -1,25 +1,15 @@
 #!/usr/bin/env ruby
-# Deixa só os scripts Lua que o pool do jogo usa (GXP-21, ADR 0001). Roda no
-# Dockerfile.vercel, na cópia do código que vai para o container: o repositório não muda.
-#
-# Ficam a raiz do CardScripts (constant.lua, utility.lua, proc_*.lua...), o script de cada
-# carta do pool (pelo código da engine, cobertura.yml), as cartas do duelo do /up/engine e,
-# de forma repetida, todo script citado por número num script que ficou (LoadCardScript,
-# tokens, cartas copiadas). Número que não é carta não acha script e não traz nada.
-#
-# Uso: bin/prune-scripts [pasta do CardScripts]
 require "json"
 require "set"
 require_relative "../lib/game_data/pool"
 
-FOLDERS = %w[official pre-errata unofficial].freeze # as pastas que o Duel::ScriptLibrary lê
+FOLDERS = %w[official pre-errata unofficial].freeze
 CODE = /\d{3,9}/
 
 backend = File.expand_path("..", __dir__)
 scripts = ARGV[0] || File.join(backend, "vendor/engine/CardScripts")
 seeds = File.join(backend, "db/seeds/jogo")
 
-# Script de cada código: o primeiro achado, na ordem em que a engine procura.
 all = FOLDERS.flat_map { |folder| Dir[File.join(scripts, folder, "c*.lua")] }
 paths = {}
 all.each { |path| paths[File.basename(path)[/\d+/].to_i] ||= path }

@@ -1,9 +1,6 @@
 require "test_helper"
 
-# Perguntas montadas byte a byte no formato da engine (playerop.cpp). O duelo completo
-# (BotDuelTest) confere as mais comuns com bytes de verdade; aqui entram todas.
 class Duel::MessageParserPromptsTest < ActiveSupport::TestCase
-  # Pedaços que se repetem: carta com sequência de 4 ou de 1 byte, loc_info e lista.
   CARD = ->(code) { [ code, 0, 2, 1 ].pack("L<CCL<") }
   SHORT_CARD = ->(code) { [ code, 0, 4, 1 ].pack("L<CCC") }
   LOCATED = ->(code) { [ code, 1, 4, 0, 1 ].pack("L<CCL<L<") }
@@ -11,7 +8,6 @@ class Duel::MessageParserPromptsTest < ActiveSupport::TestCase
   IN_HAND = ->(code) { { code:, controller: 0, location: 2, sequence: 1 } }
   ON_FIELD = ->(code) { { code:, controller: 1, location: 4, sequence: 0, position: 1 } }
 
-  # tipo => [número da mensagem, bytes depois do jogador, campos esperados]
   CASES = {
     select_idlecmd: [ 11, LIST[CARD[1]] + LIST[CARD[2]] + LIST[SHORT_CARD[3]] + LIST[CARD[4]] + LIST[CARD[5]] +
                           LIST[CARD[6] + [ 10, 0 ].pack("Q<C")] + [ 1, 1, 0 ].pack("CCC"),
@@ -51,7 +47,6 @@ class Duel::MessageParserPromptsTest < ActiveSupport::TestCase
                  { cards: [ { code: 42, controller: 0, location: 1, sequence: 3 } ] } ],
     sort_chain: [ 21, [ 0 ].pack("L<"), { cards: [] } ],
     rock_paper_scissors: [ 132, "".b, {} ],
-    # O bit 62 (tipo do Rush) não passa: só os tipos oficiais.
     announce_race: [ 140, [ 1, 0x30 | (1 << 62) ].pack("CQ<"), { count: 1, available: 48 } ],
     announce_attrib: [ 141, [ 1, 0x30 ].pack("CL<"), { count: 1, available: 48 } ],
     announce_card: [ 142, [ 1, 99 ].pack("CQ<"), { opcodes: [ 99 ] } ],

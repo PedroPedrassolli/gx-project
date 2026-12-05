@@ -46,8 +46,6 @@ class Economy::LedgerTest < ActiveSupport::TestCase
   end
 end
 
-# Duas compras ao mesmo tempo, cada uma na sua conexão: a trava faz uma esperar a outra, e a
-# segunda vê o saldo já gasto (ADR 0005, consequências). Fora da transação dos testes.
 class Economy::LedgerConcurrencyTest < ActiveSupport::TestCase
   self.use_transactional_tests = false
 

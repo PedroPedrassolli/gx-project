@@ -9,7 +9,7 @@ class Duel::ScriptLibraryTest < ActiveSupport::TestCase
     end
 
     it "acha o script de uma carta de efeito" do
-      assert_match(/c26202165|s,id/, subject.read("c26202165.lua")) # Sangan
+      assert_match(/c26202165|s,id/, subject.read("c26202165.lua"))
     end
 
     it "devolve nil para carta sem script (monstro Normal)" do

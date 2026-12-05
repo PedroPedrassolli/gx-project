@@ -5,7 +5,6 @@ class Api::RoomsControllerTest < ActionDispatch::IntegrationTest
 
   def player(name) = User.create!(email: "#{name.downcase}@example.com", password: "duelista123", nickname: name, age_group: "18+")
 
-  # Cada jogador numa sessão própria do navegador.
   def session_for(user)
     open_session.tap { |session| session.post api_session_path, params: { email: user.email, password: "duelista123" }, as: :json }
   end
@@ -185,7 +184,6 @@ class Api::RoomsControllerTest < ActionDispatch::IntegrationTest
       assert_equal [ true, true, nil ], events(syrus).last.data[:players].first.values_at(:ready, :deck_chosen, :deck_id)
     end
 
-    # Os dois prontos com o deck inicial; o Jaden é o dono (lugar 0).
     def ready_room
       room = room_for(jaden)
       Decks::StarterDeck.give_to(jaden)
@@ -207,7 +205,6 @@ class Api::RoomsControllerTest < ActionDispatch::IntegrationTest
 
       owner.post hand_api_room_path(room.code), params: { hand: "rock" }, as: :json
       assert_equal [ "rock", [ 0 ] ], owner.response.parsed_body.dig("data", "opening").values_at("hand", "chosen")
-      # O Syrus fica sabendo que o Jaden escolheu, mas não o quê.
       assert_equal [ nil, [ 0 ] ], events(syrus).last.data[:opening].values_at(:hand, :chosen)
 
       guest.post hand_api_room_path(room.code), params: { hand: "scissors" }, as: :json
@@ -300,12 +297,10 @@ class Api::RoomsControllerTest < ActionDispatch::IntegrationTest
     owner = session_for(jaden)
     owner.post api_rooms_path, as: :json
     assert_equal [ 422, "Você está num duelo." ], [ owner.response.status, owner.response.parsed_body.dig("error", "message") ]
-    # Sair no meio do duelo, só desistindo antes (o botão "Desistir" fica na mesa).
     owner.post leave_api_room_path(room.code), as: :json
     assert_equal [ 422, "Desista do duelo antes de sair da sala." ], [ owner.response.status, owner.response.parsed_body.dig("error", "message") ]
     assert room.reload.players.exists?(user: jaden)
 
-    # No duelo contra personagem também: não cria sala nem entra numa.
     match = Match.create!(banlist: false, destiny_draw: true, seed: [ 1, 2, 3, 4 ], started_at: Time.current)
     match.players.create!(team: 0, seat: 0, user: syrus, deck: {})
     guest.post api_rooms_path, as: :json
@@ -342,7 +337,6 @@ class Api::RoomsControllerTest < ActionDispatch::IntegrationTest
 
   it "dois pegando o último lugar ao mesmo tempo: o segundo ouve que a sala encheu" do
     room = room_for(jaden)
-    # O lugar 0 parece livre, mas o dono já está nele: o índice único recusa.
     Room.any_instance.stubs(:free_seat).returns(0)
     guest = session_for(syrus)
     guest.post join_api_room_path(room.code), as: :json

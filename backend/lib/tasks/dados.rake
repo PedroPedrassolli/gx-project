@@ -13,7 +13,6 @@ namespace :dados do
     cards = YAML.safe_load_file(Rails.root.join("db/seeds/jogo/cartas.yml"))
     coverage = GameData::Coverage.new(cards:, database: GameData::Coverage.engine_database,
                                       scripts: GameData::Coverage.engine_scripts, images: GameData::Coverage.ygoprodeck_images)
-    # Texto da época das cartas pré-errata: a versão que valia quando o jogo saiu.
     client = GameData::Yugipedia.new
     game = client.pages_by_id([ GameData::Export::GAME ]).fetch(GameData::Export::GAME)
     coverage.era_texts = GameData::EraText.new(client, GameData::Wikitext.release_date(game.text))
