@@ -196,6 +196,7 @@ export function CardTile({
   onSelect,
   children,
   missing = false,
+  priority = false,
 }: {
   card: CardSummary;
   language: Language;
@@ -203,6 +204,7 @@ export function CardTile({
   onSelect?: () => void;
   children?: ReactNode;
   missing?: boolean;
+  priority?: boolean;
 }) {
   const ban = card.banlist && <span className="badge">{label(BANLIST, card.banlist)}</span>;
   const className = `card-tile frame-${frame(card)}${missing ? " missing" : ""}`;
@@ -210,7 +212,14 @@ export function CardTile({
     <>
       <span className="tile-name">{displayName(card, language)}</span>
       <span className="tile-art">
-        <CardImage card={card} size="m" width={IMAGE_WIDTHS.m} height={391} lazy />
+        <CardImage
+          card={card}
+          size="m"
+          width={IMAGE_WIDTHS.m}
+          height={391}
+          lazy
+          priority={priority}
+        />
         {(ban || children) && (
           <span className="tile-marks">
             {ban}

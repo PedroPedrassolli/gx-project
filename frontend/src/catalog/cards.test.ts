@@ -13,6 +13,7 @@ import {
   type CardSummary,
 } from "./cards.ts";
 import { ATTRIBUTES, label } from "./labels.ts";
+import { filtersFromQuery, filtersQuery } from "./query.ts";
 
 const cards: CardSummary[] = [
   {
@@ -33,6 +34,7 @@ const cards: CardSummary[] = [
     name_pt: "Pote da Ganância",
     card_type: "Spell",
     property: "Normal",
+    banlist: "forbidden",
   },
   {
     id: 3,
@@ -160,4 +162,30 @@ test("só há o que limpar com algum filtro ou pacote fora do padrão", () => {
   assert.equal(filtersChanged({ ...EMPTY_FILTERS, q: "mago" }, ""), true);
   assert.equal(filtersChanged({ ...EMPTY_FILTERS, sort: "atk" }, ""), true);
   assert.equal(filtersChanged(EMPTY_FILTERS, "7"), true);
+});
+
+test("filtra pela banlist", () => {
+  assert.deepEqual(filter({ banlist: "forbidden" }), ["Pot of Greed"]);
+  assert.deepEqual(filter({ banlist: "limited" }), []);
+});
+
+test("os filtros vão para o endereço só quando mudam, e voltam iguais", () => {
+  const filters = {
+    ...EMPTY_FILTERS,
+    q: "mago",
+    banlist: "limited",
+    atkMin: "1500",
+    sort: "atk" as const,
+    order: "desc" as const,
+  };
+  const query = new URLSearchParams(
+    Object.entries(filtersQuery(filters)).filter(([, value]) => value !== ""),
+  );
+  assert.equal(query.toString(), "busca=mago&atk-min=1500&banlist=limited&ordem=atk&sentido=desc");
+  assert.deepEqual(filtersFromQuery(query), filters);
+});
+
+test("ordem desconhecida no endereço volta para o padrão", () => {
+  const filters = filtersFromQuery(new URLSearchParams("ordem=preco&sentido=para-cima&nivel=4"));
+  assert.deepEqual(filters, { ...EMPTY_FILTERS, level: "4" });
 });

@@ -100,6 +100,78 @@ test("filtra pelo tipo de carta e pelo pacote, com a raridade", async ({ page })
   await expect(page.getByRole("button", { name: /Mago Negro/ })).toContainText("Ultra Rara");
 });
 
+test("filtra pela banlist", async ({ page }) => {
+  await page.goto("/cartas");
+  await page.getByRole("button", { name: /^Filtros/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Filtros" });
+  await sheet.getByLabel("Banlist").selectOption({ label: "Proibida" });
+  await sheet.getByRole("button", { name: "Ver 1 carta" }).click();
+  await expect(page.getByRole("button", { name: /Pote da Ganância/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Filtros\s*1$/ })).toBeVisible();
+
+  await page.getByRole("button", { name: /^Filtros/ }).click();
+  await sheet.getByLabel("Banlist").selectOption({ label: "Limitada" });
+  await sheet.getByRole("button", { name: "Ver 0 cartas" }).click();
+  await expect(page.getByText("Nenhuma carta com esses filtros.")).toBeVisible();
+});
+
+test("os filtros e a carta aberta ficam no endereço: recarregar, voltar e mandar o link", async ({
+  page,
+}) => {
+  await page.goto("/cartas");
+  await page.getByLabel("Nome").fill("mago");
+  await page.getByRole("button", { name: /^Filtros/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Filtros" });
+  await sheet.getByLabel("Ordenar por").selectOption({ label: "Maior ATK" });
+  await sheet.getByRole("button", { name: "Ver 1 carta" }).click();
+  await page.getByRole("button", { name: /Mago Negro/ }).click();
+  await expect(page).toHaveURL("/cartas?busca=mago&ordem=atk&sentido=desc&carta=1");
+
+  await page.reload();
+  await expect(page.getByLabel("Nome")).toHaveValue("mago");
+  await expect(page.getByRole("status")).toHaveText("1 carta");
+  await expect(page.getByRole("heading", { level: 2, name: "Mago Negro" })).toBeVisible();
+
+  await page
+    .getByRole("navigation", { name: "Principal" })
+    .getByRole("link", { name: "Início" })
+    .click();
+  await page.goBack();
+  await expect(page.getByLabel("Nome")).toHaveValue("mago");
+  await expect(page.getByRole("status")).toHaveText("1 carta");
+
+  await page.getByRole("button", { name: "Limpar filtros" }).click();
+  await expect(page).toHaveURL("/cartas?carta=1");
+});
+
+test("filtrar, abrir cartas e trocar o pacote não repete pedido", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname.startsWith("/api/cards")) asked.push(url.pathname + url.search);
+  });
+  await page.goto("/cartas");
+  await page.getByLabel("Nome").fill("a");
+  await page.getByRole("button", { name: /Mago Negro/ }).click();
+  await page.getByRole("button", { name: /Pote da Ganância/ }).click();
+  await page.getByLabel("Nome").fill("");
+  await page.getByRole("button", { name: /^Filtros/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Filtros" });
+  await sheet.getByLabel("Pacote").selectOption({ label: "Beginner Monsters" });
+  await sheet.getByLabel("Pacote").selectOption({ label: "Todos" });
+  await sheet.getByLabel("Pacote").selectOption({ label: "Beginner Monsters" });
+  await sheet.getByRole("button", { name: "Ver 1 carta" }).click();
+  await expect(page.getByRole("status")).toHaveText("1 carta");
+
+  const counts = Object.fromEntries(
+    asked.map((path) => [path, asked.filter((item) => item === path).length]),
+  );
+  expect(
+    Object.values(counts).every((count) => count === 1),
+    JSON.stringify(counts),
+  ).toBe(true);
+});
+
 test("mostra o detalhe da carta e troca o idioma do texto", async ({ page }) => {
   await page.goto("/cartas");
   await page.getByRole("button", { name: /Mago Negro/ }).click();
@@ -140,7 +212,8 @@ test("mostra a miniatura e a imagem da carta; sem imagem, o verso", async ({ pag
   ).toHaveCount(1);
   const thumb = page.getByRole("button", { name: /Mago Negro/ }).locator("img");
   await expect(thumb).toHaveAttribute("src", /\/cards\/m\/46986414\.webp$/);
-  await expect(thumb).toHaveAttribute("loading", "lazy");
+  await expect(thumb).not.toHaveAttribute("loading", "lazy");
+  await expect(thumb).toHaveAttribute("fetchpriority", "high");
   await expect(page.getByRole("img", { name: "Imagem da carta Mago Negro" })).toBeVisible();
   // Por baixo da imagem grande, a que já veio com a grade aparece na hora.
   await expect(page.locator(".detail-image-thumb")).toHaveAttribute(
@@ -157,6 +230,31 @@ test("mostra a miniatura e a imagem da carta; sem imagem, o verso", async ({ pag
   await expect(anime.locator(".card-placeholder")).toBeVisible();
   await anime.click();
   await expect(page.getByRole("img", { name: "Carta Força Espelho, sem imagem" })).toBeVisible();
+});
+
+test("as 6 primeiras cartas da lista vêm na frente; as outras, só perto da tela", async ({
+  page,
+}) => {
+  const many = Array.from({ length: 8 }, (_, index) => ({
+    ...cards[0],
+    id: 100 + index,
+    name: `Dark Magician ${index + 1}`,
+    name_pt: `Mago Negro ${index + 1}`,
+  }));
+  await page.route("**/api/cards", (route) => route.fulfill({ json: { data: many } }));
+  await page.goto("/cartas");
+  const images = page.locator(".card-grid img");
+  await expect(images).toHaveCount(8);
+  for (let index = 0; index < 8; index++) {
+    const image = images.nth(index);
+    if (index < 6) {
+      await expect(image).toHaveAttribute("fetchpriority", "high");
+      await expect(image).not.toHaveAttribute("loading", "lazy");
+    } else {
+      await expect(image).toHaveAttribute("loading", "lazy");
+      await expect(image).not.toHaveAttribute("fetchpriority", "high");
+    }
+  }
 });
 
 test("imagem que falha uma vez tenta de novo e aparece", async ({ page }) => {

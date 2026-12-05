@@ -98,3 +98,17 @@ grande, campo simples) e os Tag Force.
   celular (sem a API): acessibilidade e SEO 100.
 - As fontes antigas (Spectral) saíram; as novas são variáveis, um arquivo para todos os pesos
   (uns 50 KB no total, contra uns 60 KB de antes).
+- No acabamento da F7 (GXP-160 e GXP-161): todo teste de tela passa pelo mesmo
+  `expectAccessible` (axe com as regras da WCAG 2.2 AA) e o Lighthouse de acessibilidade dá 100
+  no início, conta, perfil e admin; senha com "Mostrar senha", foco no primeiro campo com erro e
+  erro de carga com "Tentar de novo". As páginas passaram para o roteador de dados do React
+  Router (`createBrowserRouter`), sem mudar as rotas, para o Deck Edit perguntar antes de sair
+  com mudança sem salvar (`useBlocker`, e o aviso do navegador ao fechar a aba). Catálogo e
+  coleção guardam os filtros, o pacote, "Todas" e a carta aberta no endereço
+  (`?busca=mago&ordem=atk&sentido=desc&carta=1`): recarregar, voltar e mandar o link mantêm a
+  lista. O endereço muda num efeito depois da lista nova, com `history.replaceState` e o
+  estado do roteador preservado, para a tecla responder antes (INP medido com a CPU 4x mais
+  lenta, num celular de 390 px: mediana de 56 a 64 ms digitando, contra 72 a 88 ms antes, e
+  "Mostrar mais" em 32 a 40 ms). As 6 primeiras cartas da grade vêm com `fetchpriority="high"` e
+  sem `lazy`; o resto, só perto da tela. O Deck Edit ganhou "Desfazer" para a última cópia
+  tirada e o filtro de banlist entrou na gaveta.

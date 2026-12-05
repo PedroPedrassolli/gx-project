@@ -67,6 +67,7 @@ export type Filters = {
   atkMax: string;
   defMin: string;
   defMax: string;
+  banlist: string;
   sort: SortKey;
   order: "asc" | "desc";
 };
@@ -82,6 +83,7 @@ export const EMPTY_FILTERS: Filters = {
   atkMax: "",
   defMin: "",
   defMax: "",
+  banlist: "",
   sort: "name",
   order: "asc",
 };
@@ -97,6 +99,7 @@ export function filtersChanged(filters: Filters, pack: string) {
 export const IMAGES_SITE = "https://gx-project-imagens.pages.dev";
 export const IMAGES = `${IMAGES_SITE}/cards`;
 export const IMAGE_WIDTHS = { p: 112, m: 268, g: 813 };
+export const FIRST_TILES = 6;
 
 export function imageUrl(code: number, size: keyof typeof IMAGE_WIDTHS): string {
   return `${IMAGES}/${size}/${code}.webp`;
@@ -152,7 +155,8 @@ export function matches(card: CardSummary, filters: Filters): boolean {
     (filters.monsterType === "" || (card.monster_types ?? []).includes(filters.monsterType)) &&
     (filters.level === "" || card.level === Number(filters.level)) &&
     inRange(card.atk, filters.atkMin, filters.atkMax) &&
-    inRange(card.def, filters.defMin, filters.defMax)
+    inRange(card.def, filters.defMin, filters.defMax) &&
+    (filters.banlist === "" || card.banlist === filters.banlist)
   );
 }
 

@@ -13,6 +13,7 @@ type Props = {
   alt?: string; // vazio quando o nome já está do lado da imagem
   className?: string;
   lazy?: boolean; // só nas listas longas, para não baixar o que está fora da tela
+  priority?: boolean;
   zoom?: boolean; // no detalhe: a imagem grande (g) nas telas de alta densidade
   ifMissing?: "face" | "nothing"; // "nothing" quando já há outra imagem por baixo
 };
@@ -71,7 +72,8 @@ export function CardImage(props: Props) {
       alt={props.alt ?? ""}
       width={props.width}
       height={props.height}
-      loading={props.lazy ? "lazy" : undefined}
+      loading={props.lazy && !props.priority ? "lazy" : undefined}
+      fetchPriority={props.priority ? "high" : undefined}
       decoding="async"
       onError={() =>
         setAttempt((old) =>
