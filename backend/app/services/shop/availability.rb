@@ -46,18 +46,25 @@ module Shop
     def check(rule)
       case rule["regra"]
       when "sempre" then { available: true }
-      when "dia"
-        { available: rule["dia"] == @day || @level >= rule["nivel_libera"],
-          hint: "volte #{ON_DAY.fetch(rule['dia'])} ou chegue ao nível #{rule['nivel_libera']}", progress: share(@level, rule["nivel_libera"]) }
-      when "nivel" then { available: @level >= rule["nivel"], hint: "chegue ao nível #{rule['nivel']}", progress: share(@level, rule["nivel"]) }
+      when "dia" then by_day(rule["dia"], rule["nivel_libera"])
+      when "nivel" then by_level(rule["nivel"])
       when "porcentagem_de_pacote" then percent(@packs.fetch(rule["pacote"]), rule["porcentagem"], "das cartas de #{rule['pacote']}")
       when "porcentagem_do_total" then percent(@total, rule["porcentagem"], "de todas as cartas do jogo")
-      when "todos_os_desafios"
-        all = Economy::Challenges::POSSIBLE.size
-        { available: @challenges >= all, hint: "conclua todos os desafios (você tem #{@challenges} de #{all})", progress: share(@challenges, all) }
+      when "todos_os_desafios" then all_challenges
       when "missao" then { available: @missions.include?(rule["missao"]), hint: "conclua a missão #{Economy::Missions.name_of(rule['missao'])}" }
       else { available: @codes.include?(Code.normalize(rule["codigo"])), hint: "digite o código secreto na loja" }
       end
+    end
+
+    def by_day(day, level)
+      { available: day == @day || @level >= level, hint: "volte #{ON_DAY.fetch(day)} ou chegue ao nível #{level}", progress: share(@level, level) }
+    end
+
+    def by_level(level) = { available: @level >= level, hint: "chegue ao nível #{level}", progress: share(@level, level) }
+
+    def all_challenges
+      all = Economy::Challenges::POSSIBLE.size
+      { available: @challenges >= all, hint: "conclua todos os desafios (você tem #{@challenges} de #{all})", progress: share(@challenges, all) }
     end
 
     def percent(progress, needed, what)

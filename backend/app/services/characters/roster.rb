@@ -26,6 +26,8 @@ module Characters
 
     def find(id) = all.find { |character| character.id == id }
 
+    def name_of(id) = find(id)&.name || id
+
     # Quem vem depois na ordem (nil depois do último).
     def after(character) = all[character.position]
 

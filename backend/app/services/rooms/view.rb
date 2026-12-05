@@ -1,15 +1,22 @@
 module Rooms
   module View
     def self.seen_by(room, viewer_id)
-      players = room.players.map do |player|
+      seat = room.players.find { |player| player.user_id == viewer_id }&.seat
+      room.slice(:code, :public, :mode, :banlist, :destiny_draw, :status, :owner_id)
+          .merge(seats: room.seats, players: players(room, viewer_id), match_id: dueling_match_id(room), expires_at: room.expires_at,
+                 opening: Opening.new(room).view(seat)).compact
+          .merge(room.slice(:decision_seconds, :duel_minutes))
+    end
+
+    def self.players(room, viewer_id)
+      room.players.map do |player|
         { seat: player.seat, user_id: player.user_id, nickname: player.user.nickname, ready: player.ready,
           deck_chosen: player.deck_id.present?, deck_id: (player.deck_id if player.user_id == viewer_id) }.compact
       end
-      match_id = room.matches.where(status: "dueling").pick(:id) unless room.waiting?
-      seat = room.players.find { |player| player.user_id == viewer_id }&.seat
-      room.slice(:code, :public, :mode, :banlist, :destiny_draw, :status, :owner_id)
-          .merge(seats: room.seats, players:, match_id:, expires_at: room.expires_at, opening: Opening.new(room).view(seat)).compact
-          .merge(room.slice(:decision_seconds, :duel_minutes))
+    end
+
+    def self.dueling_match_id(room)
+      room.matches.where(status: "dueling").pick(:id) unless room.waiting?
     end
 
     def self.summary(room, players)

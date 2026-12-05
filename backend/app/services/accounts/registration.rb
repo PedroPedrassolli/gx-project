@@ -13,15 +13,7 @@ module Accounts
 
     # true quando cria a conta; senão, os erros de cada campo ficam em user.errors.
     def save
-      date = parse(@birth_date)
-      user.age_group = AgeGroup.for(date) if date
-      user.terms_accepted_at = Time.current if @terms_accepted
-      user.validate
-      # O erro de faixa vira erro na data, que é o campo que a pessoa preencheu.
-      user.errors.delete(:age_group)
-      user.errors.add(:birth_date, birth_date_error(date)) unless user.age_group
-      user.errors.add(:terms, I18n.t("accounts.terms.required")) unless @terms_accepted
-      return false if user.errors.any?
+      return false unless valid?
 
       # Conta nova já ganha o deck inicial do jogo (escopo 3.2): tudo ou nada.
       User.transaction do
@@ -39,6 +31,18 @@ module Accounts
     end
 
     private
+
+    def valid?
+      date = parse(@birth_date)
+      user.age_group = AgeGroup.for(date) if date
+      user.terms_accepted_at = Time.current if @terms_accepted
+      user.validate
+      # O erro de faixa vira erro na data, que é o campo que a pessoa preencheu.
+      user.errors.delete(:age_group)
+      user.errors.add(:birth_date, birth_date_error(date)) unless user.age_group
+      user.errors.add(:terms, I18n.t("accounts.terms.required")) unless @terms_accepted
+      user.errors.none?
+    end
 
     # A mensagem vai pronta: o User não tem o campo da data para o Rails montar sozinho.
     def birth_date_error(date)

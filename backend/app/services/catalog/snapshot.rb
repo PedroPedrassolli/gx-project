@@ -59,14 +59,8 @@ module Catalog
       @stamp = stamp
       @checked_at = Time.current
       @pack_cards = PackCard.pluck(:card_id, :pack_id, :rarity).group_by(&:first)
-      @statuses = BanlistEntry.joins(:banlist).where(banlists: { name: Importer::DEFAULT_BANLIST })
-                              .pluck(:card_id, :status).to_h
-      rows = Card.order(:name, :id).pluck(*COLUMNS).map { |values| COLUMNS.zip(values).to_h }
-      @cards = rows.map { |card| summary(card) }
-      @names = rows.to_h { |card| [ card[:id], plain([ card[:name], card[:name_pt], card[:name_in_game] ].compact.join(" | ")) ] }
-      @by_id = @cards.index_by { |card| card[:id] }
-      @codes = @cards.to_set { |card| card[:code] }
-      @extras = rows.to_h { |card| [ card[:id], extra(card) ] }
+      @statuses = default_banlist_statuses
+      index_cards(card_rows)
       @covers = Set.new # as capas já usadas, na ordem da loja
       @packs = Pack.order(:position).map { |pack| pack_row(pack) }
       @banlists = Banlist.order(:id).includes(:entries).map { |banlist| banlist_row(banlist) }
@@ -103,6 +97,20 @@ module Catalog
     def details = @extras
 
     private
+
+    def default_banlist_statuses
+      BanlistEntry.joins(:banlist).where(banlists: { name: Importer::DEFAULT_BANLIST }).pluck(:card_id, :status).to_h
+    end
+
+    def card_rows = Card.order(:name, :id).pluck(*COLUMNS).map { |values| COLUMNS.zip(values).to_h }
+
+    def index_cards(rows)
+      @cards = rows.map { |card| summary(card) }
+      @names = rows.to_h { |card| [ card[:id], plain(card.values_at(:name, :name_pt, :name_in_game).compact.join(" | ")) ] }
+      @by_id = @cards.index_by { |card| card[:id] }
+      @codes = @cards.to_set { |card| card[:code] }
+      @extras = rows.to_h { |card| [ card[:id], extra(card) ] }
+    end
 
     # ---- linhas da resposta -------------------------------------------------------------
 
@@ -156,12 +164,21 @@ module Catalog
     # ---- filtros ------------------------------------------------------------------------
 
     def match?(card, filters)
-      text_match?(card, filters[:q]) &&
-        same?(card[:card_type], filters[:card_type]) && same?(card[:property], filters[:property]) &&
-        same?(card[:attribute], filters[:attribute]) && same?(card[:race], filters[:race]) &&
-        (filters[:monster_type].blank? || card[:monster_types].to_a.any? { |type| same?(type, filters[:monster_type]) }) &&
-        (filters[:level].blank? || card[:level] == integer(filters[:level])) &&
-        within?(card[:atk], filters[:atk_min], filters[:atk_max]) && within?(card[:def], filters[:def_min], filters[:def_max])
+      text_match?(card, filters[:q]) && fields_match?(card, filters) && monster_type_match?(card, filters[:monster_type]) &&
+        level_match?(card, filters[:level]) && stats_match?(card, filters)
+    end
+
+    def fields_match?(card, filters)
+      same?(card[:card_type], filters[:card_type]) && same?(card[:property], filters[:property]) &&
+        same?(card[:attribute], filters[:attribute]) && same?(card[:race], filters[:race])
+    end
+
+    def monster_type_match?(card, wanted) = wanted.blank? || card[:monster_types].to_a.any? { |type| same?(type, wanted) }
+
+    def level_match?(card, wanted) = wanted.blank? || card[:level] == integer(wanted)
+
+    def stats_match?(card, filters)
+      within?(card[:atk], filters[:atk_min], filters[:atk_max]) && within?(card[:def], filters[:def_min], filters[:def_max])
     end
 
     # Nome em inglês, em português ou o que o jogo usava, sem diferença de acento e de caixa.

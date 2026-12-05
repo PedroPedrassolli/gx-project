@@ -16,4 +16,6 @@ class MatchPlayer < ApplicationRecord
 
   validates :chain_mode, inclusion: { in: CHAIN_MODES }
   validates :self_chain, :choose_order, inclusion: { in: [ true, false ] }
+
+  def emoted_within?(period) = emote_at.present? && emote_at > period.ago
 end

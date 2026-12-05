@@ -84,5 +84,9 @@ class Api::BaseController < ApplicationController
     stale?(etag: [ snapshot.version, request.query_string ], public: true)
   end
 
+  def render_catalog(data)
+    render json: { data:, meta: { version: snapshot.version } } if catalog_stale?
+  end
+
   def snapshot = Catalog::Snapshot.current
 end
