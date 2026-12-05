@@ -1,8 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { mockSession } from "./support.ts";
+import { expectAccessible, mockSession } from "./support.ts";
 
-const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const SWITCH = { enabled: true, message: "" };
 const WEIGHTS = { common: 75, rare: 18, super_rare: 5, ultra_rare: 2 };
 const FARM = { short_turns: 3, short_minutes: 2, short_dp: 10, daily_cap: 15000 };
@@ -73,8 +71,7 @@ test("muda os pesos com motivo, a soma diferente de 100 trava o Salvar, e volta 
   await expect(section.getByRole("button", { name: "Salvar" })).toBeDisabled();
   await section.getByLabel("Rara", { exact: true }).fill("17");
   await section.getByLabel("Motivo").fill("Evento de fim de ano");
-  const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
   await section.getByRole("button", { name: "Salvar" }).click();
 
   await expect(section).toContainText("Mudado por Crowler em");
@@ -155,8 +152,7 @@ test("com o interruptor desligado, a loja, os personagens e o cadastro mostram a
   await expect(page.getByRole("heading", { level: 1, name: "Loja" })).toBeVisible();
   await expect(page.getByRole("main").getByRole("status")).toHaveText("Em manutenção.");
   await expect(page.getByText("Arrumando a loja")).toBeVisible();
-  const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 
   await page.goto("/personagens");
   await expect(page.getByText("Personagens em revisão")).toBeVisible();

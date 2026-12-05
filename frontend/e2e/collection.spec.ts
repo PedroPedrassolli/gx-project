@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { mockSession } from "./support.ts";
+import { expectAccessible, mockSession } from "./support.ts";
 
 const cards = [
   {
@@ -134,6 +133,5 @@ test("mostra só as cartas do jogador, com as cópias e o progresso", async ({ p
   const second = await packs.nth(1).boundingBox();
   expect(second?.y ?? 0).toBeGreaterThan((first?.y ?? 0) + (first?.height ?? 0) - 1);
 
-  const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(axe.violations).toEqual([]);
+  await expectAccessible(page);
 });

@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { mockSession } from "./support.ts";
+import { expectAccessible, mockSession } from "./support.ts";
 
 // A API é simulada: o "vite preview" só serve o front.
 const cards = [
@@ -188,8 +187,7 @@ test("avisa quando a API falha", async ({ page }) => {
 test("o catálogo com uma carta aberta passa no axe sem violações", async ({ page }) => {
   await page.goto("/cartas?carta=1");
   await expect(page.getByRole("region", { name: "Mago Negro" })).toBeVisible();
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 });
 
 test("no celular, o detalhe abre por cima da lista e fecha no mesmo lugar", async ({ page }) => {
@@ -200,8 +198,7 @@ test("no celular, o detalhe abre por cima da lista e fecha no mesmo lugar", asyn
   const dialog = page.getByRole("dialog", { name: "Mago Negro" });
   await expect(dialog).toContainText("O mago definitivo");
   await expect(dialog).toContainText("Beginner Monsters · Ultra Rara");
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 
   await dialog.getByRole("button", { name: "Fechar" }).click();
   await expect(dialog).toBeHidden();

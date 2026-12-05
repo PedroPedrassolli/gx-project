@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { mockSession } from "./support.ts";
+import { expectAccessible, mockSession } from "./support.ts";
 
 const cards = [
   { id: 1, name: "Dark Magician", name_pt: "Mago Negro", card_type: "Monster", image: 46986414 },
@@ -58,8 +57,7 @@ test("escolhe as repetidas, vê o grupo da quantidade e converte", async ({ page
   }
   await page.getByText("Ver as cartas que podem sair com 10").click();
   await expect(page.locator(".converter-group li")).toHaveText(["Buraco Armadilha", "Mago Negro"]);
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 
   await page.getByRole("button", { name: "Converter 10 cartas" }).click();
   await expect(page.getByRole("heading", { name: "Você trocou 10 cartas por:" })).toBeVisible();

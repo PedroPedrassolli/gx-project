@@ -6,7 +6,7 @@ async function player(browser: Browser, email: string) {
   const page = await (await browser.newContext()).newPage();
   await page.goto("/entrar");
   await page.getByLabel("E-mail").fill(email);
-  await page.getByLabel("Senha").fill("duelista123");
+  await page.getByLabel("Senha", { exact: true }).fill("duelista123");
   await page.getByRole("main").getByRole("button", { name: "Entrar" }).click();
   await expect(page.getByRole("navigation", { name: "Principal" })).toContainText("Jogar");
   return page;

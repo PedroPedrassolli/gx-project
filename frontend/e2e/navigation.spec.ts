@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { mockSession } from "./support.ts";
+import { expectAccessible, mockSession } from "./support.ts";
 
 test.beforeEach(async ({ page }) => mockSession(page));
 
@@ -42,6 +41,5 @@ test("o primeiro Tab mostra o link para pular a barra do topo", async ({ page })
   await expect(page.locator("#conteudo")).toBeFocused();
   await expect(page).toHaveURL("/");
 
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 });

@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { mockSession } from "./support.ts";
+import { expectAccessible, mockSession } from "./support.ts";
 
 const cards = [
   { id: 1, name: "Dark Magician", name_pt: "Mago Negro", card_type: "Monster", image: 46986414 },
@@ -117,8 +116,7 @@ test("a prateleira mostra a capa, o saldo, o preço, o selo de novo e o caminho 
   await expect(page.getByRole("button", { name: "Comprar 10 (500 DP)" })).toBeDisabled();
   await expect(page.getByText("Faltam 380 DP para comprar 10.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Comprar 1", exact: true })).toBeEnabled();
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 });
 
 test("comprar abre o pacote em tela cheia: a mais rara no meio e as outras para virar", async ({
@@ -160,8 +158,7 @@ test("comprar abre o pacote em tela cheia: a mais rara no meio e as outras para 
   );
   await expect(dialog).toContainText("Saldo: 70 DP.");
   await expect(dialog.getByRole("button", { name: "Abrir outro (50 DP)" })).toBeFocused();
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 
   // "Abrir outro" compra mais um do mesmo pacote, ali mesmo.
   await dialog.getByRole("button", { name: "Abrir outro (50 DP)" }).click();
@@ -274,8 +271,7 @@ test("na compra de 10, Ver tudo pula as aberturas e lista as cartas, as novas pr
     "Mundo ClaroComum10 cópias",
   ]);
   await expect(dialog.getByRole("button", { name: "Pacote 1", exact: true })).toBeFocused();
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 
   // Do resumo, volta para a abertura de qualquer pacote, já com as cartas viradas.
   await dialog.getByRole("button", { name: "Pacote 3", exact: true }).click();
@@ -321,8 +317,7 @@ test("o código secreto se monta nos botões e libera o pacote", async ({ page }
   await page.getByRole("button", { name: "Xis" }).click();
   await send.click();
   await expect(page.getByRole("alert")).toHaveText("Esse código não libera nada.");
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 
   await page.getByRole("button", { name: "Apagar" }).click();
   await page.getByRole("button", { name: "Cima" }).click();

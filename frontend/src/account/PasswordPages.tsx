@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router";
 import { ApiError, request } from "../api.ts";
-import { TextField } from "./TextField.tsx";
+import { TextField, useFirstErrorFocus } from "./TextField.tsx";
 import { SPAM_HINT } from "./spamHint.ts";
 import { usePageTitle } from "../pageTitle.ts";
 
@@ -62,6 +62,7 @@ export function NewPasswordPage() {
       request("PATCH", "/api/password", { token: params.get("token") ?? "", password }),
   });
   const fields = reset.error instanceof ApiError ? reset.error.fields : {};
+  const form = useFirstErrorFocus(reset.error);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -85,7 +86,7 @@ export function NewPasswordPage() {
   return (
     <main className="page narrow">
       <h1>Criar senha nova</h1>
-      <form className="form" onSubmit={submit} noValidate>
+      <form ref={form} className="form" onSubmit={submit} noValidate>
         <TextField
           label="Senha nova"
           type="password"

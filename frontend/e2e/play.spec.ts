@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { mockSession } from "./support.ts";
+import { expectAccessible, mockSession } from "./support.ts";
 
 const CHARACTERS = [
   { id: "chumley", name: "Chumley", position: 1, status: "beaten", wins: 1 },
@@ -61,8 +60,7 @@ test("Jogar mostra o próximo personagem e as salas abertas para entrar direto",
     "href",
     "/salas",
   );
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 });
 
 test("sem sala aberta, Jogar manda criar uma", async ({ page }) => {
