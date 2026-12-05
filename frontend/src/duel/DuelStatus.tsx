@@ -39,7 +39,9 @@ const REASONS: Record<string, (loser: string) => string> = {
 };
 
 // chain: o botão do modo da corrente (GXP-145), na linha do relógio, à direita.
-export function DuelBar(props: Props & { children?: ReactNode; chain?: ReactNode }) {
+export function DuelBar(
+  props: Props & { children?: ReactNode; chain?: ReactNode; offline?: boolean },
+) {
   const { state } = props;
   const finished = state.status === "finished";
   return (
@@ -56,6 +58,11 @@ export function DuelBar(props: Props & { children?: ReactNode; chain?: ReactNode
         {props.children}
         {!finished && <SurrenderButton {...props} />}
       </span>
+      {props.offline && (
+        <p role="alert" className="form-error duel-bar-error">
+          Sem conexão com a mesa. Ela se atualiza sozinha quando a conexão voltar.
+        </p>
+      )}
     </div>
   );
 }

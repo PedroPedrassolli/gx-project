@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Route } from "@playwright/test";
 import { expectAccessible, mockSession } from "./support.ts";
 
 const CARDS = [
@@ -246,6 +246,20 @@ test("sem tempo real, o fim do duelo aparece na próxima consulta", async ({ pag
   await expect(
     page.getByRole("list", { name: "Fases do turno" }).locator("[aria-current]"),
   ).toHaveCount(0);
+});
+
+test("a carta ainda sem imagem mostra o nome na mesa, e não parece virada para baixo", async ({
+  page,
+}) => {
+  await page.route(/\/cards\/p\/\d+\.webp/, (route) => route.fulfill({ status: 404 }));
+  await mockMatch(page);
+  await page.goto("/duelo/5");
+  const mine = page.getByRole("region", { name: "Lado de JadenYuki" });
+  await expect(mine.getByText("Blue-Eyes White Dragon", { exact: true })).toBeVisible();
+  await expect(mine.getByText("Mago Negro", { exact: true }).first()).toBeVisible();
+  const theirs = page.getByRole("region", { name: "Lado de Syrus" });
+  await expect(theirs.locator(".card-placeholder-name")).toHaveCount(0);
+  await expectAccessible(page);
 });
 
 test("na mesa, o monstro mostra o ATK em ataque e o DEF em defesa", async ({ page }) => {
@@ -584,7 +598,9 @@ test("contra personagem: sem frases, e o resultado mostra a carta ganha e o pró
   await expectAccessible(page);
 });
 
-test("o replay passa lance a lance e turno a turno, e reproduz sozinho", async ({ page }) => {
+test("o replay passa lance a lance e turno a turno, e reproduz sozinho na velocidade escolhida", async ({
+  page,
+}) => {
   await mockMatch(page);
   const frame = (step: number, turn: number, lp: number) => ({
     step,
@@ -643,10 +659,12 @@ test("o replay passa lance a lance e turno a turno, e reproduz sozinho", async (
 
   await page.getByLabel("Ir para o turno").selectOption("1");
   await expect(page.getByText("Lance 1 de 2")).toBeVisible();
+  await page.getByLabel("Velocidade").selectOption("Muito rápida");
   await page.getByRole("button", { name: "Reproduzir" }).click();
   await expect(page.getByRole("button", { name: "Pausar" })).toBeVisible();
-  await expect(page.getByText("Turno 2 de 2")).toBeVisible({ timeout: 6000 });
+  await expect(page.getByText("Turno 2 de 2")).toBeVisible({ timeout: 2000 });
   await expect(page.getByRole("button", { name: "Reproduzir" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Próximo" })).toBeDisabled();
   expect([...new Set(asked)].sort()).toEqual(["1", "2"]);
 });
 
@@ -877,6 +895,34 @@ test("com o prazo vencido, a tela consulta e mostra quem venceu por tempo", asyn
   await expect(page.getByRole("link", { name: "Ver as salas" })).toBeVisible();
 });
 
+test("com a pergunta aberta, o tempo acabando fecha a pergunta e mostra a derrota", async ({
+  page,
+}) => {
+  const match = await mockMatch(page);
+  const asking = {
+    ...STATE,
+    deadline_at: new Date(Date.now() + 12_000).toISOString(),
+    view: {
+      ...STATE.view,
+      turn_team: 0,
+      waiting_for: 0,
+      prompt: { type: "select_yesno", player: 0, text: "Continuar?" },
+    },
+  };
+  match.set(asking);
+  await page.clock.install();
+  await page.goto("/duelo/5");
+  const dialog = page.getByRole("dialog", { name: "Continuar?" });
+  await expect(dialog).toBeVisible();
+  await expect(page.getByRole("timer").filter({ hasText: "Resposta" })).toHaveClass("urgent");
+
+  match.set({ ...STATE, status: "finished", winner_team: 1, finish_reason: "timeout" });
+  await page.clock.fastForward(13_000);
+  await expect(page.getByRole("heading", { name: "Syrus venceu." })).toBeVisible();
+  await expect(page.getByText("Você deixou o tempo acabar.")).toBeVisible();
+  await expect(dialog).toBeHidden();
+});
+
 // A vez é do jogador: a mesa traz a pergunta e o servidor responde com a mesa nova.
 // A resposta vai depois do clique, sem esperar por ela: os testes conferem com expect.poll.
 async function mockPrompt(
@@ -958,7 +1004,9 @@ test("na fase principal, a carta que brilha abre as ações dela, e a escolha va
   await expect.poll(() => sent).toEqual([{ seq: 3, response: { command: "summon", index: 0 } }]);
 });
 
-test("a mesa cheia cabe na tela, sem rolar, do celular pequeno ao notebook", async ({ page }) => {
+test("a mesa cheia cabe na tela, sem rolar, do celular pequeno ao monitor, em pé ou deitado", async ({
+  page,
+}) => {
   const full = {
     ...STATE.view,
     turn_team: 0,
@@ -977,8 +1025,14 @@ test("a mesa cheia cabe na tela, sem rolar, do celular pequeno ao notebook", asy
   const sizes: [number, number][] = [
     [360, 640],
     [390, 844],
+    [390, 664],
+    [375, 553],
+    [768, 1024],
     [1280, 720],
+    [1280, 800],
     [1920, 1080],
+    [844, 390],
+    [740, 360],
   ];
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height });
@@ -989,11 +1043,62 @@ test("a mesa cheia cabe na tela, sem rolar, do celular pequeno ao notebook", asy
       wide: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       board:
         Math.ceil(document.querySelector(".board")!.getBoundingClientRect().bottom) - innerHeight,
+      mat:
+        Math.ceil(document.querySelector(".side:not(.opponent)")!.getBoundingClientRect().bottom) -
+        Math.floor(document.querySelector(".board")!.getBoundingClientRect().bottom),
     }));
     expect(fit.page, `rolagem em ${width}x${height}`).toBeLessThanOrEqual(0);
     expect(fit.wide, `largura em ${width}x${height}`).toBeLessThanOrEqual(0);
     expect(fit.board, `mesa em ${width}x${height}`).toBeLessThanOrEqual(0);
+    expect(fit.mat, `cartas dentro da mesa em ${width}x${height}`).toBeLessThanOrEqual(0);
   }
+});
+
+test("girar o celular no meio de uma pergunta mantém a pergunta; deitado, a mesa fica com a tela", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const sent = await mockPrompt(page, {
+    type: "select_effectyn",
+    player: 0,
+    code: 46986414,
+    controller: 0,
+    location: 4,
+    sequence: 0,
+    text: "Ativar o efeito do Mago Negro?",
+  });
+  await page.goto("/duelo/5");
+  const dialog = page.getByRole("dialog", { name: "Ativar o efeito do Mago Negro?" });
+  await dialog.getByRole("button", { name: "Ver a mesa" }).click();
+  await expect(page.getByRole("button", { name: "Mais" })).toBeVisible();
+
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(page.getByRole("banner")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Mais" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Histórico" })).toBeAttached();
+  const respond = page.getByRole("button", { name: "Responder: Ativar o efeito do Mago Negro?" });
+  await expect(respond).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBe(0);
+  await respond.click();
+  await expect(dialog.getByRole("button", { name: "Sim" })).toBeInViewport();
+  await expectAccessible(page);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole("banner")).toBeVisible();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Sim" }).click();
+  await expect.poll(() => sent).toEqual([{ seq: 3, response: { yes: true } }]);
+});
+
+test("recarregar no meio de uma pergunta abre a mesma pergunta de novo", async ({ page }) => {
+  const sent = await mockPrompt(page, { type: "select_yesno", player: 0, text: "Continuar?" });
+  await page.goto("/duelo/5");
+  const dialog = page.getByRole("dialog", { name: "Continuar?" });
+  await dialog.getByRole("button", { name: "Ver a mesa" }).click();
+  await page.reload();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Não" }).click();
+  await expect.poll(() => sent).toEqual([{ seq: 3, response: { yes: false } }]);
 });
 
 test("a pergunta abre num modal que dá para minimizar e abrir de novo", async ({ page }) => {
@@ -1020,6 +1125,313 @@ test("a pergunta abre num modal que dá para minimizar e abrir de novo", async (
   await page.getByRole("button", { name: "Responder: Ativar o efeito do Mago Negro?" }).click();
   await dialog.getByRole("button", { name: "Sim" }).click();
   await expect.poll(() => sent).toEqual([{ seq: 3, response: { yes: true } }]);
+});
+
+test("na batalha, o ataque e a troca de fase mandam a escolha certa", async ({ page }) => {
+  const battle = {
+    type: "select_battlecmd",
+    player: 0,
+    attackable: [{ code: 89631139, controller: 0, location: 4, sequence: 0 }],
+    activatable: [],
+    to_m2: true,
+    to_ep: true,
+  };
+  const attack = await mockPrompt(page, battle);
+  await page.goto("/duelo/5");
+  await expect(page.getByRole("button", { name: "Ir para a Principal 2" })).toBeInViewport();
+  await expect(page.getByRole("button", { name: "Encerrar o turno" })).toBeInViewport();
+  await page.getByRole("button", { name: "Todas as ações" }).click();
+  const all = page.getByRole("dialog", { name: "Batalha: o que fazer?" });
+  await expectAccessible(page);
+  await all.getByRole("button", { name: /^Atacar com / }).click();
+  await expect.poll(() => attack).toEqual([{ seq: 3, response: { command: "attack", index: 0 } }]);
+
+  const phase = await mockPrompt(page, battle);
+  await page.goto("/duelo/5");
+  await page.getByRole("button", { name: "Ir para a Principal 2" }).click();
+  await expect.poll(() => phase).toEqual([{ seq: 3, response: { command: "main2" } }]);
+});
+
+test("escolher a zona de uma carta (select_place) manda a zona certa", async ({ page }) => {
+  const sent = await mockPrompt(page, {
+    type: "select_place",
+    player: 0,
+    count: 1,
+    flag: 0xffffffff & ~(1 << 2),
+  });
+  await page.goto("/duelo/5");
+  await expect(page.getByRole("dialog", { name: "Escolha a zona" })).toBeVisible();
+  await page.getByRole("button", { name: "Sua zona de monstro, 3ª da esquerda" }).click();
+  await expect.poll(() => sent).toEqual([{ seq: 3, response: { places: [0, 4, 2] } }]);
+});
+
+test("a ordem dos efeitos na corrente (sort_chain) manda a ordem tocada", async ({ page }) => {
+  const sent = await mockPrompt(page, {
+    type: "sort_chain",
+    player: 0,
+    cards: [
+      { code: 83764718, controller: 0, location: 8, sequence: 0 },
+      { code: 46986414, controller: 0, location: 2, sequence: 0 },
+    ],
+  });
+  await page.goto("/duelo/5");
+  const dialog = page.getByRole("dialog", { name: "Ordem dos efeitos na corrente" });
+  await expect(dialog).toContainText("Toque nos efeitos na ordem em que entram na corrente.");
+  await dialog.getByRole("button", { name: /Mago Negro/ }).click();
+  await dialog.getByRole("button", { name: /Renascer do Monstro/ }).click();
+  await dialog.getByRole("button", { name: "Confirmar" }).click();
+  await expect.poll(() => sent).toEqual([{ seq: 3, response: { order: [1, 0] } }]);
+});
+
+const OWN = (code: number, location: number, sequence = 0) => ({
+  code,
+  controller: 0,
+  location,
+  sequence,
+});
+
+const EVERY_PROMPT: [string, Record<string, unknown>][] = [
+  ["Encadear?", { type: "select_chain", player: 0, chains: [OWN(83764718, 8)] }],
+  [
+    "Ativar o efeito de Mago Negro (sua zona de monstro, 1ª da esquerda)?",
+    { type: "select_effectyn", player: 0, ...OWN(46986414, 4) },
+  ],
+  ["Atacar diretamente?", { type: "select_yesno", player: 0, description: 31 }],
+  ["Escolha uma opção", { type: "select_option", player: 0, options: [1213, 1214] }],
+  ["Em que posição?", { type: "select_position", player: 0, code: 46986414, positions: 5 }],
+  [
+    "Escolha a carta para destruir",
+    { type: "select_card", player: 0, hint: 502, min: 1, max: 1, cards: [OWN(46986414, 2)] },
+  ],
+  [
+    "Escolha a carta para oferecer como Tributo",
+    { type: "select_tribute", player: 0, hint: 500, min: 1, max: 1, cards: [OWN(89631139, 4)] },
+  ],
+  [
+    "Escolha as Matérias de Sincro",
+    {
+      type: "select_sum",
+      player: 0,
+      hint: 512,
+      select_max: false,
+      acc: 8,
+      min: 0,
+      max: 0,
+      must: [],
+      cards: [
+        { ...OWN(89631139, 4), sum: 4 },
+        { ...OWN(46986414, 4, 1), sum: 4 },
+      ],
+    },
+  ],
+  [
+    "Escolha a carta para banir",
+    {
+      type: "select_unselect_card",
+      player: 0,
+      hint: 503,
+      finishable: true,
+      cancelable: false,
+      min: 1,
+      max: 1,
+      selectable: [OWN(89631139, 4)],
+      unselectable: [],
+    },
+  ],
+  ["Ordene as cartas", { type: "sort_card", player: 0, cards: [OWN(46986414, 1)] }],
+  ["Ordem dos efeitos na corrente", { type: "sort_chain", player: 0, cards: [OWN(46986414, 2)] }],
+  ["Escolha a zona", { type: "select_place", player: 0, count: 1, flag: 0xffffffff & ~(1 << 2) }],
+  [
+    "Escolha a zona",
+    { type: "select_disfield", player: 0, count: 1, flag: 0xffffffff & ~(1 << 2) },
+  ],
+  [
+    "Tire 1 marcadores",
+    {
+      type: "select_counter",
+      player: 0,
+      counter_type: 1,
+      count: 1,
+      cards: [{ ...OWN(46986414, 4), counters: 1 }],
+    },
+  ],
+  ["Declare um Tipo", { type: "announce_race", player: 0, count: 1, available: 0x1 }],
+  ["Declare um Atributo", { type: "announce_attrib", player: 0, count: 1, available: 0x7f }],
+  ["Declare o nome de uma carta", { type: "announce_card", player: 0, opcodes: [] }],
+  ["Declare um número", { type: "announce_number", player: 0, numbers: [1, 2, 3] }],
+  ["Pedra, papel e tesoura", { type: "rock_paper_scissors", player: 0 }],
+];
+
+test("toda pergunta tem a dica do jogo no título, minimiza para ver a mesa e abre de novo", async ({
+  page,
+}) => {
+  for (const [title, prompt] of EVERY_PROMPT) {
+    await mockPrompt(page, prompt);
+    await page.goto("/duelo/5");
+    const dialog = page.getByRole("dialog", { name: title, exact: true });
+    await expect(dialog, String(prompt.type)).toBeVisible();
+    await expectAccessible(page, "dialog[open]");
+    await dialog.getByRole("button", { name: "Ver a mesa" }).click();
+    await expect(dialog, String(prompt.type)).toBeHidden();
+    await page.getByRole("button", { name: `Responder: ${title}` }).click();
+    await expect(dialog, String(prompt.type)).toBeVisible();
+  }
+});
+
+test("a pergunta sobre uma carta já mostra o texto dela, e ordenar mostra a carta tocada", async ({
+  page,
+}) => {
+  await mockPrompt(page, { type: "select_effectyn", player: 0, ...OWN(46986414, 4) });
+  await page.goto("/duelo/5");
+  await expect(page.getByRole("dialog").getByText("O mago supremo.")).toBeVisible();
+
+  await mockPrompt(page, { type: "select_position", player: 0, code: 89631139, positions: 5 });
+  await page.goto("/duelo/5");
+  await expect(page.getByRole("dialog").getByText("Um dragão lendário.")).toBeVisible();
+
+  await mockPrompt(page, {
+    type: "sort_card",
+    player: 0,
+    cards: [OWN(46986414, 1), OWN(83764718, 1, 1)],
+  });
+  await page.goto("/duelo/5");
+  const dialog = page.getByRole("dialog", { name: "Ordene as cartas" });
+  await dialog.getByRole("button", { name: "Renascer do Monstro (deck)" }).click();
+  await expect(dialog.getByText("Escolha 1 monstro em qualquer Cemitério.")).toBeVisible();
+});
+
+test("com a rede caindo, a mesa continua, avisa e volta sozinha; a resposta vai quando volta", async ({
+  page,
+}) => {
+  const sent = await mockPrompt(page, { type: "select_yesno", player: 0, text: "Continuar?" });
+  await page.goto("/duelo/5");
+  const dialog = page.getByRole("dialog", { name: "Continuar?" });
+  await expect(dialog).toBeVisible();
+
+  const offline = (route: Route) => route.abort("internetdisconnected");
+  await page.route("**/api/matches/5", offline);
+  await page.route("**/api/matches/5/responses", offline);
+  const notice = page.getByRole("alert").filter({
+    hasText: "Sem conexão com a mesa. Ela se atualiza sozinha quando a conexão voltar.",
+  });
+  await expect(notice).toBeVisible({ timeout: 6000 });
+  await expect(page.getByRole("region", { name: "Lado de Syrus" })).toBeAttached();
+  await dialog.getByRole("button", { name: "Sim" }).click();
+  await expect(dialog.getByRole("alert")).toHaveText(
+    "Sem conexão com o servidor. Confira a internet e tente de novo.",
+  );
+
+  await page.unroute("**/api/matches/5", offline);
+  await page.unroute("**/api/matches/5/responses", offline);
+  await expect(notice).toBeHidden({ timeout: 6000 });
+  await dialog.getByRole("button", { name: "Sim" }).click();
+  await expect.poll(() => sent).toEqual([{ seq: 3, response: { yes: true } }]);
+});
+
+test("sem a mesa e sem rede, a tela diz que não carregou e tenta de novo", async ({ page }) => {
+  await mockMatch(page);
+  let online = false;
+  await page.route("**/api/matches/5", (route) =>
+    online ? route.fallback() : route.abort("internetdisconnected"),
+  );
+  await page.goto("/duelo/5");
+  await expect(page.getByRole("alert")).toHaveText(
+    "Não deu para carregar a mesa. Sem conexão com o servidor. Confira a internet e tente de novo.Tentar de novo",
+  );
+  online = true;
+  await page.getByRole("button", { name: "Tentar de novo" }).click();
+  await expect(page.getByRole("region", { name: "Lado de Syrus" })).toBeVisible();
+});
+
+test("toque duplo rápido manda uma resposta só, sem aviso de jogada recusada", async ({ page }) => {
+  const sent: unknown[] = [];
+  const asking = (seq: number, text: string) => ({
+    ...STATE,
+    seq,
+    view: {
+      ...STATE.view,
+      turn_team: 0,
+      waiting_for: 0,
+      prompt: { type: "select_yesno", player: 0, text },
+    },
+  });
+  await mockMatch(page);
+  let current = asking(3, "Continuar?");
+  await page.route("**/api/matches/5", (route) => route.fulfill({ json: { data: current } }));
+  await page.route("**/api/matches/5/responses", (route) => {
+    const body = route.request().postDataJSON();
+    sent.push(body);
+    if (body.seq !== current.seq) {
+      return route.fulfill({
+        status: 409,
+        json: { error: { status: 409, message: "Essa jogada não vale agora." } },
+      });
+    }
+    current = asking(4, "Atacar diretamente?");
+    return route.fulfill({ json: { data: current } });
+  });
+  await page.goto("/duelo/5");
+
+  await page
+    .getByRole("dialog", { name: "Continuar?" })
+    .getByRole("button", { name: "Sim" })
+    .dblclick();
+  const next = page.getByRole("dialog", { name: "Atacar diretamente?" });
+  await expect(next).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(sent).toEqual([{ seq: 3, response: { yes: true } }]);
+  await expect(next.getByRole("alert")).toHaveCount(0);
+});
+
+test("com a mesa em duas abas, a resposta da aba atrasada avisa e mostra a mesa nova", async ({
+  page,
+}) => {
+  const asking = (seq: number, text: string) => ({
+    ...STATE,
+    seq,
+    view: {
+      ...STATE.view,
+      turn_team: 0,
+      waiting_for: 0,
+      prompt: { type: "select_yesno", player: 0, text },
+    },
+  });
+  let current = asking(3, "Continuar?");
+  const other = await page.context().newPage();
+  for (const tab of [page, other]) {
+    if (tab === other) await mockSession(other, { loggedIn: true });
+    await mockMatch(tab);
+    await tab.route("**/api/matches/5", (route) => route.fulfill({ json: { data: current } }));
+    await tab.route("**/api/matches/5/responses", (route) => {
+      if (route.request().postDataJSON().seq !== current.seq) {
+        return route.fulfill({
+          status: 409,
+          json: { error: { status: 409, message: "A mesa mudou: confira e jogue de novo." } },
+        });
+      }
+      current = asking(4, "Atacar diretamente?");
+      return route.fulfill({ json: { data: current } });
+    });
+  }
+  await other.clock.install();
+  await page.goto("/duelo/5");
+  await other.goto("/duelo/5");
+  await expect(other.getByRole("dialog", { name: "Continuar?" })).toBeVisible();
+
+  await page
+    .getByRole("dialog", { name: "Continuar?" })
+    .getByRole("button", { name: "Sim" })
+    .click();
+  await expect(page.getByRole("dialog", { name: "Atacar diretamente?" })).toBeVisible();
+
+  await other
+    .getByRole("dialog", { name: "Continuar?" })
+    .getByRole("button", { name: "Não" })
+    .click();
+  const fresh = other.getByRole("dialog", { name: "Atacar diretamente?" });
+  await expect(fresh).toBeVisible();
+  await expect(fresh.getByRole("alert")).toHaveText("A mesa mudou: confira e jogue de novo.");
+  await other.close();
 });
 
 test("jogada que o servidor recusa mostra o aviso", async ({ page }) => {

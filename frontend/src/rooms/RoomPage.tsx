@@ -95,6 +95,15 @@ function WaitingRoom({ code }: { code: string }) {
     void client.invalidateQueries({ queryKey: SESSION_KEY });
     if (loaded) navigate("/salas", { state: { notice: "A sala fechou." } });
   }, [gone, loaded, client, navigate]);
+  const inRoom = Boolean(user && room.data?.players.some((player) => player.user_id === user.id));
+  const [wasInRoom, setWasInRoom] = useState(false);
+  if (inRoom && !wasInRoom) setWasInRoom(true);
+  const kicked = wasInRoom && !inRoom && room.data?.status === "waiting" && leave.isIdle && !gone;
+  useEffect(() => {
+    if (!kicked) return;
+    void client.invalidateQueries({ queryKey: SESSION_KEY });
+    navigate("/salas", { state: { notice: "Quem criou a sala tirou você dela." } });
+  }, [kicked, client, navigate]);
 
   if (session.isSuccess && !user) {
     return <SignInFirst title={`Sala ${code}`} reason="para jogar" />;

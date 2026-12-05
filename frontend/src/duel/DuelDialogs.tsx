@@ -48,6 +48,13 @@ function CardText(props: {
   );
 }
 
+const SINGLE_CARD_PROMPTS = new Set(["select_effectyn", "select_position"]);
+
+function singleCardCode(prompt: Prompt) {
+  const code = Number(prompt.code);
+  return SINGLE_CARD_PROMPTS.has(prompt.type) && code > 0 ? code : null;
+}
+
 function ErrorLine({ error }: { error?: string }) {
   if (!error) return null;
   return (
@@ -70,8 +77,9 @@ export function PromptDialog(
 ) {
   const dialog = useModal(!props.minimized);
   const title = promptTitle(props.prompt, props);
-  // A carta marcada na lista mostra o texto aqui embaixo (GXP-79), sem sair do modal.
-  const [preview, setPreview] = useState<number | null>(null);
+  // A carta marcada na lista mostra o texto aqui embaixo (GXP-79), sem sair do modal; a
+  // pergunta sobre uma carta só (efeito, posição) já abre com o texto dela (GXP-163).
+  const [preview, setPreview] = useState(() => singleCardCode(props.prompt));
   return (
     <dialog
       ref={dialog}

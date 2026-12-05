@@ -38,7 +38,8 @@ jogadores enquanto a partida não começa.
    pronto. Para ficar pronto, o deck precisa valer com as regras da sala: a banlist do jogo
    ou nenhuma (`Decks::Validator.for(deck, banlist:)`), além da coleção do jogador.
 7. **Só o dono tira alguém da sala**, antes de o duelo começar; quem saiu recebe
-   `room.kicked`.
+   `room.kicked`. Sem tempo real, a tela percebe na consulta seguinte que o jogador não está
+   mais na sala e volta para a lista com o mesmo aviso (GXP-163).
 8. **Tempo real:** cada mudança manda `room.updated` para cada jogador, com a sala vista por
    ele. Se o Ably falhar, o pedido segue: o front também consulta `GET /api/rooms/:code`.
 9. **Quem começa sai no pedra, papel e tesoura** (escopo 3.7, GXP-81). Com a sala cheia e
