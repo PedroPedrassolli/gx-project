@@ -5,16 +5,16 @@ import { Choices, Field } from "./parts.tsx";
 
 const LEVELS = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [i + 1, String(i + 1)]));
 type TextFilter = Exclude<keyof Filters, "sort" | "order">;
-const MORE_FILTERS: [TextFilter, string, Record<string, string>?][] = [
+const MORE_FILTERS: [TextFilter, string, Record<string, string>?, string?][] = [
   ["attribute", "Atributo", ATTRIBUTES],
   ["race", "Tipo de monstro", RACES],
-  ["monsterType", "Categoria", MONSTER_TYPES],
+  ["monsterType", "Categoria", MONSTER_TYPES, "Todas"],
   ["level", "Nível", LEVELS],
   ["atkMin", "ATK mínimo"],
   ["atkMax", "ATK máximo"],
   ["defMin", "DEF mínima"],
   ["defMax", "DEF máxima"],
-  ["banlist", "Banlist", BANLIST],
+  ["banlist", "Banlist", BANLIST, "Todas"],
 ];
 const SORTS: Record<string, string> = {
   "name-asc": "Nome (A a Z)",
@@ -115,12 +115,13 @@ export function CatalogFilters(props: Props) {
       <dialog ref={sheet} className="filter-sheet" closedby="any" aria-labelledby={sheetTitle}>
         <h2 id={sheetTitle}>Filtros</h2>
         <div className="more-fields">
-          {MORE_FILTERS.map(([key, title, options]) => (
+          {MORE_FILTERS.map(([key, title, options, all]) => (
             <Field
               key={key}
               id={key}
               title={title}
               options={options}
+              all={all}
               value={filters[key]}
               onChange={(value) => onChange({ [key]: value })}
             />
