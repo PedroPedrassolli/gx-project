@@ -16,6 +16,7 @@ type Props = {
   priority?: boolean;
   zoom?: boolean; // no detalhe: a imagem grande (g) nas telas de alta densidade
   ifMissing?: "face" | "nothing"; // "nothing" quando já há outra imagem por baixo
+  nameIfMissing?: string;
 };
 
 // A imagem de uma carta, igual em todas as telas. Nunca um quadro vazio (GXP-142): enquanto
@@ -52,7 +53,9 @@ export function CardImage(props: Props) {
 
   if (!src || retrying) {
     if (props.ifMissing === "nothing") return null;
-    return <CardPlaceholder alt={props.alt} className={props.className} />;
+    return (
+      <CardPlaceholder alt={props.alt} className={props.className} name={props.nameIfMissing} />
+    );
   }
   // A imagem que voltou usa o mesmo endereço da tentativa que deu certo: vem do cache.
   const retry = (url: string) => retryUrl(url, failures);
@@ -91,14 +94,16 @@ function retryUrl(url: string, attempt: number) {
 
 // O verso da carta no lugar da imagem que não veio (GXP-142): toda carta parece uma carta.
 // O nome fica no texto alternativo, para o leitor de tela.
-function CardPlaceholder(props: { alt?: string; className?: string }) {
+function CardPlaceholder(props: { alt?: string; className?: string; name?: string }) {
   return (
     <span
       className={["card-placeholder", props.className].filter(Boolean).join(" ")}
       role={props.alt ? "img" : undefined}
       aria-label={props.alt || undefined}
       aria-hidden={props.alt ? undefined : true}
-    />
+    >
+      {props.name && <span className="card-placeholder-name">{props.name}</span>}
+    </span>
   );
 }
 

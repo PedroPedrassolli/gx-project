@@ -399,7 +399,13 @@ function CardView(props: Props & { card: FieldCard | HandCard; place: string }) 
         aria-label={label.filter(Boolean).join(", ")}
         onClick={() => (props.onCardAt ? props.onCardAt(props.place, code) : props.onCard(code))}
       >
-        <CardImage card={data} size="p" width={56} height={82} />
+        <CardImage
+          card={data}
+          size="p"
+          width={56}
+          height={82}
+          nameIfMissing={data ? name : undefined}
+        />
       </button>
       {/* Na mesa vale o número da posição, como nos jogos oficiais: ATK em ataque, DEF em
           defesa. Os dois inteiros cabiam só cortados numa zona de celular; o nome lido traz

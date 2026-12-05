@@ -178,6 +178,48 @@ test("sem tempo real, quem chega aparece na próxima consulta", async ({ page })
   await expect(seats.getByRole("button", { name: "Tirar da sala" })).toBeVisible();
 });
 
+test("o dono tira o outro jogador da sala, e a vaga fica livre", async ({ page }) => {
+  const room = await mockRoom(page, {
+    ...ROOM,
+    players: [ME, { seat: 1, user_id: 2, nickname: "Syrus", ready: true, deck_chosen: true }],
+  });
+  const kicked: unknown[] = [];
+  await page.route("**/api/rooms/ABC234/kick", (route) => {
+    kicked.push(route.request().postDataJSON());
+    room.set(ROOM);
+    return route.fulfill({ status: 204 });
+  });
+  await page.goto("/salas/ABC234");
+  const seats = page.getByRole("list", { name: "Lugares" });
+  await seats.getByRole("button", { name: "Tirar da sala" }).click();
+  await expect(seats.getByRole("listitem").nth(1)).toContainText("Vaga livre");
+  expect(kicked).toEqual([{ user_id: 2 }]);
+  await expect(seats.getByRole("button", { name: "Tirar da sala" })).toHaveCount(0);
+});
+
+test("sem tempo real, quem foi tirado da sala volta para a lista com o aviso", async ({ page }) => {
+  const room = await mockRoom(page, {
+    ...ROOM,
+    owner_id: 2,
+    players: [
+      { seat: 0, user_id: 2, nickname: "Syrus", ready: false, deck_chosen: false },
+      { ...ME, seat: 1 },
+    ],
+  });
+  await page.route("**/api/rooms?*", (route) => route.fulfill({ json: { data: [] } }));
+  await page.route("**/api/rooms", (route) => route.fulfill({ json: { data: [] } }));
+  await page.goto("/salas/ABC234");
+  await expect(page.getByRole("button", { name: "Sair da sala" })).toBeVisible();
+
+  room.set({
+    ...ROOM,
+    owner_id: 2,
+    players: [{ seat: 0, user_id: 2, nickname: "Syrus", ready: false, deck_chosen: false }],
+  });
+  await expect(page).toHaveURL(/\/salas$/, { timeout: 6000 });
+  await expect(page.getByText("Quem criou a sala tirou você dela.")).toBeVisible();
+});
+
 test("quem abre o link de uma sala entra nela", async ({ page }) => {
   await mockRoom(page, {
     ...ROOM,

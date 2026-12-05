@@ -72,6 +72,8 @@ body {
   min-height: 100vh;
   margin: 0 auto;
   padding: var(--gutter) var(--gutter) calc(var(--gutter) * 2);
+  padding-inline: max(var(--gutter), env(safe-area-inset-left))
+    max(var(--gutter), env(safe-area-inset-right));
 }
 
 /* Link para pular a barra do topo: só aparece com o foco do teclado. */
@@ -1033,6 +1035,22 @@ button:disabled {
   box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.16);
 }
 
+.card-placeholder-name {
+  display: -webkit-box;
+  margin: 18% 6% 0;
+  padding: 0.1rem;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgb(10 13 22 / 0.88);
+  color: var(--color-text);
+  font-size: 0.5625rem;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
 /* A miniatura fica por baixo, esticada, enquanto a imagem grande não chega. Sem imagem, o
    verso da carta fica no lugar dela, no mesmo tamanho. */
 .detail-image-box {
@@ -1155,7 +1173,12 @@ button:disabled {
    mesa do duelo ela some, e a mesa fica com a tela. */
 .topbar,
 .notice {
-  padding-inline: max(var(--gutter), calc((100% - 72rem) / 2 + var(--gutter)));
+  padding-inline: max(
+      var(--gutter),
+      env(safe-area-inset-left),
+      calc((100% - 72rem) / 2 + var(--gutter))
+    )
+    max(var(--gutter), env(safe-area-inset-right), calc((100% - 72rem) / 2 + var(--gutter)));
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -3116,7 +3139,8 @@ html:has(.deck-bar) {
    corrente e o histórico à direita, os lados parados enquanto a página rola. */
 /* A mesa do duelo ocupa a tela que sobra embaixo da barra do topo (GXP-99): a barra do duelo
    em cima e a mesa no resto, sem rolar a página. No computador largo, o detalhe da carta à
-   esquerda e a corrente, o histórico e as opções à direita, cada coluna rolando por dentro. */
+   esquerda e a corrente, o histórico e as opções à direita, cada coluna rolando por dentro.
+   No celular deitado (GXP-163), sem a barra do topo: a mesa à esquerda e o resto à direita. */
 .duel-page {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
@@ -3201,7 +3225,7 @@ html:has(.deck-bar) {
    fica na coluna da direita), sobra mais altura para as zonas. */
 .duel-page > .board .side {
   --zone: clamp(
-    1.75rem,
+    var(--zone-min, 1.75rem),
     min((100cqi - 6 * var(--gap)) / 7, (100cqh - var(--board-fixed, 17.5rem)) / 6.5),
     5.5rem
   );
@@ -3209,6 +3233,46 @@ html:has(.deck-bar) {
 
 .duel-page > .board.no-track .side {
   --board-fixed: 9.5rem;
+}
+
+@media (height < 36rem) {
+  .duel-page {
+    --zone-min: 1.5rem;
+  }
+}
+
+@media (orientation: landscape) and (height < 30rem) {
+  .shell.in-duel .topbar {
+    display: none;
+  }
+
+  .duel-page:not(.replay-page) {
+    grid-template-areas:
+      "board bar"
+      "board side";
+    grid-template-columns: minmax(0, 1fr) 17rem;
+    column-gap: 1rem;
+    max-width: none;
+
+    > .duel-bar {
+      grid-area: bar;
+    }
+
+    > .board {
+      grid-area: board;
+      padding: 0.5rem;
+    }
+
+    > .duel-side {
+      grid-area: side;
+      align-self: start;
+      min-height: 0;
+      max-height: 100%;
+      margin: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+  }
 }
 
 /* O replay no celular rola a página: a mesa pela largura, os botões do replay e o histórico
@@ -3957,6 +4021,7 @@ button.pile {
 
 .replay-jump {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
   justify-content: center;

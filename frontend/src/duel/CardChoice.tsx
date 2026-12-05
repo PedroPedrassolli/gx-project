@@ -175,7 +175,10 @@ export function SortChoice(props: PromptProps) {
               key={index}
               label={`${position >= 0 ? `${position + 1}º: ` : ""}${cardLabel(card, props)}`}
               disabled={position >= 0}
-              onClick={() => setTaps([...taps, index])}
+              onClick={() => {
+                setTaps([...taps, index]);
+                show(props, card);
+              }}
             />
           );
         })}

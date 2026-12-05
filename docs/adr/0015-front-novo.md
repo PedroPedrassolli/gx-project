@@ -112,3 +112,13 @@ grande, campo simples) e os Tag Force.
   "Mostrar mais" em 32 a 40 ms). As 6 primeiras cartas da grade vêm com `fetchpriority="high"` e
   sem `lazy`; o resto, só perto da tela. O Deck Edit ganhou "Desfazer" para a última cópia
   tirada e o filtro de banlist entrou na gaveta.
+- Na mesa (GXP-163): com o celular deitado (até 30rem de altura), a barra do topo some durante
+  o duelo e a mesa fica à esquerda, com a barra do duelo, a faixa das fases e o histórico numa
+  coluna à direita, como no computador. Em tela baixa a zona pode descer a 24 px
+  (`--zone-min`), e a mesa cabe sem rolar de 360×640 a 1920×1080, deitada e com a barra do
+  Safari aberta; as margens respeitam o recorte da câmera (`env(safe-area-inset-*)`). Consulta
+  da mesa que falha não troca mais a mesa por "Não achamos este duelo" (só o 404 diz isso): a
+  mesa fica e a barra avisa "Sem conexão com a mesa" até a consulta seguinte dar certo. Toque
+  duplo manda uma resposta só, a pergunta sobre uma carta (efeito, posição) já abre com o
+  texto dela, a carta sem imagem mostra o nome em vez de parecer virada para baixo, e o
+  replay ganhou velocidade.

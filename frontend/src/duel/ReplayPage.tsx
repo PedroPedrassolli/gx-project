@@ -25,7 +25,12 @@ type ReplayTurn = {
   frames: { step: number; view: View }[];
 };
 
-const STEP_MS = 1500;
+const NORMAL_STEP_MS = 1500;
+const SPEEDS: [string, number][] = [
+  ["Normal", NORMAL_STEP_MS],
+  ["Rápida", NORMAL_STEP_MS / 2],
+  ["Muito rápida", NORMAL_STEP_MS / 5],
+];
 
 export function ReplayPage() {
   const id = useParams().id ?? "";
@@ -39,6 +44,7 @@ export function ReplayPage() {
   // Lance do turno; -1 é o último (voltar do começo de um turno para o fim do anterior).
   const [frame, setFrame] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [stepMs, setStepMs] = useState(NORMAL_STEP_MS);
   const replay = useQuery({
     queryKey: ["replay", id, turn, side],
     queryFn: async () => {
@@ -90,10 +96,10 @@ export function ReplayPage() {
     }
   }
 
-  // Reproduzindo: um lance a cada STEP_MS, esperando o turno seguinte chegar.
+  // Reproduzindo: um lance a cada stepMs, na velocidade escolhida, esperando o próximo turno.
   useEffect(() => {
     if (!playing || replay.isPlaceholderData) return;
-    const timer = setTimeout(next, STEP_MS);
+    const timer = setTimeout(next, stepMs);
     return () => clearTimeout(timer);
   });
 
@@ -167,6 +173,18 @@ export function ReplayPage() {
             {Array.from({ length: turns }, (_, item) => (
               <option key={item + 1} value={item + 1}>
                 {item + 1}
+              </option>
+            ))}
+          </select>
+          <label htmlFor="replay-speed">Velocidade</label>
+          <select
+            id="replay-speed"
+            value={stepMs}
+            onChange={(event) => setStepMs(Number(event.target.value))}
+          >
+            {SPEEDS.map(([label, ms]) => (
+              <option key={ms} value={ms}>
+                {label}
               </option>
             ))}
           </select>

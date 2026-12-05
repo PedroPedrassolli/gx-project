@@ -6,7 +6,7 @@ import { SESSION_KEY, useSession } from "../account/session.ts";
 import { useMediaQuery } from "../catalog/CardPanel.tsx";
 import { NO_CARDS, NO_PACKS, useCatalog } from "../catalog/data.ts";
 import { useCardLanguage } from "../catalog/language.ts";
-import { PageNotice, SignInFirst } from "../PageNotice.tsx";
+import { LoadError, PageNotice, SignInFirst } from "../PageNotice.tsx";
 import { usePageTitle } from "../pageTitle.ts";
 import { useRealtime } from "../realtime/useRealtime.ts";
 import { matchKey, respond, surrender, useMatch, type MatchState } from "./api.ts";
@@ -44,6 +44,8 @@ import {
   type Motion,
 } from "./motion.ts";
 import { promptTitle } from "./PromptPanel.tsx";
+
+const SIDE_COLUMN_LAYOUT = "(width >= 72rem), (orientation: landscape) and (height < 30rem)";
 
 // Mesa de duelo (escopo 4): a mesa vista pelo jogador, a vez de quem é e o detalhe da carta
 // escolhida. A mesa nova chega pelo tempo real (duel.updated) ou pela consulta de reserva.
@@ -115,7 +117,7 @@ export function DuelPage() {
   const [minimizedSeq, setMinimizedSeq] = useState<number | null>(null);
   const [more, setMore] = useState(false);
   const [resultClosed, setResultClosed] = useState(false);
-  const wide = useMediaQuery("(width >= 72rem)");
+  const sideColumn = useMediaQuery(SIDE_COLUMN_LAYOUT);
   const engineCards = match.data?.view.cards;
   const frameCards = playback.frame?.view.cards;
   const cards = useMemo(
@@ -166,7 +168,9 @@ export function DuelPage() {
     onSuccess: (data) => client.setQueryData(matchKey(id), data),
   });
   // A mesa nova volta na própria resposta. Se a mesa mudou antes (409), busca de novo.
+  const answerKey = ["resposta", id];
   const answer = useMutation({
+    mutationKey: answerKey,
     mutationFn: (response: Record<string, unknown>) => respond(id, match.data?.seq ?? 0, response),
     onSuccess: (data) => client.setQueryData(matchKey(id), data),
     onError: (error) => {
@@ -177,13 +181,20 @@ export function DuelPage() {
   if (session.isSuccess && !user) {
     return <SignInFirst title="Duelo" reason="para jogar" />;
   }
-  if (match.error) {
+  const lost = match.error instanceof ApiError && match.error.status === 404;
+  if (match.error && (lost || !match.data)) {
     return (
       <PageNotice title="Duelo">
-        <p role="alert">Não achamos este duelo.</p>
-        <p>
-          <Link to="/salas">Ver as salas</Link>
-        </p>
+        {lost ? (
+          <>
+            <p role="alert">Não achamos este duelo.</p>
+            <p>
+              <Link to="/salas">Ver as salas</Link>
+            </p>
+          </>
+        ) : (
+          <LoadError what="a mesa" error={match.error} onRetry={() => match.refetch()} />
+        )}
       </PageNotice>
     );
   }
@@ -220,7 +231,9 @@ export function DuelPage() {
         : undefined,
     pending: answer.isPending,
     error: answer.error?.message,
-    onAnswer: (response: Record<string, unknown>) => answer.mutate(response),
+    onAnswer: (response: Record<string, unknown>) => {
+      if (client.isMutating({ mutationKey: answerKey }) === 0) answer.mutate(response);
+    },
     onCard: setSelected,
   };
   const side = (
@@ -287,6 +300,7 @@ export function DuelPage() {
         surrendering={giveUp.isPending}
         onSurrender={() => giveUp.mutate()}
         onTimeUp={() => match.refetch()}
+        offline={Boolean(match.error)}
         chain={
           live && (
             <ChainModeButton
@@ -306,13 +320,13 @@ export function DuelPage() {
             onSend={(emote) => say.mutate(emote)}
           />
         )}
-        {!wide && (
+        {!sideColumn && (
           <button type="button" className="secondary" onClick={() => setMore(true)}>
             Mais
           </button>
         )}
       </DuelBar>
-      <Board {...boardProps} track={!wide} />
+      <Board {...boardProps} track={!sideColumn} />
       <DuelDetail
         code={selected}
         cards={cards}
@@ -320,13 +334,13 @@ export function DuelPage() {
         language={language}
         onClose={() => setSelected(null)}
       />
-      {wide && (
+      {sideColumn && (
         <div className="duel-side">
           <PhaseTrack {...boardProps} />
           {side}
         </div>
       )}
-      {!wide && (
+      {!sideColumn && (
         <PlainDialog id="more-title" title="Duelo" open={more} onClose={() => setMore(false)}>
           <div className="duel-more">{side}</div>
         </PlainDialog>
