@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { mockSession } from "./support.ts";
+import { expectAccessible, mockSession } from "./support.ts";
 
 const footer = (page: Page) => page.getByRole("contentinfo");
 
@@ -42,7 +41,6 @@ for (const path of ["/termos", "/privacidade"]) {
   test(`${path} passa no axe sem violações`, async ({ page }) => {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-    expect(results.violations).toEqual([]);
+    await expectAccessible(page);
   });
 }

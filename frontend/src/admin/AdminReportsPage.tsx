@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router";
-import { PageNotice } from "../PageNotice.tsx";
+import { LoadError, PageNotice } from "../PageNotice.tsx";
 import { usePageTitle } from "../pageTitle.ts";
 import { REASONS, reasonLabel } from "../report/reasons.ts";
 import { AdminNav, AdminOnly } from "./AdminPages.tsx";
@@ -117,9 +117,7 @@ function ReportList() {
         )}
       </div>
       {reports.isError && (
-        <p role="alert" className="form-error">
-          {reports.error.message}
-        </p>
+        <LoadError what="os reports" error={reports.error} onRetry={() => void reports.refetch()} />
       )}
       {reports.isSuccess && rows.length === 0 && <p>Nenhum report com estes filtros.</p>}
       <ul className="admin-rows">

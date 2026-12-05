@@ -42,6 +42,19 @@ export class ApiError extends Error {
   }
 }
 
+export class NetworkError extends Error {
+  constructor(cause: unknown) {
+    const timedOut = cause instanceof Error && cause.name === "TimeoutError";
+    super(
+      timedOut
+        ? "O servidor demorou para responder. Tente de novo."
+        : "Sem conexão com o servidor. Confira a internet e tente de novo.",
+      { cause },
+    );
+    this.name = "NetworkError";
+  }
+}
+
 export const isConflict = (error: unknown) => error instanceof ApiError && error.status === 409;
 
 const GENERIC_ERROR = "Algo deu errado. Tente de novo em instantes.";
@@ -87,7 +100,7 @@ export async function request<T>(
   } catch (error) {
     const message = error instanceof Error ? error.name : String(error);
     noteFailedRequest({ method, path, status: 0, message });
-    throw error;
+    throw new NetworkError(error);
   }
 
   if (response.status === 403 && method !== "GET" && retry) {

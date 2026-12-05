@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "../api.ts";
 import { useCatalog } from "../catalog/data.ts";
+import { LoadError } from "../PageNotice.tsx";
 import { usePageTitle } from "../pageTitle.ts";
 import { PasswordDialog } from "./AdminDialogs.tsx";
 import { AdminNav, AdminOnly } from "./AdminPages.tsx";
@@ -50,9 +51,11 @@ function GameSettings() {
       <h1>Jogo</h1>
       <AdminNav />
       {settings.isError && (
-        <p role="alert" className="form-error">
-          {settings.error.message}
-        </p>
+        <LoadError
+          what="os valores do jogo"
+          error={settings.error}
+          onRetry={() => void settings.refetch()}
+        />
       )}
       {settings.data &&
         ["rarity_weights", "anti_farm", ...SWITCHES].map((key) => {

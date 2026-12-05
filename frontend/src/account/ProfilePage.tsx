@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { ApiError, request, type User } from "../api.ts";
 import { day, moment } from "../dates.ts";
 import { imageUrl } from "../catalog/cards.ts";
-import { PageNotice, SignInFirst } from "../PageNotice.tsx";
+import { LoadError, PageNotice, SignInFirst } from "../PageNotice.tsx";
 import { usePageTitle } from "../pageTitle.ts";
 import { PlainDialog } from "../PlainDialog.tsx";
 import { AvatarBadge } from "./AvatarBadge.tsx";
@@ -19,7 +19,7 @@ import {
   type Profile,
 } from "./profile.ts";
 import { SESSION_KEY, useForgetAccount, useLogOut, useSession } from "./session.ts";
-import { TextField } from "./TextField.tsx";
+import { TextField, useFirstErrorFocus } from "./TextField.tsx";
 import { InstallApp } from "../install/InstallApp.tsx";
 
 const AGE_GROUPS = { "13-17": "13 a 17 anos", "18+": "18 anos ou mais" };
@@ -44,11 +44,12 @@ export function ProfilePage() {
     onSuccess: forget,
   });
   const profile = useProfile(Boolean(user));
+  const form = useFirstErrorFocus(destroy.error);
 
   if (destroy.isSuccess) {
     return (
       <PageNotice title="Conta excluída">
-        <p role="status">Apagamos sua conta, sua coleção e seus decks.</p>
+        <p role="status">Apagamos sua conta e tudo o que era dela.</p>
         <p>
           <Link to="/">Voltar para o começo</Link>
         </p>
@@ -72,9 +73,7 @@ export function ProfilePage() {
       <h1>Meu perfil</h1>
       <ProfileHead user={user} profile={profile.data} />
       {profile.isError && (
-        <p role="alert" className="form-error">
-          Não deu para carregar o perfil agora. {profile.error.message}
-        </p>
+        <LoadError what="o perfil" error={profile.error} onRetry={() => void profile.refetch()} />
       )}
       {profile.data && (
         <>
@@ -100,7 +99,10 @@ export function ProfilePage() {
         <InstallApp />
 
         <h3>Seus dados</h3>
-        <p>Baixe tudo o que guardamos sobre você: conta, coleção e decks, num arquivo JSON.</p>
+        <p>
+          Baixe tudo o que guardamos sobre você num arquivo JSON: conta, coleção, decks, duelos, DP,
+          reports e o resto.
+        </p>
         <p>
           <a className="cta" href="/api/me/export" download>
             Baixar meus dados
@@ -108,8 +110,11 @@ export function ProfilePage() {
         </p>
 
         <h3>Excluir conta</h3>
-        <p>Apaga a conta, a coleção e os decks na hora. Não dá para desfazer.</p>
-        <form className="form" onSubmit={submit} noValidate>
+        <p>
+          Apaga na hora a conta e tudo o que é dela; os duelos com outros jogadores ficam sem o seu
+          nome. Não dá para desfazer.
+        </p>
+        <form ref={form} className="form" onSubmit={submit} noValidate>
           <TextField
             label="Senha"
             type="password"
@@ -332,9 +337,7 @@ function DpHistory() {
     <section aria-labelledby="perfil-dp" className="profile-section">
       <h2 id="perfil-dp">Extrato de DP</h2>
       {history.isError && (
-        <p role="alert" className="form-error">
-          {history.error.message}
-        </p>
+        <LoadError what="o extrato" error={history.error} onRetry={() => void history.refetch()} />
       )}
       {history.isSuccess && rows.length === 0 && <p>Nenhuma movimentação ainda.</p>}
       <ul className="admin-rows">

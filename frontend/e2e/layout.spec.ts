@@ -164,10 +164,111 @@ const MATCH_LIST = [
 ];
 
 // Uma resposta para cada rota da API que as páginas pedem.
+const ADMIN_USER = {
+  id: 2,
+  nickname: "WWWWWWWWWWWWWWWWWWWW",
+  email: "jaden.yuki.do.dormitorio.vermelho.da.academia@example.com",
+  role: "player",
+  level: 3,
+  dp: 1234,
+  created_at: "2026-11-01T15:00:00Z",
+  last_login_at: "2026-11-28T15:00:00Z",
+  email_verified: true,
+  banned: { at: "2026-11-28T15:00:00Z", until: null, reason: "Usou bot nos duelos. ".repeat(6) },
+};
+const SWITCH = { enabled: true, message: "" };
+const setting = (key: string, value: object) => ({
+  key,
+  value,
+  default: value,
+  version: 1,
+  changed_by: "Crowler",
+  changed_at: "2026-11-28T15:00:00Z",
+});
+const REPORT = {
+  id: 12,
+  state: "new",
+  reason: "card_rules",
+  note: "O efeito não ativou quando o monstro foi destruído em batalha. ".repeat(4),
+  route: "/duelo/5",
+  card: { id: 1, name: "Elemental HERO Flame Wingman" },
+  user: { id: 3, nickname: "WWWWWWWWWWWWWWWWWWWW" },
+  created_at: "2026-11-28T15:00:00Z",
+};
+const ACTION = {
+  id: 3,
+  kind: "adjust_dp",
+  reason: "Compensação pelo duelo que travou no meio da corrente. ".repeat(3),
+  before: { dp: 0 },
+  after: { dp: 50 },
+  created_at: "2026-11-28T15:00:00Z",
+  admin: "Crowler",
+  user: "WWWWWWWWWWWWWWWWWWWW",
+  user_id: 2,
+};
+
 async function mockApi(page: Page) {
   await page.route("**/api/**", (route) => {
     const path = new URL(route.request().url()).pathname;
     const data: Record<string, unknown> = {
+      "/api/admin/users": [ADMIN_USER],
+      "/api/admin/users/2": {
+        user: ADMIN_USER,
+        decks: [
+          { id: 7, name: "Heróis do dormitório vermelho", updated_at: "2026-11-20T15:00:00Z" },
+        ],
+        collection: { cards: 120, copies: 300 },
+        matches: [
+          {
+            id: 77,
+            status: "dueling",
+            finish_reason: null,
+            started_at: "2026-11-28T14:00:00Z",
+            finished_at: null,
+            won: null,
+            opponent: "Dr. Vellian Crowler",
+          },
+        ],
+        dp: [
+          {
+            amount: 154,
+            balance_after: 1234,
+            reason: "duel",
+            note: null,
+            created_at: "2026-11-27T15:00:00Z",
+          },
+        ],
+        characters: [
+          { name: "Dr. Vellian Crowler", wins: 2, first_win_at: "2026-11-20T15:00:00Z" },
+        ],
+        actions: [ACTION],
+      },
+      "/api/admin/settings": [
+        setting("rarity_weights", { common: 75, rare: 18, super_rare: 5, ultra_rare: 2 }),
+        setting("anti_farm", { short_turns: 3, short_minutes: 2, short_dp: 10, daily_cap: 15000 }),
+        ...["shop", "characters", "rooms", "sign_up"].map((key) => setting(key, SWITCH)),
+      ],
+      "/api/admin/bug_reports/12": {
+        ...REPORT,
+        admin_note: "",
+        context: {
+          screen: "Duelo · GX Project",
+          route: "/duelo/5",
+          app_version: "c9dfa3c",
+          browser: "Chrome 131",
+          os: "Android 14",
+          viewport: "390x844",
+          installed: false,
+          failed_requests: [],
+          console_errors: [],
+        },
+        user_agent: "Mozilla/5.0 (Linux; Android 14)",
+        request_id: "req-10",
+        updated_at: "2026-11-28T15:00:00Z",
+        closed_at: null,
+        match: null,
+        history: [],
+      },
       "/api/cards": CARDS,
       "/api/cards/1": DETAIL,
       "/api/packs": PACKS,
@@ -180,7 +281,7 @@ async function mockApi(page: Page) {
       "/api/matches/5": MATCH,
       "/api/characters": { characters: CHARACTERS },
       "/api/me/profile": {
-        nickname: "JadenYuki",
+        nickname: "WWWWWWWWWWWWWWWWWWWW",
         avatar: null,
         member_since: "2026-11-08T12:00:00Z",
         level: 2,
@@ -216,6 +317,13 @@ async function mockApi(page: Page) {
     }
     if (path === "/api/matches") {
       return route.fulfill({ json: { data: MATCH_LIST, meta: { next: 28, keep_days: 7 } } });
+    }
+    if (path === "/api/admin/bug_reports") {
+      const counts = { new: 1, seen: 0, resolved: 0, discarded: 0 };
+      return route.fulfill({ json: { data: [REPORT], meta: { next: null, counts } } });
+    }
+    if (path === "/api/admin/actions") {
+      return route.fulfill({ json: { data: [ACTION], meta: { next: null } } });
     }
     if (path in data) return route.fulfill({ json: { data: data[path] } });
     return route.fulfill({ status: 503, json: { error: { status: 503, message: "Desligado." } } });
@@ -274,10 +382,16 @@ function problems(page: Page) {
   });
 }
 
-const PAGES: [string, string, boolean][] = [
+const PAGES: [string, string, boolean | "admin"][] = [
   ["/", "Início", false],
   ["/entrar", "Entrar", false],
+  ["/cadastro", "Cadastro", false],
+  ["/esqueci-a-senha", "Esqueci a senha", false],
+  ["/nova-senha?token=abc", "Senha nova", false],
+  ["/verificar-email?token=abc", "Confirmar e-mail", false],
   ["/termos", "Termos", false],
+  ["/privacidade", "Privacidade", false],
+  ["/pagina-que-nao-existe", "Página que não existe", false],
   ["/", "Início com conta", true],
   ["/jogar", "Jogar", true],
   ["/cartas?carta=1", "Cartas", true],
@@ -294,6 +408,12 @@ const PAGES: [string, string, boolean][] = [
   ["/personagens?duelar=personagem-1", "Personagens com o deck", true],
   ["/duelo/5", "Duelo", true],
   ["/duelo/5/replay", "Replay", true],
+  ["/admin", "Admin", "admin"],
+  ["/admin/jogadores/2", "Admin: jogador", "admin"],
+  ["/admin/jogo", "Admin: jogo", "admin"],
+  ["/admin/reports", "Admin: reports", "admin"],
+  ["/admin/reports/12", "Admin: report", "admin"],
+  ["/admin/historico", "Admin: histórico", "admin"],
 ];
 
 type Insets = { top: number; bottom: number; left: number; right: number };
@@ -360,9 +480,9 @@ function recordViolations(page: Page) {
 const violations = (page: Page) =>
   page.evaluate(() => (window as unknown as { violations: string[] }).violations);
 
-for (const [path, name, loggedIn] of PAGES) {
+for (const [path, name, account] of PAGES) {
   test(`${name} fica inteira em todas as larguras, sem violar a CSP`, async ({ page }) => {
-    await mockSession(page, { loggedIn });
+    await mockSession(page, { loggedIn: account !== false, admin: account === "admin" });
     await mockApi(page);
     await recordViolations(page);
     for (const width of WIDTHS) {

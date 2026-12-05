@@ -1,4 +1,5 @@
-import type { Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page } from "@playwright/test";
 
 export const PLAYER = {
   id: 1,
@@ -75,4 +76,12 @@ export async function mockSession(
     setRoom: (next: SessionRoom | null) => (currentRoom = next),
     setMaintenance: (next: Record<string, string>) => (currentMaintenance = next),
   };
+}
+
+const WCAG_22_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+export async function expectAccessible(page: Page, only?: string) {
+  const builder = new AxeBuilder({ page }).withTags(WCAG_22_AA);
+  const results = await (only ? builder.include(only) : builder).analyze();
+  expect(results.violations).toEqual([]);
 }

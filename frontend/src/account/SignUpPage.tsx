@@ -3,7 +3,7 @@ import { MaintenanceNotice, useMaintenance } from "../Maintenance.tsx";
 import { Link } from "react-router";
 import { ApiError } from "../api.ts";
 import { useSignUp } from "./session.ts";
-import { sentence, TextField } from "./TextField.tsx";
+import { sentence, TextField, useFirstErrorFocus } from "./TextField.tsx";
 import { SPAM_HINT } from "./spamHint.ts";
 import { usePageTitle } from "../pageTitle.ts";
 
@@ -17,6 +17,7 @@ export function SignUpPage() {
   const [accepted, setAccepted] = useState(false);
   const signUpOff = useMaintenance("sign_up");
   const fields = signUp.error instanceof ApiError ? signUp.error.fields : {};
+  const formRef = useFirstErrorFocus(signUp.error);
   const change = (name: keyof typeof EMPTY) => (value: string) =>
     setForm({ ...form, [name]: value });
 
@@ -46,7 +47,7 @@ export function SignUpPage() {
   return (
     <main className="page narrow">
       <h1>Criar conta</h1>
-      <form className="form" onSubmit={submit} noValidate>
+      <form ref={formRef} className="form" onSubmit={submit} noValidate>
         <TextField
           label="E-mail"
           type="email"
@@ -66,7 +67,7 @@ export function SignUpPage() {
         />
         <TextField
           label="Apelido"
-          autoComplete="username"
+          autoComplete="nickname"
           hint="De 3 a 20 caracteres: letras sem acento, números, _ e -. É o nome que os outros veem."
           value={form.nickname}
           onChange={change("nickname")}
@@ -127,10 +128,12 @@ function TermsCheckbox({ checked, onChange, errors = [] }: TermsProps) {
           Li e aceito os{" "}
           <Link to="/termos" target="_blank">
             Termos de uso
+            <span className="visually-hidden"> (abre em outra aba)</span>
           </Link>{" "}
           e a{" "}
           <Link to="/privacidade" target="_blank">
             Política de privacidade
+            <span className="visually-hidden"> (abre em outra aba)</span>
           </Link>
           .
         </span>

@@ -1,8 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { mockSession, PLAYER } from "./support.ts";
+import { expectAccessible, mockSession, PLAYER } from "./support.ts";
 
-const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const side = (wins: number, losses: number, draws: number) => ({ wins, losses, draws });
 
 const AVATARS = [
@@ -117,8 +115,32 @@ test("o perfil mostra o nível, os duelos, o progresso, o extrato e a conta", as
   await expect(history.getByRole("button", { name: "Carregar mais" })).toHaveCount(0);
 
   await expect(page.getByRole("region", { name: "Conta" }).getByText("13 a 17 anos")).toBeVisible();
-  const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
+});
+
+test("sem conexão, o perfil e o extrato dizem o que houve e tentam de novo", async ({ page }) => {
+  await mockSession(page, { loggedIn: true });
+  await mockProfile(page, PROFILE);
+  const offline = new Set(["profile", "dp"]);
+  await page.route(/\/api\/me\/(profile|dp)/, (route) => {
+    const part = new URL(route.request().url()).pathname.endsWith("/profile") ? "profile" : "dp";
+    return offline.has(part) ? route.abort("internetdisconnected") : route.fallback();
+  });
+  await page.goto("/perfil");
+
+  const alert = page.getByRole("main").getByRole("alert");
+  await expect(alert).toContainText(
+    "Não deu para carregar o perfil. Sem conexão com o servidor. Confira a internet e tente de novo.",
+  );
+  await expectAccessible(page);
+
+  offline.delete("profile");
+  await alert.getByRole("button", { name: "Tentar de novo" }).click();
+  await expect(alert).toContainText("Não deu para carregar o extrato.");
+  offline.delete("dp");
+  await alert.getByRole("button", { name: "Tentar de novo" }).click();
+  await expect(alert).toHaveCount(0);
+  await expect(page.getByText("Compensação")).toBeVisible();
 });
 
 test("conta nova: convida para o primeiro duelo e o extrato vazio avisa", async ({ page }) => {
@@ -148,8 +170,7 @@ test("troca o avatar entre os liberados, e o topo muda na hora", async ({ page }
   await expect(dialog.getByRole("button", { name: "Syrus" })).toHaveAccessibleDescription(
     "Vença Syrus para liberar",
   );
-  const results = await new AxeBuilder({ page }).include("dialog[open]").withTags(WCAG).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page, "dialog[open]");
 
   await dialog.getByRole("button", { name: "Dormitório azul" }).click();
   await expect(dialog.getByRole("status")).toHaveText("Avatar trocado.");
