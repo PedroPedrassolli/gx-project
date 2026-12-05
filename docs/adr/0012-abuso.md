@@ -27,6 +27,10 @@ A F3 ainda não paga DP; a F4 paga, com o anti-farm do [ADR 0005](0005-economia.
    da sessão, mesmo trocando de IP); apagar a conta, que pede a senha, aceita 5 tentativas em
    10 minutos por IP e por conta. O IP vem do `X-Real-IP`, que a Vercel sobrescreve (não dá
    para falsificar pelo navegador). Limite estourado vai para o log com o nome da regra.
+   O `rate_limit` do Rails 8 foi avaliado no GXP-184 e ficou de fora: ele roda dentro de cada
+   controller, depois da rota e da sessão, e as 27 regras (várias valem para todas as rotas
+   que escrevem, ou para quem nem chegou a uma rota) virariam declarações espalhadas por 15
+   controllers. O Rack::Attack barra antes, num lugar só, com a mesma resposta 429 em JSON.
 5. **Cada um vê só o que pode:** a mesa e o histórico de cada time passam pelo
    `Duel::View` e pelo `Duel::Events`; os duelos do robô conferem, a cada resposta, que a mão,
    as cartas viradas e o deck do outro não vazam.
