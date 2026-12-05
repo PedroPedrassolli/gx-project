@@ -12,7 +12,7 @@ mudar o projeto sem quebrar nada.
   em inglês e documentação em português. Nada de abstração "para o futuro".
 - **Código sem comentários** (ADR 0021): o porquê vai para nomes claros, testes, o PR e as
   ADRs. Ficam só os avisos de licença e atribuição, a versão das Actions fixadas por SHA e as
-  diretivas (`#!`, `frozen_string_literal`, `rubocop:disable`).
+  diretivas (`#!`, `frozen_string_literal`, `rubocop:disable`, `shellcheck`, `zizmor`).
 - **Testes primeiro** para a engine, a economia, a loja e a validação de deck. Nada entra
   na `main` sem teste.
 
@@ -43,6 +43,71 @@ mudar o projeto sem quebrar nada.
 | `frontend` | `npm test` / `npm run lint` / `npm run typecheck` / `npm run format:check` | Unitários, ESLint, tipos e Prettier |
 | `frontend` | `npm run test:e2e` | Playwright + axe contra o build de produção |
 | `backend` + `frontend` | `DATABASE_URL=postgres:///gx_e2e RAILS_ENV=test bin/rails db:prepare e2e:preparar`, depois `DATABASE_URL=postgres:///gx_e2e npm run test:e2e:full` | Duelo de ponta a ponta com dois navegadores e o Rails de verdade, num banco só dele (a porta 3000 precisa estar livre) |
+
+## Workflows e scripts
+
+O que cada um faz, quando roda e do que precisa (antes nos comentários deles; ADR 0021):
+
+- **CI** (`ci.yml`): todo push na `main` e todo PR. Testes, lint e segurança do backend, da
+  engine, do container e do front. Todo job tem timeout e só lê o código; um push novo
+  cancela a execução anterior da mesma branch. Se falhar, o `auto-merge.yml` não mescla.
+- **Auto-merge** (`auto-merge.yml`): depois da CI. Mescla o PR que não é rascunho, não tem o
+  rótulo `segurar`, vem deste repositório, passou na CI no commit atual e está em dia com a
+  `main` (atrás dela, "Update branch"). Do Dependabot, só o grupo "actions" entra sozinho.
+  Nunca roda o código do PR: só a API do GitHub e o script do Jira da `main`. O
+  `actions: write` é para ler as execuções da CI e disparar o *Banco de produção*.
+- **Banco de produção** (`banco.yml`): quando a `main` muda o que vai para o banco (o
+  auto-merge chama, porque o merge pelo `GITHUB_TOKEN` não dispara o push). Roda as
+  migrações, fecha a API de dados do Supabase e grava o catálogo. Usa o pooler em modo
+  sessão (porta 5432), que aceita IPv4, como o runner, e a trava de sessão das migrações.
+  A `DATABASE_PASSWORD` é colada só no GitHub, e o workflow copia para a Vercel. Trocou a
+  senha no Supabase? Atualize o secret, rode o workflow e faça um redeploy.
+- **Jira** (`jira.yml` e `.github/scripts/jira-transition.sh`): branch `gxp-N-...` criada →
+  Em andamento (só se estiver em "A fazer"); PR "GXP-N: ..." aberto → Em análise; PR
+  mesclado → Concluído. A chave vem só do nome da branch ou do começo do título. Nunca
+  reabre card concluído nem tira de "Cancelado", e uma falha do Jira só avisa, sem deixar a
+  CI vermelha. Faz o papel da automação do Jira Free (150 passos por mês). Precisa de
+  `JIRA_EMAIL` e `JIRA_API_TOKEN`.
+- **Uptime** (`uptime.yml`): a cada 4 h e depois de cada deploy de produção (o status
+  "Vercel" do commit). Confere com curl o site, o `/up`, o `/up/engine`, o `/up/db` (que
+  também evita a pausa do Supabase grátis depois de uma semana sem uso) e os cabeçalhos de
+  segurança. A falha abre a issue "Site fora do ar" (ou comenta nela), e a volta fecha;
+  deploy com falha abre uma issue com o rótulo `deploy`.
+- **Rodapé dos PRs** (`rodape-pr.yml`): tira do corpo de PRs e dos comentários do dono o
+  rodapé que as ferramentas acrescentam quando o texto vem pela API. Só roda quando há
+  rodapé e edita com o `GITHUB_TOKEN`, que não dispara outros workflows.
+- **Backup** (`backup.yml`): toda segunda, às 3h17 de São Paulo. `pg_dump` do schema `public`,
+  criptografado com a `BACKUP_PASSPHRASE` (o artefato de repositório público pode ser
+  baixado por qualquer um) e guardado por 30 dias; o job `restaurar` testa a restauração
+  toda semana num Postgres local. Como restaurar: README, "Backup do banco".
+- **Imagens das cartas** (`imagens.yml`): manual, quando o pool ou a engine mudam. Publica no
+  Cloudflare Pages as imagens do pool e das fichas, em WebP nos tamanhos p, m e g. A imagem
+  que já está no ar vem do próprio site; só a nova vem do YGOPRODeck, devagar, como ele
+  pede. Precisa de `CLOUDFLARE_API_TOKEN` (só Pages: Edit) e `CLOUDFLARE_ACCOUNT_ID`.
+- **Imagens da Vercel** (`vercel-images.yml`): quando um deploy começa. Deixa no máximo 10
+  imagens do container no registro da Vercel (cheio, ele recusa o deploy), e nunca apaga a
+  de produção. Precisa do `VERCEL_TOKEN`; sem ele, só avisa.
+- **E-mail** (`email.yml`): manual, depois de colar ou trocar `BREVO_SMTP_LOGIN`,
+  `BREVO_SMTP_KEY` e `MAIL_FROM`. Copia para a Vercel e publica de novo a produção.
+- **Teste do Ably** (`ably-check.yml`): manual, depois de colar a `ABLY_API_KEY`. Confere que o
+  token só assina o canal do jogador e que o evento chega só nele (3 mensagens do plano).
+- **Medição da engine** (`engine-benchmark.yml`): manual. Chama o `/up/engine` várias vezes e
+  resume a 1ª chamada, o p50, o p95 e o máximo (meta do GXP-3: p95 abaixo de 300 ms).
+- **Dependabot** (`dependabot.yml`): PRs toda segunda às 6h (gems, pacotes do front e
+  Actions), esperando alguns dias pela versão recém-lançada. Os tipos do Node acompanham o
+  Node do projeto (24), e o TypeScript 7 espera o typescript-eslint aceitar. Os submódulos
+  da engine não entram sozinhos: atualizar é sempre um PR à parte, com os testes de contrato.
+- **Build da Vercel** (`scripts/vercel-ignorar-build.sh`, em Settings → Git → Ignored Build
+  Step, porque com "services" a Vercel não aceita o `ignoreCommand` no `vercel.json`): pula o
+  deploy quando a `main` só mudou testes, documentação ou os testes de navegador do front.
+  Cada deploy guarda uma cópia da imagem, e o espaço (10 GB na conta) é limitado.
+- **Container** (`backend/Dockerfile.vercel`): três etapas (engine, gems e a imagem final só
+  com o resultado). O meson vem do PyPI. A imagem apaga o cache e os `.o` das gems (cada MB
+  conta no Function Storage), mas não as pastas `ext`, que algumas gems carregam; leva só os
+  scripts do pool (`bin/prune-scripts`) e o cache do Bootsnap pronto; o jemalloc entra pelo
+  `LD_PRELOAD`. O Ruby acompanha o `.ruby-version` (a CI confere). O `bin/build-engine`
+  compila a engine (g++, ninja e meson 1.12 ou mais novo) no `bin/setup`, na CI e no
+  container.
 
 ## Planos gratuitos (não estourar é obrigatório)
 

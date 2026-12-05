@@ -1,11 +1,3 @@
-# O Dependabot abre PRs semanais (segundas, 6h) atualizando as gems do backend, os
-# pacotes do front e as Actions dos workflows.
-#
-# As Actions estão fixadas pelo commit (SHA) com a versão no comentário
-# ("@3d3c42e... # v7.0.1"); o Dependabot atualiza os dois juntos.
-#
-# cooldown: espera alguns dias antes de sugerir uma versão recém-lançada.
-# Só o grupo "actions" entra sozinho (auto-merge.yml); o resto precisa de revisão.
 version: 2
 
 updates:
@@ -56,9 +48,6 @@ updates:
         update-types: [patch]
       minor:
         update-types: [minor]
-    # Os tipos do Node acompanham a versão que roda o projeto (Node 24, .nvmrc): versão
-    # maior nova só quando o projeto trocar de Node.
-    # O TypeScript 7 espera o typescript-eslint aceitar a versão (PR #2; veja o CONTRIBUTING).
     ignore:
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
@@ -67,8 +56,6 @@ updates:
     commit-message:
       prefix: "deps(frontend)"
 
-  # Engine, scripts e dados das cartas (submódulos fixados num commit). Atualizar a engine
-  # é sempre um PR à parte, que precisa passar nos testes de contrato: não entra sozinho.
   - package-ecosystem: gitsubmodule
     directory: /
     schedule:

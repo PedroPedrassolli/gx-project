@@ -1,18 +1,5 @@
 name: Banco de produção
 
-# Roda as migrações, fecha a API de dados do Supabase e grava o catálogo quando a main muda
-# o que vai para o banco.
-# O PR mesclado pelo auto-merge não dispara o push (o GitHub não encadeia workflows do
-# GITHUB_TOKEN): nesse caso, o próprio auto-merge chama este workflow.
-# Usa o pooler em modo sessão (porta 5432): ele aceita IPv4, como o runner do GitHub, e a
-# trava de sessão que as migrações usam (ADR 0004). Host e usuário vêm das variáveis do
-# repositório; a senha, do secret DATABASE_PASSWORD, que o Pedro cola. Sem eles, o workflow
-# só avisa.
-#
-# A senha é colada só aqui no GitHub: o workflow copia para a Vercel (Production, Sensitive)
-# pela API, com o VERCEL_TOKEN. O Rails da Vercel lê a senha nova no deploy seguinte. Trocou
-# a senha no Supabase? Atualize o secret, rode este workflow e faça um redeploy na Vercel.
-
 on:
   push:
     branches: [main]
@@ -53,7 +40,7 @@ jobs:
       SECRET_KEY_BASE_DUMMY: "1"
       DATABASE_HOST: ${{ vars.DATABASE_HOST }}
       DATABASE_USER: ${{ vars.DATABASE_USER }}
-      DATABASE_PORT: "5432" # modo sessão do pooler
+      DATABASE_PORT: "5432"
       DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
     steps:
       - name: Conferir o secret
@@ -75,8 +62,6 @@ jobs:
             echo "::warning::Falta o secret VERCEL_TOKEN: a senha não foi para a Vercel."
             exit 0
           fi
-          # O jq monta o JSON com a senha vinda do ambiente: nenhum caractere quebra o texto.
-          # upsert=true cria a variável ou troca o valor dela.
           resposta="$RUNNER_TEMP/vercel.json"
           status=$(jq -n --arg value "$DATABASE_PASSWORD" \
             '{key: "DATABASE_PASSWORD", value: $value, type: "sensitive", target: ["production"],
@@ -106,10 +91,6 @@ jobs:
         working-directory: backend
         run: bin/rails db:migrate
 
-      # O Supabase publica o schema public na API de dados dele (REST e GraphQL). A tarefa
-      # liga o RLS em toda tabela e tira os privilégios de anon e authenticated, inclusive
-      # das tabelas que as migrações acabaram de criar (GXP-92). O Rails, dono das tabelas,
-      # não é afetado. Se a tarefa falhar, o passo falha (a atribuição guarda o erro).
       - name: API de dados fechada
         if: steps.secret.outputs.pronto == 'true'
         working-directory: backend

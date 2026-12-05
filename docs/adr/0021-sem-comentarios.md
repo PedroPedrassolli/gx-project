@@ -17,8 +17,8 @@ para nomes claros, para o PR e para as ADRs.
    - os avisos de licença e de atribuição (Yugipedia, CC BY-SA; ADR 0003 e 0006);
    - a versão ao lado da Action fixada pelo SHA (`uses: ...@<sha> # v4.2.2`): é por ela que
      quem revisa e o Dependabot sabem que versão está ali;
-   - o que o Ruby e as ferramentas leem: `#!`, `frozen_string_literal`, `encoding` e
-     `rubocop:disable`.
+   - o que o Ruby e as ferramentas leem: `#!`, `frozen_string_literal`, `encoding`,
+     `rubocop:disable`, `shellcheck disable` e `zizmor: ignore`.
 3. **Onde mora o porquê:**
    - **nome:** constante, método ou variável com o nome do que é (`DARK_HOLE`,
      `weak_tribute?`); o que se lê e se ignora ganha um nome com `_` na frente

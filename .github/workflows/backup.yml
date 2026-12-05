@@ -1,15 +1,8 @@
-# Backup semanal do banco de produção (ADR 0004): pg_dump só do schema public (sem os
-# contadores do Solid Cache), criptografado com a senha do secret BACKUP_PASSPHRASE e
-# guardado como artefato desta Action por 30 dias (uns 4 backups). O artefato do repositório
-# público pode ser baixado por qualquer pessoa: por isso só sai criptografado.
-#
-# Restaurar: README, "Backup do banco". O job restaurar faz esse passo a passo num Postgres
-# local, sem a senha do banco, toda semana (ADR 0020).
 name: Backup do banco
 
 on:
   schedule:
-    - cron: "17 6 * * 1" # segunda, 3h17 em São Paulo
+    - cron: "17 6 * * 1"
   workflow_dispatch:
 
 permissions: {}
@@ -27,7 +20,6 @@ jobs:
       cartas: ${{ steps.gerar.outputs.cartas }}
       migracao: ${{ steps.gerar.outputs.migracao }}
     env:
-      # Pooler em modo sessão (porta 5432): aceita IPv4, como o runner do GitHub (ADR 0004).
       PGHOST: ${{ vars.DATABASE_HOST }}
       PGUSER: ${{ vars.DATABASE_USER }}
       PGPORT: "5432"
@@ -50,7 +42,6 @@ jobs:
           fi
           echo "pronto=true" >> "$GITHUB_OUTPUT"
 
-      # O pg_dump precisa ser da versão do servidor ou mais nova: vem do repositório do Postgres.
       - name: Instalar o pg_dump
         if: steps.secrets.outputs.pronto == 'true'
         run: |
@@ -83,7 +74,7 @@ jobs:
           name: banco-${{ github.run_id }}
           path: banco.dump.gpg
           retention-days: 30
-          compression-level: 0 # já sai comprimido e criptografado
+          compression-level: 0
           if-no-files-found: error
 
   restaurar:
