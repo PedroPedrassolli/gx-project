@@ -121,10 +121,12 @@ module Catalog
     end
 
     # Sem a regra de liberação: ela fica só no servidor (a loja diz a cada jogador o que falta),
-    # e a regra "codigo" traz o código secreto (GXP-89). cover: a carta da capa na loja.
+    # e a regra "codigo" traz o código secreto (GXP-89). cover: a carta da capa na loja, e
+    # cover_image, a imagem dela.
     def pack_row(pack)
+      cover = cover(pack.id)
       { id: pack.id, name: pack.name, position: pack.position, price: pack.price, cards_per_pack: pack.cards_per_pack,
-        card_count: pack_rarities(pack.id).size, cover: cover(pack.id) }
+        card_count: pack_rarities(pack.id).size, cover:, cover_image: cover && @by_id[cover][:image] }
     end
 
     # A capa do pacote (GXP-133): a carta mais rara que tem imagem e, entre as de mesma

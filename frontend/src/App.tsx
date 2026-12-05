@@ -44,6 +44,15 @@ function PlayerHome({ nickname, duel }: { nickname: string; duel: Duel | null })
   const total = collection.data?.meta.total;
   const newPacks = shop.data?.packs.filter((pack) => pack.new).length ?? 0;
 
+  if (!duel && characters.isPending) {
+    return (
+      <main className="page home">
+        <h1>Olá, {nickname}</h1>
+        <p role="status">Carregando…</p>
+      </main>
+    );
+  }
+
   return (
     <main className="page home">
       <h1>Olá, {nickname}</h1>

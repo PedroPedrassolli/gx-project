@@ -16,6 +16,15 @@ export function PlayPage() {
   const rooms = useOpenRooms(Boolean(user));
   const open = rooms.data?.open ?? [];
 
+  if (user && (characters.isPending || rooms.isPending)) {
+    return (
+      <main className="page play">
+        <h1>Jogar</h1>
+        <p role="status">Carregando…</p>
+      </main>
+    );
+  }
+
   return (
     <main className="page play">
       <h1>Jogar</h1>

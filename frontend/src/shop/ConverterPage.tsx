@@ -19,7 +19,7 @@ export function ConverterPage() {
   const session = useSession();
   const user = session.data?.user;
   const converter = useConverter(Boolean(user));
-  const catalog = useCatalog();
+  const catalog = useCatalog({ prefetchDetails: false });
   const [language] = useCardLanguage();
   const client = useQueryClient();
   const [chosen, setChosen] = useState<Record<number, number>>({});
@@ -180,7 +180,7 @@ export function ConverterPage() {
 function Group({ amount, language }: { amount: number; language: "pt" | "en" }) {
   const [open, setOpen] = useState(false);
   const group = useConverterGroup(amount, open);
-  const catalog = useCatalog();
+  const catalog = useCatalog({ prefetchDetails: false });
   const names = (group.data ?? [])
     .map((id) => catalog.data?.byId.get(id))
     .filter((card) => card !== undefined)

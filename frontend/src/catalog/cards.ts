@@ -51,6 +51,7 @@ export type Pack = {
   position: number;
   card_count: number;
   cover?: number;
+  cover_image?: number;
 };
 
 export type Language = "pt" | "en";

@@ -251,6 +251,7 @@ test("bloqueado não abre pelo endereço; sem deck, manda montar um", async ({ p
 });
 
 test("enquanto o jogador escolhe, o catálogo que a mesa usa já é buscado", async ({ page }) => {
+  await mockSession(page, { loggedIn: true });
   await mockCharacters(page);
   const catalog = page.waitForRequest(
     (request) => new URL(request.url()).pathname === "/api/cards",

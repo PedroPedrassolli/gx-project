@@ -255,7 +255,7 @@ function Chances(props: { values: Values; sum: number }) {
 }
 
 function Banlists() {
-  const catalog = useCatalog();
+  const catalog = useCatalog({ prefetchDetails: false });
   const groups = Object.entries(BANLIST).map(([status, label]) => ({
     label,
     cards: (catalog.data?.cards ?? []).filter((card) => card.banlist === status),

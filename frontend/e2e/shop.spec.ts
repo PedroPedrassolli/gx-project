@@ -42,8 +42,22 @@ const shop = {
 };
 // A capa de cada pacote vem do catálogo: a carta mais rara dele que tem imagem.
 const packs = [
-  { id: 10, name: "Beginner Monsters", position: 1, card_count: 3, cover: 1 },
-  { id: 11, name: "Making the Team 1", position: 2, card_count: 3, cover: 2 },
+  {
+    id: 10,
+    name: "Beginner Monsters",
+    position: 1,
+    card_count: 3,
+    cover: 1,
+    cover_image: 46986414,
+  },
+  {
+    id: 11,
+    name: "Making the Team 1",
+    position: 2,
+    card_count: 3,
+    cover: 2,
+    cover_image: 55144522,
+  },
 ];
 const drawn = (id: number, rarity: string, isNew: boolean) => ({ id, rarity, new: isNew });
 // A última carta de cada pacote é a de raridade aumentada: rara ou melhor, e vem marcada.

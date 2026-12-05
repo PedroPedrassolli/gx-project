@@ -22,6 +22,7 @@ const PACKS = Array.from({ length: 20 }, (_, index) => ({
   position: index + 1,
   card_count: 3,
   cover: 1,
+  cover_image: 46986414,
 }));
 // A loja: um pacote liberado, sem DP para comprar 10, e um bloqueado com a barra.
 const SHOP = {
@@ -207,8 +208,9 @@ const ACTION = {
   user_id: 2,
 };
 
-async function mockApi(page: Page) {
-  await page.route("**/api/**", (route) => {
+async function mockApi(page: Page, delay = 0) {
+  await page.route("**/api/**", async (route) => {
+    if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
     const path = new URL(route.request().url()).pathname;
     const data: Record<string, unknown> = {
       "/api/admin/users": [ADMIN_USER],
@@ -495,3 +497,32 @@ for (const [path, name, account] of PAGES) {
     }
   });
 }
+
+test("com conta, nenhuma página pula enquanto os dados chegam (CLS até 0,1)", async ({ page }) => {
+  test.setTimeout(120_000);
+  await mockSession(page, { loggedIn: true });
+  await mockApi(page, 400);
+  await page.addInitScript(() => {
+    const shifts = { total: 0 };
+    Object.assign(window, { shifts });
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as (PerformanceEntry & {
+        value: number;
+        hadRecentInput: boolean;
+      })[]) {
+        if (!entry.hadRecentInput) shifts.total += entry.value;
+      }
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const [path, name, account] of PAGES) {
+    if (account !== true) continue;
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(300);
+    const shift = await page.evaluate(
+      () => (window as unknown as { shifts: { total: number } }).shifts.total,
+    );
+    expect(shift, name).toBeLessThanOrEqual(0.1);
+  }
+});

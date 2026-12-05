@@ -80,7 +80,7 @@ export async function request<T>(
   method: string,
   path: string,
   body?: unknown,
-  retry = true,
+  { retry = true, priority }: { retry?: boolean; priority?: RequestPriority } = {},
 ): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -96,6 +96,7 @@ export async function request<T>(
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(TIMEOUT_MS),
+      priority,
     });
   } catch (error) {
     const message = error instanceof Error ? error.name : String(error);
@@ -105,7 +106,7 @@ export async function request<T>(
 
   if (response.status === 403 && method !== "GET" && retry) {
     forgetCsrfToken();
-    return request<T>(method, path, body, false);
+    return request<T>(method, path, body, { retry: false, priority });
   }
 
   const text = await response.text();
