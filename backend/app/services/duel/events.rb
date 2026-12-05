@@ -1,10 +1,5 @@
 module Duel
-  # O que aconteceu no duelo, para o log, a pilha da corrente e as animações da mesa (GXP-65),
-  # lido das mensagens da engine (formatos do playerop.cpp, operations.cpp e processor.cpp da
-  # versão fixada). O evento guarda tudo, com os códigos; o `mask` tira o que cada lado não
-  # vê, com as mesmas regras da Duel::View.
   module Events
-    # Tipos de mensagem (MSG_* do ocgapi_constants.h).
     CONFIRM_CARDS = 31
     MOVE = 50
     POS_CHANGE = 53
@@ -13,16 +8,15 @@ module Duel
     CHAINING = 70
     CHAIN_SOLVED = 73
     CHAIN_END = 74
-    CHAIN_NEGATED = [ 75, 76 ].freeze # o efeito negado e a ativação negada
-    CARD_SELECTED = 80 # as cartas que o efeito escolheu (Duel.HintSelection)
-    BECOME_TARGET = 83 # as cartas que o efeito tomou como alvo
+    CHAIN_NEGATED = [ 75, 76 ].freeze
+    CARD_SELECTED = 80
+    BECOME_TARGET = 83
     DRAW = 90
     LP = { 91 => "damage", 92 => "recover", 100 => "cost" }.freeze
     ATTACK = 110
     TOSSES = { 130 => "coin", 131 => "dice" }.freeze
     HAND_RES = 133
 
-    # Locais (LOCATION_*) e posições (POS_*) da engine.
     DECK = 0x01
     HAND = 0x02
     FIELD = [ 0x04, 0x08 ].freeze
@@ -35,7 +29,6 @@ module Duel
 
     def from(messages) = messages.filter_map { |message| event(message) }
 
-    # Nil para a mensagem que a mesa não mostra.
     def event(message)
       type = message.type
       reader = ByteReader.new(message.payload)
@@ -60,7 +53,7 @@ module Duel
       case type
       when CHAINING
         event = { type: "chain", code: reader.u32, **reader.location }
-        reader.bytes(6) # quem, de onde e a sequência do gatilho: a carta já diz
+        _trigger = reader.bytes(6)
         event.merge(description: reader.u64, link: reader.u32)
       when CHAIN_SOLVED then { type: "chain_solved", link: reader.u8 }
       when CHAIN_END then { type: "chain_end" }
@@ -97,7 +90,6 @@ module Duel
 
     def hands_event(hands) = { type: "hands", hands: [ hands & 0b11, hands >> 2 ] }
 
-    # O evento como o viewer vê: sem o código da carta que ele não vê.
     def mask(event, viewer)
       case event[:type]
       when "draw" then event[:team] == viewer ? event : { type: "draw", team: event[:team], count: event[:codes].size }
@@ -109,14 +101,11 @@ module Duel
       end
     end
 
-    # A carta que muda de lugar aparece para o dono e para quem a via antes ou passa a ver.
     def visible_move?(event, viewer)
       from, to = event.values_at(:from, :to)
       [ from, to ].any? { |place| place[:controller] == viewer && place[:location].positive? } || public?(from) || public?(to)
     end
 
-    # O alvo e a carta escolhida (GXP-149): o dono sabe qual é; o outro lado, só se ela está à
-    # vista no lugar onde foi escolhida.
     def seen?(place, viewer) = place[:controller] == viewer || public?(place)
 
     def public?(place)

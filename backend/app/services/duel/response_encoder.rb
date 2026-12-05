@@ -1,11 +1,6 @@
 module Duel
-  # Transforma a escolha do jogador (o JSON da tela) nos bytes que a engine espera para cada
-  # pergunta, no formato do playerop.cpp da versão fixada. Aqui só se confere a forma; se a
-  # escolha não vale no duelo, a engine recusa e a Duel::Session avisa (InvalidResponse).
   module ResponseEncoder
     class InvalidChoice < StandardError; end
-
-    # Na ordem dos códigos da engine: summon é 0, spsummon é 1...
     IDLE_COMMANDS = %w[summon spsummon reposition mset sset activate battle end shuffle].freeze
     BATTLE_COMMANDS = %w[activate attack main2 end].freeze
     POSITIONS = [ 0x1, 0x2, 0x4, 0x8 ].freeze
@@ -13,7 +8,6 @@ module Duel
 
     module_function
 
-    # choice: Hash com as chaves de cada pergunta (command, index, yes, indexes...).
     def encode(prompt_type, choice)
       case prompt_type.to_sym
       when :select_idlecmd then command(IDLE_COMMANDS, choice)
@@ -53,13 +47,11 @@ module Duel
 
     def announced(value) = [ integer(value, 0..(2**32 - 1)) ].pack("L<")
 
-    # Comandos da fase principal e da batalha: (índice << 16) | comando.
     def command(names, choice)
       code = names.index(choice[:command].to_s) || raise(InvalidChoice, "comando desconhecido")
       int((integer(choice[:index] || 0, 0..MAX_ITEMS) << 16) | code)
     end
 
-    # Seleção de cartas: tipo 0 (índices de 32 bits), quantidade e os índices; -1 desiste.
     def cards(choice)
       return int(-1) if choice[:cancel] == true
 
@@ -67,7 +59,6 @@ module Duel
       [ 0, indexes.size, *indexes ].pack("l<L<L<*")
     end
 
-    # Uma carta por vez: quantidade (1) e o índice; -1 encerra ou desiste.
     def unselect(choice)
       index = integer(choice[:index], -1..MAX_ITEMS)
       index == -1 ? int(-1) : [ 1, index ].pack("l<l<")

@@ -1,12 +1,7 @@
 module Duel
-  # O resumo de uma carta que o catálogo não tem, no mesmo formato do catálogo
-  # (Catalog::Snapshot), lido do banco da engine (GXP-141). São as fichas (o Scapegoat cria
-  # quatro "Sheep Token") e as cartas que um efeito cria ou renomeia. É o que a mesa mostra
-  # delas: nome, tipo, números e texto, em inglês, como vêm do BabelCDB.
   module CardSummary
     CARD_TYPES = { 0x1 => "Monster", 0x2 => "Spell", 0x4 => "Trap" }.freeze
     TOKEN = 0x4000
-    # Na ordem em que o catálogo escreve os tipos ("Synchro", "Tuner", "Effect").
     MONSTER_TYPES = { 0x40 => "Fusion", 0x80 => "Ritual", 0x2000 => "Synchro", 0x200 => "Spirit", 0x400 => "Union",
                       0x800 => "Gemini", 0x400000 => "Toon", 0x1000 => "Tuner", 0x200000 => "Flip",
                       0x10 => "Normal", 0x20 => "Effect" }.freeze
@@ -19,13 +14,11 @@ module Duel
               0x1000 => "Thunder", 0x2000 => "Dragon", 0x4000 => "Beast", 0x8000 => "Beast-Warrior", 0x10000 => "Dinosaur",
               0x20000 => "Fish", 0x40000 => "Sea Serpent", 0x80000 => "Reptile", 0x100000 => "Psychic",
               0x200000 => "Divine-Beast" }.freeze
-    # Os códigos oficiais têm até 8 dígitos. Os do anime (100..., 511...) não têm imagem.
     LAST_OFFICIAL = 99_999_999
-    UNKNOWN = -2 # o "?" no ATK ou na DEF
+    UNKNOWN = -2
 
     module_function
 
-    # nil quando a engine não conhece o código.
     def call(code, database = Engine.cards)
       card = database.find(code)
       name, text = database.texts(code)
@@ -36,7 +29,6 @@ module Duel
       { code:, name:, card_type:, **details, text:, image: (code if code <= LAST_OFFICIAL) }.compact
     end
 
-    # A ficha fica só com "Token": no .cdb ela também é Normal, mas a carta mostra "Ficha".
     def monster(card)
       types = card.type.anybits?(TOKEN) ? [ "Token" ] : MONSTER_TYPES.filter_map { |bit, type| type if card.type.anybits?(bit) }
       { attribute: ATTRIBUTES[card.attribute], race: RACES[card.race], monster_types: types, level: card.level,

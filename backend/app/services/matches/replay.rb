@@ -1,7 +1,4 @@
 module Matches
-  # Replay do duelo (escopo 3.7; GXP-56): a partida refeita do começo, numa cópia que não vai
-  # para o banco, com um cache de engine só dela (as engines dos duelos em andamento ficam
-  # onde estão). Cada pedido é um turno: a mesa de quem assiste depois de cada resposta.
   class Replay
     def initialize(match)
       @match = match

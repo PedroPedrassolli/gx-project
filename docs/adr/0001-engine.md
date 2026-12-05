@@ -128,6 +128,46 @@ B (VM própria) não é necessário. A maior parte da requisição é rede, Verc
 `/up`, sem engine, já leva p50 78 ms visto do GitHub); a região das funções (hoje iad1) e a
 do banco ficam para o ADR de hospedagem (GXP-8).
 
+## Cuidados no código
+
+O que os comentários do `app/services/duel` explicavam e não cabe num nome (GXP-188; ADR 0021):
+
+- **Formatos.** Cada leitura segue o código da versão fixada da engine: as perguntas e as
+  respostas, o `playerop.cpp`; os eventos, o `operations.cpp` e o `processor.cpp`; a mesa, o
+  `ocgapi.cpp` e o `card.cpp`; o FFI, o `ocgapi.h` e o `ocgapi_types.h`. As constantes
+  (`MSG_*`, `LOCATION_*`, `POS_*`, `TYPE_*`, `QUERY_*`) são as do `ocgapi_constants.h`, e o
+  `constants_test.rb` confere cada uma.
+- **Callbacks** (`Duel::Engine`): criados uma vez por processo e guardados em constantes, para o
+  GC não recolher. Nenhuma exceção pode sair deles: ela atravessaria o C++ da engine.
+- **Buffer das consultas:** a engine devolve um ponteiro para um buffer dela, que a consulta
+  seguinte reaproveita. A cópia é feita na hora.
+- **Threads:** uma conexão SQLite não pode ser usada por duas threads ao mesmo tempo (Puma), e
+  o `Duel::CardDatabase` usa um mutex. A lista de setcodes de cada carta fica guardada porque a
+  engine a lê depois que o callback termina.
+- **Leitura sob demanda:** cartas e scripts são lidos na primeira vez que a engine pede e ficam
+  em memória (ler as 20 mil cartas de uma vez custava uns 300 ms no primeiro duelo de cada
+  instância). O `File.basename` do `Duel::ScriptLibrary` impede um nome como `../x.lua` de sair
+  da pasta dos scripts.
+- **Destiny Draw:** o limite de PV e as cartas de cada duelista entram no Lua da regra pelo
+  `Integer()`, para só entrar número.
+- **Tag:** a engine troca o duelista do lado no começo de cada turno, menos no primeiro. Por
+  isso os decks vão na ordem [A1, B1, A2, B2] e quem começa pelo time 1 é o duelista 1.
+- **Cache:** a engine sai do cache enquanto atende um pedido (`take`) e volta no fim (`put`),
+  então dois pedidos nunca mexem na mesma; fechar fica fora do mutex. A versão é um hash das
+  respostas com o tamanho de cada uma na frente (`["ab", "c"]` e `["a", "bc"]` dão hashes
+  diferentes). Se algo falha no meio de uma resposta, a engine não volta para o cache, e a
+  próxima ação refaz o duelo.
+- **Fim:** a engine às vezes segue processando depois do `MSG_WIN`; para o jogo, o duelo acaba
+  ali.
+- **Números que a engine manda de outro jeito:** o PV é guardado com sinal e enviado sem (lido
+  sem sinal, um dano maior que o PV virava 4294967096; GXP-78), então a leitura é com sinal e
+  para no zero. Os bits de tipo do Rush passam de 2^53, e o navegador perderia os de baixo: só
+  vão os oficiais (`RACE_ALL`). No `flag` do `select_place`, bit ligado é zona que **não**
+  vale, e as do outro lado ficam 16 bits acima. Na posição de magia e armadilha, a engine liga
+  os bits de ataque e de defesa juntos: para a mesa, elas nunca estão em defesa.
+- **Descrições:** a de uma opção é `(código da carta << 20) | número do texto`
+  (`aux.Stringid`); sem carta, é um texto do próprio jogo.
+
 ## Consequências
 
 - A imagem do container cresce cerca de 52 MB (scripts 39 MB, `.cdb` 10 MB, biblioteca 3 MB).

@@ -1,8 +1,4 @@
 module Bots
-  # Um jogador que escolhe ao acaso entre as opções que a engine oferece: o robô dos testes
-  # que jogam duelos inteiros (GXP-64) e o plano B do computador (Bots::Player) quando a regra
-  # dele não sabe o que fazer. Cada escolha é o JSON que a tela mandaria, montado com as
-  # mesmas regras que a engine confere (playerop.cpp). "seen" conta as perguntas que vieram.
   class RandomPlayer
     IDLE = { summonable: "summon", spsummonable: "spsummon", repositionable: "reposition", msetable: "mset",
              ssetable: "sset", activatable: "activate" }.freeze
@@ -22,7 +18,6 @@ module Bots
       public_send(type, prompt)
     end
 
-    # Fase principal: age algumas vezes, depois vai para a batalha ou encerra.
     def select_idlecmd(prompt)
       @actions_this_turn += 1
       actions = IDLE.flat_map { |key, command| prompt[key].each_index.map { |index| { command:, index: } } }
@@ -33,11 +28,9 @@ module Bots
       return { command: "battle" } if prompt[:to_bp] && (!prompt[:to_ep] || @random.rand < 0.8)
       return { command: "end" } if prompt[:to_ep]
 
-      actions.sample(random: @random) # nem batalha nem fim de turno: só sobra agir
+      actions.sample(random: @random)
     end
 
-    # Sem poder sair da batalha (to_m2 e to_ep falsos, como quando uma carta obriga a atacar),
-    # só sobra atacar ou ativar.
     def select_battlecmd(prompt)
       stuck = !prompt[:to_m2] && !prompt[:to_ep]
       if prompt[:attackable].any? && (stuck || @random.rand < 0.85)
@@ -74,14 +67,11 @@ module Bots
       { indexes: cards.each_index.to_a.sample(count, random: @random) }
     end
 
-    # Tributo: as cartas numa ordem ao acaso.
     def select_tribute(prompt)
       indexes = RandomPlayer.tributes(prompt, prompt[:cards].each_index.to_a.shuffle(random: @random))
       indexes ? { indexes: } : { cancel: true }
     end
 
-    # Junta as cartas na ordem dada até a soma do release_param chegar ao mínimo, sem passar do
-    # máximo de cartas. Os índices escolhidos, ou nil se não fecha. O Bots::Player usa também.
     def self.tributes(prompt, order)
       chosen = []
       total = 0
@@ -94,7 +84,6 @@ module Bots
       chosen if total >= prompt[:min] && chosen.size <= prompt[:max]
     end
 
-    # Soma: procura uma combinação que a engine aceita, nas duas regras.
     def select_sum(prompt)
       must = prompt[:must].map { |card| card[:sum] }
       sums = prompt[:cards].map { |card| card[:sum] }
@@ -125,7 +114,6 @@ module Bots
 
     def pair(value) = [ value & 0xFFFF, value >> 16 ]
 
-    # Uma por vez: escolhe mais, às vezes tira, e conclui quando já vale.
     def select_unselect_card(prompt)
       selectable = prompt[:selectable]
       unselectable = prompt[:unselectable]
@@ -136,13 +124,11 @@ module Bots
       { index: -1 }
     end
 
-    # Zona para desativar (ou para pôr a carta): qualquer uma das que valem.
     def select_disfield(prompt)
       { places: Matches::AutoPlace.free(prompt).sample(prompt[:count], random: @random).flatten }
     end
     alias select_place select_disfield
 
-    # Marcadores: reparte a quantidade entre as cartas, sem passar do que cada uma tem.
     def select_counter(prompt)
       counts = Array.new(prompt[:cards].size, 0)
       prompt[:count].times do

@@ -1,8 +1,5 @@
 module Duel
-  # Lê as respostas das consultas à engine (OCG_DuelQueryLocation e OCG_DuelQueryField),
-  # no formato do ocgapi.cpp e do card.cpp da versão fixada.
   module Query
-    # Lugares (LOCATION_* do ocgapi_constants.h).
     DECK = 0x01
     HAND = 0x02
     MONSTERS = 0x04
@@ -10,8 +7,8 @@ module Duel
     GRAVE = 0x10
     BANISHED = 0x20
     EXTRA = 0x40
+    MONSTER_AND_SPELL_ZONES = 7 + 8
 
-    # O que perguntar de cada carta (QUERY_*).
     CODE = 0x1
     POSITION = 0x2
     ATTACK = 0x100
@@ -22,8 +19,6 @@ module Duel
 
     module_function
 
-    # As cartas de um lugar, na ordem; nil é um espaço vazio (zona sem carta). Cada carta é
-    # uma lista de campos [tamanho u16][campo u32][valor] até o campo LAST.
     def cards(bytes)
       reader = ByteReader.new(bytes)
       finish = reader.u32 + 4
@@ -54,18 +49,12 @@ module Duel
       card
     end
 
-    # PV e quantas cartas há em cada lugar dos dois lados (o resto do buffer, que é a cadeia
-    # e as zonas ocupadas, a tela tira das consultas por lugar).
     def field(bytes)
       reader = ByteReader.new(bytes)
-      reader.u32 # opções do duelo
+      _options = reader.u32
       Array.new(2) do
-        # A engine guarda o PV com sinal e manda sem: um dano maior que o PV que sobra virava
-        # 4294967096 (GXP-78). No jogo o PV não fica abaixo de zero.
         lp = [ reader.i32, 0 ].max
-        # 7 zonas de monstro e 8 de magia/armadilha: 1 byte (ocupada ou não) e, se ocupada,
-        # posição (u8) e matérias Xyz (u32).
-        (7 + 8).times { reader.bytes(5) if reader.u8 == 1 }
+        MONSTER_AND_SPELL_ZONES.times { _position_and_materials = reader.bytes(5) if reader.u8 == 1 }
         { lp:, deck: reader.u32, hand: reader.u32, grave: reader.u32, banished: reader.u32, extra: reader.u32 }.tap { reader.u32 }
       end
     end
