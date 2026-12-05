@@ -87,10 +87,10 @@ class Api::Admin::UsersController < Api::Admin::BaseController
   def opponent_name(player)
     return unless player
 
-    player.user&.nickname || Characters::Roster.find(player.character)&.name || player.character
+    player.user&.nickname || Characters::Roster.name_of(player.character)
   end
 
-  def character_json(row) = { name: Characters::Roster.find(row.character)&.name || row.character, wins: row.wins, first_win_at: row.created_at }
+  def character_json(row) = { name: Characters::Roster.name_of(row.character), wins: row.wins, first_win_at: row.created_at }
 
   def action_json(action) = action.slice(:id, :kind, :reason, :before, :after, :created_at).merge(admin: action.admin&.nickname)
 end

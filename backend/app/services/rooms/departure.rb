@@ -7,7 +7,7 @@ module Rooms
       if room.owner_id == player.user_id
         members = room.players.pluck(:user_id) - [ player.user_id ]
         room.destroy!
-        Broadcast.publish(members, "room.closed") { { code: room.code } }
+        Realtime::Publisher.broadcast(members, "room.closed") { { code: room.code } }
       else
         player.destroy!
         Opening.new(room).reset!

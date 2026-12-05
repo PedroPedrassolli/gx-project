@@ -6,13 +6,7 @@ class Api::MatchesController < Api::BaseController
   LIST_PAGE = 20
 
   def index
-    scope = Match.where(status: "finished", id: MatchPlayer.where(user_id: current_user.id).select(:match_id))
-    against_character = MatchPlayer.where.not(character: nil).select(:match_id)
-    scope = scope.where(id: against_character) if params[:against] == "character"
-    scope = scope.where.not(id: against_character) if params[:against] == "player"
-    before = integer_param(params[:before])
-    scope = scope.where(id: ...before) if before
-    matches = scope.includes(:players).order(id: :desc).limit(LIST_PAGE + 1).to_a
+    matches = history.includes(:players).order(id: :desc).limit(LIST_PAGE + 1).to_a
     page = matches.first(LIST_PAGE)
     render json: { data: Matches::Listing.new(page, current_user).rows,
                    meta: { next: (page.last.id if matches.size > LIST_PAGE), keep_days: Matches::Cleanup::KEEP.in_days.to_i } }
@@ -29,7 +23,7 @@ class Api::MatchesController < Api::BaseController
   # relógio): quem consulta fica sabendo, e o outro recebe a mesa nova.
   def show
     game = Matches::Game.new(@match)
-    publish_to_others(game) if expire(game)
+    publish_state_to_others(game) if expire(game)
     render json: { data: state(game) }
   end
 
@@ -38,7 +32,7 @@ class Api::MatchesController < Api::BaseController
   def respond
     game = Matches::Game.new(@match)
     if expire(game)
-      publish_to_others(game)
+      publish_state_to_others(game)
       return render_error(:conflict, "O tempo acabou.")
     end
 
@@ -51,7 +45,7 @@ class Api::MatchesController < Api::BaseController
 
       Matches::Game.new(@match).tap { |game| game.respond!(@player.team, choice_params) }
     end
-    publish_to_others(game)
+    publish_state_to_others(game)
     render json: { data: state(game) }
   end
 
@@ -73,7 +67,7 @@ class Api::MatchesController < Api::BaseController
       set_match(Match.lock)
       Matches::Game.new(@match).tap { |game| game.surrender!(@player.team) }
     end
-    publish_to_others(game)
+    publish_state_to_others(game)
     render json: { data: state(game) }
   end
 
@@ -82,18 +76,13 @@ class Api::MatchesController < Api::BaseController
   def emote
     emote = params[:emote].to_s
     return render_error(:unprocessable_content, "Essa frase não existe.") unless MatchPlayer::EMOTES.include?(emote)
-    if @player.emote_at && @player.emote_at > MatchPlayer::EMOTE_EVERY.ago
+    if @player.emoted_within?(MatchPlayer::EMOTE_EVERY)
       return render_error(:too_many_requests, "Uma frase a cada #{MatchPlayer::EMOTE_EVERY.to_i} segundos.")
     end
 
     @player.update!(emote:, emote_at: Time.current)
     data = { id: @match.id }.merge(emote_json(@player))
-    @match.players.reject { |player| player == @player || player.user_id.nil? }.each do |player|
-      Realtime::Publisher.current.publish(user_id: player.user_id, event: "duel.emote", data:)
-    end
-    render json: { data: }
-  rescue Realtime::AblyPublisher::Error => error
-    Rails.logger.warn("duel.emote não saiu: #{error.message}")
+    publish_to_others("duel.emote") { data }
     render json: { data: }
   end
 
@@ -111,9 +100,24 @@ class Api::MatchesController < Api::BaseController
 
   private
 
+  def history
+    scope = Match.where(status: "finished", id: MatchPlayer.where(user_id: current_user.id).select(:match_id))
+    scope = against(scope, params[:against])
+    before = integer_param(params[:before])
+    before ? scope.where(id: ...before) : scope
+  end
+
+  def against(scope, opponent)
+    with_character = MatchPlayer.where.not(character: nil).select(:match_id)
+    return scope.where(id: with_character) if opponent == "character"
+    return scope.where.not(id: with_character) if opponent == "player"
+
+    scope
+  end
+
   # A frase recente de um jogador (quem consulta sem tempo real vê por EMOTE_SHOWN).
   def emote_json(player)
-    return {} unless player.emote_at && player.emote_at > MatchPlayer::EMOTE_SHOWN.ago
+    return {} unless player.emoted_within?(MatchPlayer::EMOTE_SHOWN)
 
     { team: player.team, emote: player.emote, emote_at: player.emote_at.iso8601(3) }
   end
@@ -176,11 +180,13 @@ class Api::MatchesController < Api::BaseController
   end
 
   # Falha do Ably não desfaz a jogada: o outro vê na próxima consulta.
-  def publish_to_others(game)
-    @match.players.reject { |player| player == @player || player.user_id.nil? }.each do |player|
-      Realtime::Publisher.current.publish(user_id: player.user_id, event: "duel.updated", data: state(game, player.team))
-    end
-  rescue Realtime::AblyPublisher::Error => error
-    Rails.logger.warn("duel.updated não saiu: #{error.message}")
+  def publish_to_others(event, &data)
+    others = @match.players.reject { |player| player == @player || player.user_id.nil? }
+    Realtime::Publisher.broadcast(others.map(&:user_id), event, &data)
+  end
+
+  def publish_state_to_others(game)
+    teams = @match.players.to_h { |player| [ player.user_id, player.team ] }
+    publish_to_others("duel.updated") { |user_id| state(game, teams[user_id]) }
   end
 end

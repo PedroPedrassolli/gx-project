@@ -19,9 +19,9 @@ module Duel
       responses = duel[:responses].map { |hex| [ hex ].pack("H*") }
       id = "health-check-#{SecureRandom.uuid}"
       # Fria: refaz as primeiras respostas e aplica a penúltima.
-      _, cold_ms = measure { session(duel, id, responses[0...-2]).respond(responses[-2]) }
+      _, cold_ms = measure_last(duel, id, responses[0...-1])
       # Quente: a engine ficou no cache; a última resposta termina o duelo.
-      messages, warm_ms = measure { session(duel, id, responses[0...-1]).respond(responses[-1]) }
+      messages, warm_ms = measure_last(duel, id, responses)
       winner = winner_of(messages)
       # Resposta que não vale mais faz o duelo desviar: o vencedor deixa de bater.
       { ok: winner == duel[:winner], responses: responses.size, winner:, cold_ms:, warm_ms:, **runtime }
@@ -48,6 +48,10 @@ module Duel
       Session.new(id:, seed: duel[:seed], decks: duel[:decks], responses:)
     end
 
+    def self.measure_last(duel, id, responses)
+      measure { session(duel, id, responses[0...-1]).respond(responses[-1]) }
+    end
+
     def self.measure
       started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       result = yield
@@ -59,6 +63,6 @@ module Duel
       message && MessageParser.win(message)[:player]
     end
 
-    private_class_method :session, :measure, :winner_of, :jemalloc?
+    private_class_method :session, :measure_last, :measure, :winner_of, :jemalloc?
   end
 end

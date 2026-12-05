@@ -56,7 +56,7 @@ class Api::RoomsController < Api::BaseController
         @room.players.create!(user: current_user, seat: @room.free_seat)
       end
     end
-    render json: { data: Rooms::View.seen_by(Rooms::Broadcast.update(@room.id), current_user.id) }
+    render_room_update
   rescue ActiveRecord::RecordNotUnique
     # Duas pessoas pegaram o último lugar ao mesmo tempo: o índice deixa só uma.
     full_room
@@ -78,22 +78,18 @@ class Api::RoomsController < Api::BaseController
   def ready
     player = @room.players.find_by!(user: current_user)
     return render_error(:unprocessable_content, "Esta sala já está em duelo.") unless @room.waiting?
+    return not_ready(player) unless ActiveModel::Type::Boolean.new.cast(params[:ready])
 
-    if ActiveModel::Type::Boolean.new.cast(params[:ready])
-      # Sem deck no pedido (a revanche do resultado), vale o que o jogador já tinha escolhido.
-      deck_id = params[:deck_id].presence || player.deck_id
-      return render_error(:unprocessable_content, "Escolha um deck.") unless deck_id
+    # Sem deck no pedido (a revanche do resultado), vale o que o jogador já tinha escolhido.
+    deck_id = params[:deck_id].presence || player.deck_id
+    return render_error(:unprocessable_content, "Escolha um deck.") unless deck_id
 
-      deck = current_user.decks.find(deck_id.to_s)
-      validator = Decks::Validator.for(deck, banlist: @room.banlist)
-      return render_error(:unprocessable_content, "Este deck não vale nesta sala.", { deck: validator.errors }) unless validator.valid?
+    deck = current_user.decks.find(deck_id.to_s)
+    validator = Decks::Validator.for(deck, banlist: @room.banlist)
+    return render_error(:unprocessable_content, "Este deck não vale nesta sala.", { deck: validator.errors }) unless validator.valid?
 
-      player.update!(deck:, ready: true)
-    else
-      player.update!(ready: false)
-      Rooms::Opening.new(@room).reset!
-    end
-    render json: { data: Rooms::View.seen_by(Rooms::Broadcast.update(@room.id), current_user.id) }
+    player.update!(deck:, ready: true)
+    render_room_update
   end
 
   # POST /api/rooms/:code/hand: { hand: "rock" | "paper" | "scissors" }. A mão do outro só
@@ -101,7 +97,7 @@ class Api::RoomsController < Api::BaseController
   def hand
     player = @room.players.find_by!(user: current_user)
     Rooms::Opening.new(@room).hand!(player.seat, params[:hand].to_s)
-    render json: { data: Rooms::View.seen_by(Rooms::Broadcast.update(@room.id), current_user.id) }
+    render_room_update
   end
 
   # POST /api/rooms/:code/first: { first: true | false }. Quem ganhou o pedra, papel e
@@ -112,7 +108,7 @@ class Api::RoomsController < Api::BaseController
     room = Rooms::Broadcast.update(@room.id)
     return render_error(:unprocessable_content, "Um deck mudou e não vale mais nesta sala: escolham de novo.") unless match
 
-    Rooms::Broadcast.publish(match.players.map(&:user_id), "match.started") { { code: @room.code, match_id: match.id } }
+    Realtime::Publisher.broadcast(match.players.map(&:user_id), "match.started") { { code: @room.code, match_id: match.id } }
     render json: { data: Rooms::View.seen_by(room, current_user.id) }
   end
 
@@ -123,11 +119,19 @@ class Api::RoomsController < Api::BaseController
 
     player = @room.players.where.not(user: current_user).find_by!(user_id: params.expect(:user_id))
     Rooms::Departure.call(player)
-    Rooms::Broadcast.publish([ player.user_id ], "room.kicked") { { code: @room.code } }
+    Realtime::Publisher.broadcast([ player.user_id ], "room.kicked") { { code: @room.code } }
     head :no_content
   end
 
   private
+
+  def not_ready(player)
+    player.update!(ready: false)
+    Rooms::Opening.new(@room).reset!
+    render_room_update
+  end
+
+  def render_room_update = render(json: { data: Rooms::View.seen_by(Rooms::Broadcast.update(@room.id), current_user.id) })
 
   def code_param = params[:code].to_s.upcase
 

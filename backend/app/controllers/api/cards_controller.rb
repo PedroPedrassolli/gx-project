@@ -15,9 +15,7 @@ class Api::CardsController < Api::BaseController
 
   # GET /api/cards/details: o detalhe de todas as cartas, pelo id, sem o que a lista já tem
   # (GXP-121). O front baixa em segundo plano, e o texto de qualquer carta aparece na hora.
-  def details
-    render json: { data: snapshot.details, meta: { version: snapshot.version } } if catalog_stale?
-  end
+  def details = render_catalog(snapshot.details)
 
   # GET /api/cards/:id
   def show

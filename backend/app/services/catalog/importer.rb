@@ -87,8 +87,9 @@ module Catalog
       code && @card_ids[code]
     end
 
-    def cards_by_passcode = @cards_by_passcode ||= cards.select { |card| card["passcode"] }.index_by { |card| card["passcode"] }
-    def cards_by_internal = @cards_by_internal ||= cards.select { |card| card["numero_interno"] }.index_by { |card| card["numero_interno"] }
+    def cards_by_passcode = @cards_by_passcode ||= index_cards("passcode")
+    def cards_by_internal = @cards_by_internal ||= index_cards("numero_interno")
+    def index_cards(field) = cards.select { |card| card[field] }.index_by { |card| card[field] }
     def cards_by_name = @cards_by_name ||= cards.index_by { |card| card["nome"] }
 
     # ---- pacotes ---------------------------------------------------------------------

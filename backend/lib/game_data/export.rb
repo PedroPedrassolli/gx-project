@@ -119,10 +119,12 @@ module GameData
     # Todos os títulos de carta das listas. Os pacotes vêm primeiro: o nome que aparece neles
     # é o do jogo.
     def titles
-      @titles ||= (packs.flat_map { |pack| pack[:cards].pluck(:title) } +
-                   (initial_deck + side_deck).pluck(:title) + converter.values.flatten +
-                   banlist.pluck(:title) + dlc + prizes).uniq
+      @titles ||= (pack_titles + list_titles).uniq
     end
+
+    def pack_titles = packs.flat_map { |pack| pack[:cards].pluck(:title) }
+
+    def list_titles = (initial_deck + side_deck).pluck(:title) + converter.values.flatten + banlist.pluck(:title) + dlc + prizes
 
     # { título => página da carta }. Cada título pode ter duas páginas: a da carta no jogo
     # (o título inteiro, com o qualificador) e a da carta oficial (sem o qualificador, com o
