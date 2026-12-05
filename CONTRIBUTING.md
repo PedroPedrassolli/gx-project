@@ -108,4 +108,8 @@ mudar o projeto sem quebrar nada.
   workflow *Banco de produção* fecha a tabela sozinho depois da migração (`banco:fechar_api`,
   GXP-92). Não crie política de RLS nem use a API do Supabase: o Rails conecta como dono das
   tabelas, e o dono não passa pelo RLS.
+- **Valor fixo novo numa coluna com lista** (papel, faixa de idade, seção do deck, ação do
+  admin, motivo e situação do report, modo e situação da sala, situação e tempos da partida,
+  modo da corrente): além da constante do modelo, uma migração troca o CHECK do banco
+  (`tabela_coluna_check`). O `FixedValuesTest` compara os dois e falha até a migração existir.
 - Não apague dados permanentemente (branches, issues, cards, imagens, deploys) sem o Pedro pedir.

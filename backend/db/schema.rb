@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_030100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -29,6 +29,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_030100) do
     t.index ["kind", "created_at"], name: "index_admin_actions_on_kind_and_created_at"
     t.index ["match_id"], name: "index_admin_actions_on_match_id"
     t.index ["user_id"], name: "index_admin_actions_on_user_id"
+    t.check_constraint "kind::text = ANY (ARRAY['promote'::character varying, 'demote'::character varying, 'ban'::character varying, 'unban'::character varying, 'adjust_dp'::character varying, 'end_match'::character varying, 'setting'::character varying, 'bug_report'::character varying]::text[])", name: "admin_actions_kind_check"
   end
 
   create_table "banlist_entries", force: :cascade do |t|
@@ -67,6 +68,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_030100) do
     t.index ["match_id"], name: "index_bug_reports_on_match_id"
     t.index ["state", "closed_at"], name: "index_bug_reports_on_state_and_closed_at"
     t.index ["user_id", "created_at"], name: "index_bug_reports_on_user_id_and_created_at"
+    t.check_constraint "reason::text = ANY (ARRAY['card_rules'::character varying, 'card_text'::character varying, 'card_image'::character varying, 'screen'::character varying, 'error'::character varying, 'duel'::character varying, 'other'::character varying]::text[])", name: "bug_reports_reason_check"
+    t.check_constraint "state::text = ANY (ARRAY['new'::character varying, 'seen'::character varying, 'resolved'::character varying, 'discarded'::character varying]::text[])", name: "bug_reports_state_check"
   end
 
   create_table "card_conversions", force: :cascade do |t|
@@ -161,6 +164,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_030100) do
     t.datetime "updated_at", null: false
     t.index ["card_id"], name: "index_deck_cards_on_card_id"
     t.index ["deck_id", "card_id", "section"], name: "index_deck_cards_on_deck_id_and_card_id_and_section", unique: true
+    t.check_constraint "section::text = ANY (ARRAY['main'::character varying, 'extra'::character varying]::text[])", name: "deck_cards_section_check"
   end
 
   create_table "decks", force: :cascade do |t|
@@ -215,6 +219,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_030100) do
     t.boolean "choose_order", default: false, null: false
     t.index ["match_id", "team"], name: "index_match_players_on_match_id_and_team", unique: true
     t.index ["user_id"], name: "index_match_players_on_user_id"
+    t.check_constraint "chain_mode::text = ANY (ARRAY['auto'::character varying, 'always'::character varying, 'never'::character varying]::text[])", name: "match_players_chain_mode_check"
   end
 
   create_table "match_responses", force: :cascade do |t|
@@ -256,6 +261,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_030100) do
     t.jsonb "stats"
     t.jsonb "frames", default: [], null: false
     t.index ["room_id"], name: "index_matches_on_room_id"
+    t.check_constraint "decision_seconds = ANY (ARRAY[30, 60, 90, 180])", name: "matches_decision_seconds_check"
+    t.check_constraint "duel_minutes = ANY (ARRAY[20, 40, 60, 90])", name: "matches_duel_minutes_check"
+    t.check_constraint "status::text = ANY (ARRAY['dueling'::character varying, 'finished'::character varying]::text[])", name: "matches_status_check"
   end
 
   create_table "mission_completions", force: :cascade do |t|
@@ -351,6 +359,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_030100) do
     t.index ["code"], name: "index_rooms_on_code", unique: true
     t.index ["owner_id"], name: "index_rooms_on_owner_id"
     t.index ["status", "public", "updated_at"], name: "index_rooms_on_status_and_public_and_updated_at"
+    t.check_constraint "decision_seconds = ANY (ARRAY[30, 60, 90, 180])", name: "rooms_decision_seconds_check"
+    t.check_constraint "duel_minutes = ANY (ARRAY[20, 40, 60, 90])", name: "rooms_duel_minutes_check"
+    t.check_constraint "mode::text = '1x1'::text", name: "rooms_mode_check"
+    t.check_constraint "status::text = ANY (ARRAY['waiting'::character varying, 'dueling'::character varying]::text[])", name: "rooms_status_check"
   end
 
   create_table "sessions", force: :cascade do |t|
@@ -400,6 +412,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_030100) do
     t.string "avatar"
     t.index "lower((nickname)::text)", name: "index_users_on_lower_nickname", unique: true
     t.index ["email"], name: "index_users_on_email", unique: true
+    t.check_constraint "age_group::text = ANY (ARRAY['13-17'::character varying, '18+'::character varying]::text[])", name: "users_age_group_check"
+    t.check_constraint "role::text = ANY (ARRAY['player'::character varying, 'admin'::character varying]::text[])", name: "users_role_check"
   end
 
   add_foreign_key "admin_actions", "bug_reports", on_delete: :nullify

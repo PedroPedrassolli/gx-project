@@ -15,7 +15,7 @@ class DeckTest < ActiveSupport::TestCase
     _(user.decks.build(name: "\u200B\u202E").tap(&:validate).errors[:name]).must_include "não pode ficar em branco"
   end
 
-  it "aceita só as seções main, extra e side, e de 1 a 3 cópias" do
+  it "aceita só as seções main e extra, e de 1 a 3 cópias" do
     row = DeckCard.new(section: "baú", quantity: 4).tap(&:validate)
 
     _(row.errors[:section]).must_include "não está na lista"
