@@ -55,6 +55,15 @@ export function DecksPage() {
   }
   const atLimit = (decks.data?.length ?? 0) >= DECK_LIMIT;
 
+  if (user && decks.isPending) {
+    return (
+      <main className="page">
+        <h1>Decks</h1>
+        <p role="status">Carregando os decks…</p>
+      </main>
+    );
+  }
+
   return (
     <main className="page">
       <h1>Decks</h1>

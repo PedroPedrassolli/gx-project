@@ -1,5 +1,6 @@
 import {
   Suspense,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -38,6 +39,12 @@ export function Layout() {
   const topbar = useHeaderHeight();
   // Avisa antes de a página nova montar: é ela que leva o foco para o próprio título.
   if (pathname !== firstPath) markNavigation();
+  const [waitedForSession, setWaitedForSession] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setWaitedForSession(true), SESSION_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  const contentReady = !session.isPending || waitedForSession;
 
   return (
     <div className={inDuel ? "shell in-duel" : "shell"}>
@@ -87,14 +94,15 @@ export function Layout() {
           Você está na sala {room.code}. <Link to={`/salas/${room.code}`}>Voltar para a sala</Link>
         </p>
       )}
-      <div id="conteudo" tabIndex={-1}>
+      <div id="conteudo" tabIndex={-1} hidden={!contentReady}>
         <ErrorBoundary key={pathname}>
           <Suspense fallback={<Loading />}>
             <Outlet />
           </Suspense>
         </ErrorBoundary>
       </div>
-      {!inDuel && <SiteFooter />}
+      {!contentReady && <Loading />}
+      {contentReady && !inDuel && <SiteFooter />}
       {!inDuel && <FloatingReportButton />}
       <ReportRoot />
     </div>
@@ -272,6 +280,8 @@ function BrandMark() {
 }
 
 // Cada página é um arquivo JS baixado na primeira visita (main.tsx): enquanto chega, isto.
+const SESSION_WAIT_MS = 1000;
+
 function Loading() {
   return (
     <main className="page">

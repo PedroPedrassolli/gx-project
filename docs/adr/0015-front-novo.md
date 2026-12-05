@@ -122,3 +122,17 @@ grande, campo simples) e os Tag Force.
   duplo manda uma resposta só, a pergunta sobre uma carta (efeito, posição) já abre com o
   texto dela, a carta sem imagem mostra o nome em vez de parecer virada para baixo, e o
   replay ganhou velocidade.
+- Desempenho (GXP-164): o que chega depois não empurra o que já está na tela. A moldura
+  espera a sessão (até 1 s) para desenhar a página junto com os avisos de e-mail, duelo e
+  sala, e cada página com dados espera os primeiros antes de desenhar as partes de baixo
+  (CLS de 0,41 para 0,01 no perfil e de 0,35 para 0 na loja, com rede e CPU de celular).
+  O catálogo começa a vir junto com o código das telas de cartas, a cópia guardada só é lida
+  por quem usa o catálogo, os textos das cartas vêm com prioridade baixa e só onde o detalhe
+  abre, a loja tira a capa da lista dos pacotes (`cover_image`) em vez do catálogo inteiro, e
+  Personagens pré-carrega a mesa só depois de mostrar a lista. A conexão com o site das
+  imagens abre no `index.html`. O React Compiler 1.0 entrou no build (Babel pelo
+  `reactCompilerPreset`): sem ganho medido nos toques, mas tira os `useMemo` e `useCallback`
+  à mão do caminho (GXP-166), por 5 KB a mais no JS inicial. A CI segura o tamanho
+  (`npm run budget`: até 140 KB de JS na primeira tela, 18 KB de CSS e 40 KB no maior pedaço
+  carregado depois, em gzip), o CLS de cada página com conta e nenhuma tarefa longa acima de
+  200 ms digitando e paginando 3.500 cartas.

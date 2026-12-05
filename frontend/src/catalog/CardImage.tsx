@@ -6,7 +6,7 @@ import { IMAGE_WIDTHS, imageUrl, type CardSummary } from "./cards.ts";
 const RETRIES = [800, 2500];
 
 type Props = {
-  card: CardSummary | undefined;
+  card: Pick<CardSummary, "image"> | undefined;
   size: "p" | "m";
   width: number;
   height: number;

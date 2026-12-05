@@ -72,8 +72,6 @@ body {
   min-height: 100vh;
   margin: 0 auto;
   padding: var(--gutter) var(--gutter) calc(var(--gutter) * 2);
-  padding-inline: max(var(--gutter), env(safe-area-inset-left))
-    max(var(--gutter), env(safe-area-inset-right));
 }
 
 /* Link para pular a barra do topo: só aparece com o foco do teclado. */
@@ -1173,12 +1171,7 @@ button:disabled {
    mesa do duelo ela some, e a mesa fica com a tela. */
 .topbar,
 .notice {
-  padding-inline: max(
-      var(--gutter),
-      env(safe-area-inset-left),
-      calc((100% - 72rem) / 2 + var(--gutter))
-    )
-    max(var(--gutter), env(safe-area-inset-right), calc((100% - 72rem) / 2 + var(--gutter)));
+  padding-inline: max(var(--gutter), calc((100% - 72rem) / 2 + var(--gutter)));
   border-bottom: 1px solid var(--color-border);
 }
 

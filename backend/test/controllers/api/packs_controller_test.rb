@@ -27,6 +27,10 @@ class Api::PacksControllerTest < ActionDispatch::IntegrationTest
       # O Flag só tem as cartas do Pack A: sem outra com imagem, repete a capa dele. O
       # Everything tem tudo e pula a do Pack A para a próxima (GXP-140).
       _(response.parsed_body["data"].pluck("cover")).must_equal [ ids["Night Assailant"], ids["Trap Hole"], ids["Night Assailant"], ids["Ancient Gear"] ]
+      images = Card.where(id: ids.values).pluck(:id, :image_code).to_h
+      _(response.parsed_body["data"].pluck("cover_image")).must_equal(
+        [ images[ids["Night Assailant"]], images[ids["Trap Hole"]], images[ids["Night Assailant"]], images[ids["Ancient Gear"]] ]
+      )
 
       # Sem a imagem da ultra rara, o Pack A fica sem capa (as outras dele também não têm) e o
       # Everything usa a super rara.
@@ -34,6 +38,7 @@ class Api::PacksControllerTest < ActionDispatch::IntegrationTest
       Catalog::Snapshot.reset!
       get api_packs_path
       _(response.parsed_body["data"].pluck("cover")).must_equal [ nil, ids["Trap Hole"], nil, ids["Ancient Gear"] ]
+      _(response.parsed_body["data"].pluck("cover_image")).must_equal [ nil, images[ids["Trap Hole"]], nil, images[ids["Ancient Gear"]] ]
     end
 
     it "responde 304, sem corpo, quando o navegador já tem a versão atual" do

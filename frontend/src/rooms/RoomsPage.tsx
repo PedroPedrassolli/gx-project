@@ -70,13 +70,27 @@ export function RoomsPage() {
     return <SignInFirst title="Salas" reason="para jogar" />;
   }
 
+  const lead = (
+    <p className="lead">
+      Sem ninguém para duelar agora? <Link to="/personagens">Duele contra os personagens</Link>.
+    </p>
+  );
+  if (user && rooms.isPending) {
+    return (
+      <main className="page rooms-page">
+        <h1>Salas</h1>
+        {notice && <p role="status">{notice}</p>}
+        {lead}
+        <p role="status">Carregando as salas…</p>
+      </main>
+    );
+  }
+
   return (
     <main className="page rooms-page">
       <h1>Salas</h1>
       {notice && <p role="status">{notice}</p>}
-      <p className="lead">
-        Sem ninguém para duelar agora? <Link to="/personagens">Duele contra os personagens</Link>.
-      </p>
+      {lead}
       {mine && (
         <section aria-labelledby="mine-title" className="my-room">
           <div>

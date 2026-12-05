@@ -77,6 +77,17 @@ export function CollectionPage() {
     return <SignInFirst title="Coleção" reason="para ver a sua coleção" />;
   }
 
+  if (user && collection.isPending) {
+    return (
+      <main className="page catalog-page">
+        <header className="catalog-header">
+          <h1>Coleção</h1>
+        </header>
+        <p role="status">Carregando a coleção…</p>
+      </main>
+    );
+  }
+
   const meta = collection.data?.meta;
   return (
     <main className="page catalog-page">

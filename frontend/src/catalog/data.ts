@@ -1,8 +1,7 @@
 import { useEffect } from "react";
 import { queryOptions, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { preconnect } from "react-dom";
 import { request } from "../api.ts";
-import { IMAGES_SITE, type CardDetail, type CardSummary, type Pack } from "./cards.ts";
+import { type CardDetail, type CardSummary, type Pack } from "./cards.ts";
 import { readStored, writeStored } from "./stored.ts";
 import { noteCatalogVersion } from "../report/journal.ts";
 
@@ -10,8 +9,8 @@ import { noteCatalogVersion } from "../report/journal.ts";
 // coleção e o Deck Edit usam as mesmas cartas sem buscar de novo.
 const HOUR = 60 * 60 * 1000;
 
-async function data<T>(path: string): Promise<T> {
-  return (await request<{ data: T }>("GET", path)).data;
+async function data<T>(path: string, priority?: RequestPriority): Promise<T> {
+  return (await request<{ data: T }>("GET", path, undefined, { priority })).data;
 }
 
 // As cópias guardadas no navegador (GXP-122).
@@ -46,16 +45,21 @@ export const catalogQuery = queryOptions({
   gcTime: Infinity,
 });
 
-// Toda página que usa o catálogo mostra imagens das cartas: a conexão com o site delas abre
-// já no começo, enquanto a lista ainda chega, e as primeiras imagens aparecem uns 0,4 s
-// antes. O React põe o <link rel="preconnect"> uma vez só, por mais que a página chame.
-export function useCatalog() {
-  preconnect(IMAGES_SITE);
+export const packsQuery = queryOptions({
+  queryKey: ["packs"],
+  queryFn: () => data<Pack[]>("/api/packs"),
+  staleTime: HOUR,
+});
+
+export function useCatalog({ prefetchDetails = true } = {}) {
   const client = useQueryClient();
+  useEffect(() => {
+    void restoreCatalog(client);
+  }, [client]);
   const catalog = useQuery(catalogQuery);
   // Com o catálogo na tela, o detalhe de todas as cartas vem logo depois, sem disputar a rede
   // com ele (GXP-121): quando o jogador tocar numa carta, o texto já está aqui.
-  const ready = catalog.isSuccess;
+  const ready = prefetchDetails && catalog.isSuccess;
   useEffect(() => {
     if (!ready) return;
     const timer = setTimeout(() => void client.prefetchQuery(detailsQuery), 1000);
@@ -93,7 +97,7 @@ function buildDetails(extras: Record<string, CardExtra>) {
 export const detailsQuery = queryOptions({
   queryKey: ["card-details"],
   queryFn: async () => {
-    const extras = await data<Record<string, CardExtra>>("/api/cards/details");
+    const extras = await data<Record<string, CardExtra>>("/api/cards/details", "low");
     writeStored(STORED_DETAILS, extras);
     return buildDetails(extras);
   },
@@ -102,22 +106,31 @@ export const detailsQuery = queryOptions({
   retry: 3,
 });
 
-// Na abertura do site, a cópia guardada vira o catálogo e os textos da tela, marcados como
-// velhos (updatedAt 0): quem usa o catálogo já busca a versão nova, em segundo plano. Se a
-// resposta do servidor chegar antes da cópia, a cópia fica de fora.
-export async function restoreStoredCatalog(client: QueryClient) {
-  const [catalog, details] = await Promise.all([
-    readStored<{ cards: CardSummary[]; packs: Pack[]; version?: string }>(STORED_CATALOG),
-    readStored<Record<string, CardExtra>>(STORED_DETAILS),
-  ]);
-  if (catalog && !client.getQueryData(catalogQuery.queryKey)) {
-    const restored = buildCatalog(catalog.cards, catalog.packs);
+// Na primeira tela da visita que usa o catálogo (ou os textos), a cópia guardada vira os
+// dados dela, marcados como velhos (updatedAt 0): quem usa já busca a versão nova, em segundo
+// plano. Se a resposta do servidor chegar antes da cópia, a cópia fica de fora.
+let catalogRestore: Promise<void> | undefined;
+let detailsRestore: Promise<void> | undefined;
+
+export function restoreCatalog(client: QueryClient) {
+  catalogRestore ??= readStored<{ cards: CardSummary[]; packs: Pack[]; version?: string }>(
+    STORED_CATALOG,
+  ).then((catalog) => {
+    if (!catalog || client.getQueryData(catalogQuery.queryKey)) return;
     noteCatalogVersion(catalog.version);
-    client.setQueryData(catalogQuery.queryKey, restored, { updatedAt: 0 });
-  }
-  if (details && !client.getQueryData(detailsQuery.queryKey)) {
+    client.setQueryData(catalogQuery.queryKey, buildCatalog(catalog.cards, catalog.packs), {
+      updatedAt: 0,
+    });
+  });
+  return catalogRestore;
+}
+
+function restoreDetails(client: QueryClient) {
+  detailsRestore ??= readStored<Record<string, CardExtra>>(STORED_DETAILS).then((details) => {
+    if (!details || client.getQueryData(detailsQuery.queryKey)) return;
     client.setQueryData(detailsQuery.queryKey, buildDetails(details), { updatedAt: 0 });
-  }
+  });
+  return detailsRestore;
 }
 
 // A carta sozinha: o plano B enquanto o pedido de todas não chegou (a primeira visita).
@@ -132,6 +145,11 @@ const cardDetailQuery = (id: number) =>
 // A carta inteira: o resumo do catálogo com o detalhe de todas; sem ele, o pedido da carta
 // sozinha. Só falha quando os dois falharam.
 export function useCardDetail(id: number) {
+  const client = useQueryClient();
+  useEffect(() => {
+    void restoreCatalog(client);
+    void restoreDetails(client);
+  }, [client]);
   const summary = useQuery(catalogQuery).data?.byId.get(id);
   const all = useQuery(detailsQuery);
   const extra = all.data?.get(id);

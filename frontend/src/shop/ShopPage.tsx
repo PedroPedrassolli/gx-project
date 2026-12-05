@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { MaintenanceNotice, useMaintenance } from "../Maintenance.tsx";
 import { Link } from "react-router";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "../account/session.ts";
 import { CardImage, preloadCardImages } from "../catalog/CardImage.tsx";
 import { IMAGE_WIDTHS, displayName, type CardSummary, type Language } from "../catalog/cards.ts";
-import { useCatalog } from "../catalog/data.ts";
+import { catalogQuery, packsQuery, useCatalog } from "../catalog/data.ts";
 import { useCardLanguage } from "../catalog/language.ts";
 import { RARITIES, label } from "../catalog/labels.ts";
 import { LoadError, SignInFirst } from "../PageNotice.tsx";
@@ -24,6 +24,7 @@ import {
 import { RANK, summarize } from "./summary.ts";
 
 const number = (value: number) => value.toLocaleString("pt-BR");
+const FIRST_COVERS = 2;
 
 // A loja (escopo 3.4 e 4; GXP-86 e GXP-133): a prateleira na ordem do jogo, cada pacote com a
 // capa, o preço em DP e, nos bloqueados, a dica e o quanto falta. Comprar abre os pacotes ali
@@ -34,16 +35,17 @@ export function ShopPage() {
   const user = session.data?.user;
   const shopOff = useMaintenance("shop");
   const shop = useShop(Boolean(user));
-  // O catálogo (nome e imagem de cada carta) traz as capas e já fica pronto para a abertura.
-  const catalog = useCatalog();
+  const packs = useQuery(packsQuery);
   const client = useQueryClient();
-  // A capa de cada pacote: a carta que o catálogo escolheu, já com a imagem.
-  const covers = new Map(
-    catalog.data?.packs.map((pack) => [
-      pack.id,
-      pack.cover ? catalog.data?.byId.get(pack.cover) : undefined,
-    ]),
-  );
+  // A capa de cada pacote vem com a lista dos pacotes, sem o catálogo inteiro; o catálogo
+  // (nome e imagem de cada carta da abertura) vem depois, com a loja já na tela.
+  const covers = new Map(packs.data?.map((pack) => [pack.id, pack.cover_image]));
+  const shopReady = shop.isSuccess;
+  useEffect(() => {
+    if (!shopReady) return;
+    const timer = setTimeout(() => void client.prefetchQuery(catalogQuery), 1500);
+    return () => clearTimeout(timer);
+  }, [client, shopReady]);
   // A compra aberta: os pacotes, o saldo depois dela e um número que muda a cada compra
   // ("Abrir outro" recomeça a abertura do zero).
   const [opened, setOpened] = useState<Opened | null>(null);
@@ -102,9 +104,13 @@ export function ShopPage() {
         </p>
       )}
       <ul className="shelf">
-        {shop.data?.packs.map((pack) => (
+        {shop.data?.packs.map((pack, index) => (
           <li key={pack.id} className={pack.available ? "pack-tile" : "pack-tile locked"}>
-            <PackCover card={covers.get(pack.id)} locked={!pack.available} />
+            <PackCover
+              image={covers.get(pack.id)}
+              locked={!pack.available}
+              priority={index < FIRST_COVERS}
+            />
             <h2>
               {pack.name}
               {pack.new && (
@@ -177,14 +183,18 @@ export function ShopPage() {
           </li>
         ))}
       </ul>
-      <section className="converter-link" aria-labelledby="converter-link-title">
-        <h2 id="converter-link-title">Conversor de cartas</h2>
-        <p>
-          Troque de 10 a 99 cartas repetidas por 1 carta.{" "}
-          <Link to="/loja/conversor">Abrir o conversor</Link>
-        </p>
-      </section>
-      <SecretCode onUnlocked={() => client.invalidateQueries({ queryKey: shopKey })} />
+      {(shop.data || shop.isError) && (
+        <>
+          <section className="converter-link" aria-labelledby="converter-link-title">
+            <h2 id="converter-link-title">Conversor de cartas</h2>
+            <p>
+              Troque de 10 a 99 cartas repetidas por 1 carta.{" "}
+              <Link to="/loja/conversor">Abrir o conversor</Link>
+            </p>
+          </section>
+          <SecretCode onUnlocked={() => client.invalidateQueries({ queryKey: shopKey })} />
+        </>
+      )}
       {opened && (
         <Opening
           opened={opened}
@@ -203,10 +213,27 @@ export function ShopPage() {
 
 // A capa do pacote (GXP-133): a carta mais rara dele, inclinada sobre a embalagem, e o
 // cadeado no bloqueado. É enfeite: o nome do pacote está no título logo embaixo.
-function PackCover({ card, locked }: { card: CardSummary | undefined; locked: boolean }) {
+function PackCover({
+  image,
+  locked,
+  priority,
+}: {
+  image: number | undefined;
+  locked: boolean;
+  priority: boolean;
+}) {
   return (
     <span className="pack-cover" aria-hidden="true">
-      {card && <CardImage card={card} size="m" width={IMAGE_WIDTHS.m} height={391} lazy />}
+      {image !== undefined && (
+        <CardImage
+          card={{ image }}
+          size="m"
+          width={IMAGE_WIDTHS.m}
+          height={391}
+          lazy
+          priority={priority}
+        />
+      )}
       {locked && (
         <svg className="pack-lock" viewBox="0 0 24 24">
           <rect x="5" y="11" width="14" height="10" rx="2" />
@@ -332,7 +359,7 @@ function featuredIndex(cards: DrawnCard[]) {
 // "Ver tudo" pula as aberturas e mostra o resumo (GXP-151).
 function Packs(props: { opened: Opened; buying: boolean; error?: string; onBuyAgain: () => void }) {
   const { pack, openings, balance } = props.opened;
-  const catalog = useCatalog();
+  const catalog = useCatalog({ prefetchDetails: false });
   const [language] = useCardLanguage();
   const [packIndex, setPackIndex] = useState(0);
   const [flipped, setFlipped] = useState<Set<number>>(new Set());

@@ -38,12 +38,18 @@ export function CharactersPage() {
   const [replace, setReplace] = useState(false);
   const charactersOff = useMaintenance("characters");
   const client = useQueryClient();
-  // Enquanto o jogador escolhe, chega o que o duelo vai usar: o catálogo (nome e imagem das
-  // cartas da mesa) e o código da tela do duelo. A mesa abre pronta (GXP-107).
+  // Com os personagens na tela, enquanto o jogador escolhe, chega o que o duelo vai usar: o
+  // catálogo (nome e imagem das cartas da mesa) e o código da tela do duelo. A mesa abre
+  // pronta (GXP-107), sem disputar a rede com as imagens da página.
+  const listed = characters.isSuccess;
   useEffect(() => {
-    void client.prefetchQuery(catalogQuery);
-    void import("../duel/DuelPage.tsx");
-  }, [client]);
+    if (!listed) return;
+    const timer = setTimeout(() => {
+      void client.prefetchQuery(catalogQuery);
+      void import("../duel/DuelPage.tsx");
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [client, listed]);
 
   if (charactersOff) return <MaintenanceNotice title="Personagens" message={charactersOff} />;
   if (session.isSuccess && !user) {

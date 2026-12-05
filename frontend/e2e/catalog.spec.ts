@@ -258,11 +258,11 @@ test("as 6 primeiras cartas da lista vêm na frente; as outras, só perto da tel
 });
 
 test("imagem que falha uma vez tenta de novo e aparece", async ({ page }) => {
-  let tries = 0;
-  await page.route(/\/cards\/m\/46986414\.webp/, (route) => {
-    tries += 1;
-    return tries === 1 ? route.abort() : route.fulfill({ contentType: "image/png", body: PIXEL });
-  });
+  await page.route(/\/cards\/m\/46986414\.webp/, (route) =>
+    route.request().url().includes("tentativa=")
+      ? route.fulfill({ contentType: "image/png", body: PIXEL })
+      : route.abort(),
+  );
   await page.goto("/cartas");
 
   const thumb = page.getByRole("button", { name: /Mago Negro/ }).locator("img");

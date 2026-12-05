@@ -11,7 +11,7 @@ import {
 } from "react-router";
 import { App } from "./App.tsx";
 import { Layout, NotFound } from "./Layout.tsx";
-import { restoreStoredCatalog } from "./catalog/data.ts";
+import { catalogQuery, restoreCatalog } from "./catalog/data.ts";
 import { ApiError } from "./api.ts";
 import { SESSION_KEY } from "./account/session.ts";
 import { recordPageErrors } from "./report/collect.ts";
@@ -113,8 +113,16 @@ const queryClient = new QueryClient({
     },
   }),
 });
-// O catálogo e os textos guardados da última visita aparecem já, sem esperar o servidor.
-void restoreStoredCatalog(queryClient);
+// Nas telas que abrem mostrando cartas, o catálogo (e a cópia guardada da última visita)
+// começa a vir junto com o código da tela, sem esperar por ele.
+if (
+  /^\/(cartas|colecao|decks\/\d+|duelo\/\d+|replays\/\d+|loja\/conversor)\/?$/.test(
+    location.pathname,
+  )
+) {
+  void restoreCatalog(queryClient);
+  void queryClient.prefetchQuery(catalogQuery);
+}
 recordPageErrors();
 watchInstall(window);
 

@@ -68,6 +68,16 @@ export function ProfilePage() {
   }
   const fields = destroy.error instanceof ApiError ? destroy.error.fields : {};
 
+  if (profile.isPending) {
+    return (
+      <main className="page profile-page">
+        <h1>Meu perfil</h1>
+        <ProfileHead user={user} profile={undefined} />
+        <p role="status">Carregando o perfil…</p>
+      </main>
+    );
+  }
+
   return (
     <main className="page profile-page">
       <h1>Meu perfil</h1>
