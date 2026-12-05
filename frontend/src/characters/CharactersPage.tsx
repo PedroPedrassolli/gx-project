@@ -9,7 +9,7 @@ import { catalogQuery, useCatalog } from "../catalog/data.ts";
 import { useCardLanguage } from "../catalog/language.ts";
 import { useDecks, type DeckSummary } from "../decks/api.ts";
 import { deckSizeProblem } from "../decks/deck.ts";
-import { SignInFirst } from "../PageNotice.tsx";
+import { LoadError, SignInFirst } from "../PageNotice.tsx";
 import { usePageTitle } from "../pageTitle.ts";
 import { MaintenanceNotice, useMaintenance } from "../Maintenance.tsx";
 import { LeaveRoomDialog } from "../rooms/LeaveRoomDialog.tsx";
@@ -68,9 +68,11 @@ export function CharactersPage() {
         e a primeira vitória contra cada um dá a carta dele.
       </p>
       {characters.isError && (
-        <p role="alert" className="form-error">
-          Não deu para carregar os personagens. Tente de novo daqui a pouco.
-        </p>
+        <LoadError
+          what="os personagens"
+          error={characters.error}
+          onRetry={() => void characters.refetch()}
+        />
       )}
       {data &&
         byGroup(data.characters).map((group) => (

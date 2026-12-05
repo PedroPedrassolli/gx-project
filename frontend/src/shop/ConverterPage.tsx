@@ -6,9 +6,9 @@ import { displayName, type CardSummary } from "../catalog/cards.ts";
 import { CardTile } from "../catalog/parts.tsx";
 import { useCatalog } from "../catalog/data.ts";
 import { useCardLanguage } from "../catalog/language.ts";
-import { SignInFirst } from "../PageNotice.tsx";
+import { LoadError, SignInFirst } from "../PageNotice.tsx";
 import { usePageTitle } from "../pageTitle.ts";
-import { converterKey, convertCards, useConverter, useConverterGroup } from "./api.ts";
+import { converterKey, convertCards, useConverter, useConverterGroup, useRetryKey } from "./api.ts";
 import { FeaturedCard } from "./Featured.tsx";
 
 // O conversor de cartas (escopo 3.4; GXP-90): o jogador escolhe de 10 a 99 cópias repetidas
@@ -23,9 +23,12 @@ export function ConverterPage() {
   const [language] = useCardLanguage();
   const client = useQueryClient();
   const [chosen, setChosen] = useState<Record<number, number>>({});
+  const conversionKey = useRetryKey();
   const convert = useMutation({
-    mutationFn: () => convertCards(chosen, crypto.randomUUID()),
+    mutationFn: () => convertCards(chosen, conversionKey.take(JSON.stringify(chosen))),
+    onError: (error) => conversionKey.keepOnlyIfOffline(error),
     onSuccess: () => {
+      conversionKey.done();
       setChosen({});
       for (const key of [converterKey, ["collection"]]) {
         client.invalidateQueries({ queryKey: key });
@@ -79,6 +82,14 @@ export function ConverterPage() {
         escolhe o grupo de cartas que pode sair. Você sempre fica com uma cópia de cada carta e com
         as que os seus decks usam.
       </p>
+      {converter.isError && (
+        <LoadError
+          what="as suas repetidas"
+          error={converter.error}
+          onRetry={() => void converter.refetch()}
+        />
+      )}
+      {user && converter.isPending && <p role="status">Carregando as suas repetidas…</p>}
       {data && rows.length === 0 && catalog.data && (
         <p className="notice">
           Você ainda não tem cartas repetidas para trocar. <Link to="/loja">Abra pacotes</Link>.
