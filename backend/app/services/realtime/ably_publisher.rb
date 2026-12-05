@@ -1,20 +1,12 @@
 require "net/http"
 
 module Realtime
-  # Manda os eventos pelo REST do Ably: um POST por evento, no canal do jogador. Para o
-  # plano, cada evento conta 2 mensagens: a publicada e a entregue a quem assina.
   class AblyPublisher
     class Error < StandardError; end
-
     HOST = "main.realtime.ably.net".freeze
-    # Quem publica aparece para o Ably como este cliente. Canal privado pode exigir cliente
-    # identificado (erro 40161); com Basic auth, a identificação vai no cabeçalho
-    # X-Ably-ClientId, em base64.
     CLIENT_ID = "gx-project-server".freeze
-    # Onde cada thread guarda a conexão aberta com o Ably.
     CONNECTION = :ably_connection
 
-    # key: a chave do Ably, "app.chave:segredo". Fica só no painel da Vercel.
     def initialize(key)
       @key_name, @secret = key.split(":", 2)
     end
@@ -33,10 +25,6 @@ module Realtime
 
     private
 
-    # Uma conexão HTTPS por thread do Puma, aberta uma vez e reaproveitada nos avisos
-    # seguintes: abrir de novo custa duas idas e voltas até os Estados Unidos (o Ably não tem
-    # datacenter na América do Sul; ADR 0004). Se ela caiu enquanto estava parada, abre outra
-    # e tenta mais uma vez.
     def deliver(request)
       connection.request(request)
     rescue IOError, Errno::ECONNRESET, Errno::EPIPE
@@ -54,8 +42,6 @@ module Realtime
       end
     end
 
-    # O Ably explica a recusa no corpo: {"error": {"code": 40160, "message": "..."}}. O código
-    # de 5 dígitos diz o motivo (ex.: 40160 é permissão que a chave não tem).
     def reason(response)
       error = JSON.parse(response.body.to_s)["error"]
       error ? " (#{error["code"]}: #{error["message"]})" : ""

@@ -1,5 +1,3 @@
-# Partidas (escopo 5.4 e 5.6; ADR 0011): a mesa do jogador e a resposta dele à pergunta da
-# vez. Depois de cada resposta, os outros recebem a mesa nova pelo tempo real (duel.updated).
 class Api::MatchesController < Api::BaseController
   before_action :require_authentication
   before_action :set_match, except: :index
@@ -19,16 +17,12 @@ class Api::MatchesController < Api::BaseController
     render_error(:conflict, error.message)
   end
 
-  # GET /api/matches/:id. O prazo vencido encerra a partida aqui (não há processo esperando o
-  # relógio): quem consulta fica sabendo, e o outro recebe a mesa nova.
   def show
     game = Matches::Game.new(@match)
     publish_state_to_others(game) if expire(game)
     render json: { data: state(game) }
   end
 
-  # POST /api/matches/:id/responses: { seq, response }. seq é quantas respostas o jogador
-  # viu: se a partida andou desde então, 409 e a tela busca a mesa de novo.
   def respond
     game = Matches::Game.new(@match)
     if expire(game)
@@ -37,7 +31,6 @@ class Api::MatchesController < Api::BaseController
     end
 
     game = Match.transaction do
-      # A partida travada: duas respostas ao mesmo tempo esperam uma pela outra.
       set_match(Match.lock)
       unless params[:seq].to_s == @match.responses.size.to_s
         raise Matches::Game::NotYourTurn, "A mesa mudou: confira e jogue de novo."
@@ -49,8 +42,6 @@ class Api::MatchesController < Api::BaseController
     render json: { data: state(game) }
   end
 
-  # GET /api/matches/:id/replay?turn=N: o replay de um turno, só depois do fim do duelo. A
-  # partida acabada não muda: o navegador guarda a resposta por um dia.
   def replay
     return render_error(:conflict, "O replay fica pronto quando o duelo acaba.") if @match.dueling?
 
@@ -61,7 +52,6 @@ class Api::MatchesController < Api::BaseController
                            finish_reason: @match.finish_reason, players:, frames: replay.frames(@player.team, turn) } }
   end
 
-  # POST /api/matches/:id/surrender: quem desiste perde, e a sala volta a esperar.
   def surrender
     game = Match.transaction do
       set_match(Match.lock)
@@ -71,8 +61,6 @@ class Api::MatchesController < Api::BaseController
     render json: { data: state(game) }
   end
 
-  # POST /api/matches/:id/emotes: { emote }. Uma das frases fixas, para o outro ver por alguns
-  # segundos (duel.emote). Também depois do fim: o "bom duelo" vem aí.
   def emote
     emote = params[:emote].to_s
     return render_error(:unprocessable_content, "Essa frase não existe.") unless MatchPlayer::EMOTES.include?(emote)
@@ -86,10 +74,6 @@ class Api::MatchesController < Api::BaseController
     render json: { data: }
   end
 
-  # POST /api/matches/:id/settings: { chain_mode, self_chain, choose_order }, um ou mais. O modo
-  # da corrente (escopo 3.7; GXP-145: "auto", "always" ou "never"), se pergunta para encadear
-  # nos próprios efeitos (GXP-146) e se escolhe a ordem dos efeitos que ativam juntos
-  # (GXP-148), das próximas perguntas em diante. O navegador guarda e manda em cada duelo.
   SETTINGS = %i[chain_mode self_chain choose_order].freeze
 
   def settings
@@ -115,14 +99,12 @@ class Api::MatchesController < Api::BaseController
     scope
   end
 
-  # A frase recente de um jogador (quem consulta sem tempo real vê por EMOTE_SHOWN).
   def emote_json(player)
     return {} unless player.emoted_within?(MatchPlayer::EMOTE_SHOWN)
 
     { team: player.team, emote: player.emote, emote_at: player.emote_at.iso8601(3) }
   end
 
-  # Encerra a partida com o prazo vencido, travada, para duas consultas não encerrarem juntas.
   def expire(game)
     return false unless game.expired?
 
@@ -151,7 +133,6 @@ class Api::MatchesController < Api::BaseController
     choice.permit(:command, :index, :yes, :cancel, :position, :mask, :code, :hand, indexes: [], places: [], counts: [], order: []).to_h.symbolize_keys
   end
 
-  # A partida vista por um time: quem joga, quantas respostas já houve, o relógio e a mesa.
   def state(game, team = @player.team)
     player = @match.players.find { |item| item.team == team }
     { id: @match.id, status: @match.status, winner_team: @match.winner_team, finish_reason: @match.finish_reason,
@@ -159,14 +140,11 @@ class Api::MatchesController < Api::BaseController
       deadline_at: @match.deadline_at&.iso8601, turn_time_left: @match.turn_time_left,
       ends_at: @match.ends_at&.iso8601,
       chain_mode: player&.chain_mode, self_chain: player&.self_chain, choose_order: player&.choose_order,
-      # No fim, o DP que o jogador ganhou, linha por linha (GXP-85; Economy::DuelRewards).
       rewards: player&.rewards,
-      # Contra o computador: o personagem (ADR 0013).
       character: @match.bot&.character,
       players:, view: game.view(team), frames: @match.frames }
   end
 
-  # O nome do personagem no lugar do computador; quem apagou a conta vira "Duelista".
   def players
     @match.players.map do |player|
       nickname = player.character ? Characters::Roster.find(player.character)&.name : nicknames[player.user_id]
@@ -174,12 +152,10 @@ class Api::MatchesController < Api::BaseController
     end
   end
 
-  # Os apelidos numa consulta só.
   def nicknames
     @nicknames ||= User.where(id: @match.players.map(&:user_id)).pluck(:id, :nickname).to_h
   end
 
-  # Falha do Ably não desfaz a jogada: o outro vê na próxima consulta.
   def publish_to_others(event, &data)
     others = @match.players.reject { |player| player == @player || player.user_id.nil? }
     Realtime::Publisher.broadcast(others.map(&:user_id), event, &data)

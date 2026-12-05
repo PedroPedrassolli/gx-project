@@ -1,4 +1,3 @@
-# E-mails da conta. Os links abrem o site, que manda o token para a API.
 class AccountMailer < ApplicationMailer
   def email_verification(user)
     @user = user

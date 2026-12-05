@@ -15,9 +15,14 @@ mesmo domínio e no mesmo repositório.
 1. **Rotas:** `GET /api/cards`, `GET /api/cards/:id`, `GET /api/packs` e `GET /api/banlists`.
    Sem versão no caminho (`/api/v1`): quando o contrato mudar, o front muda no mesmo PR.
    Sem chave de API e sem CORS: o catálogo é público e o front está no mesmo domínio.
-2. **Catálogo na memória:** `Catalog::Snapshot` lê cartas, pacotes e banlists uma vez, guarda
-   como hashes e relê a cada 5 minutos. Os filtros rodam em Ruby (umas 3.500 cartas, 2 ms
-   por busca); carregar leva uns 250 ms.
+2. **Catálogo na memória:** `Catalog::Snapshot` lê cartas, pacotes e banlists uma vez e guarda
+   como hashes. Os filtros rodam em Ruby (umas 3.500 cartas, 2 ms por busca); carregar leva
+   uns 250 ms. Desde o GXP-120, só remonta quando o banco muda: no máximo a cada 30 s, uma
+   consulta barata confere o carimbo das tabelas do catálogo (antes, remontava a cada 5
+   minutos, e o pedido que caía na hora esperava mais de 1 s). Monta um por vez (quem chega
+   no meio espera o mesmo), lê só as colunas que a API usa, sem um objeto do Rails por carta
+   (umas 3 vezes mais rápido), e aquece ao subir o servidor, em segundo plano
+   (`config/puma.rb`).
 3. **Filtros (escopo 3.3):** `q` (nome em inglês, em português ou o do jogo, sem acento e
    sem caixa), `card_type`, `property`, `attribute`, `race`, `monster_type`, `level`,
    `atk_min`/`atk_max`, `def_min`/`def_max` (quem tem ATK ou DEF "?" fica de fora da faixa),

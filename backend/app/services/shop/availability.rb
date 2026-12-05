@@ -1,12 +1,9 @@
 module Shop
-  # Se o pacote está na prateleira para o jogador e, se não, a dica de como liberar (escopo
-  # 3.4; backend/db/seeds/jogo/disponibilidade.yml).
   class Availability
     DAYS = %w[domingo segunda terca quarta quinta sexta sabado].freeze
     ON_DAY = { "domingo" => "num domingo", "segunda" => "numa segunda", "terca" => "numa terça", "quarta" => "numa quarta",
                "quinta" => "numa quinta", "sexta" => "numa sexta", "sabado" => "num sábado" }.freeze
 
-    # O que o jogador tem hoje: nível, dia da semana (no fuso do Brasil) e quanto da coleção.
     def self.for(user)
       progress = Collections::Progress.new(user)
       names = Pack.pluck(:id, :name).to_h
@@ -16,8 +13,6 @@ module Shop
           missions: user.mission_completions.where(period: Economy::Missions::ONCE).pluck(:mission), codes: user.code_unlocks.pluck(:code))
     end
 
-    # total e packs: { owned:, cards: } (os pacotes pelo nome); challenges: quantos desafios
-    # o jogador concluiu; missions: as missões concluídas; codes: os códigos já digitados.
     def initialize(level:, day:, total:, packs:, challenges: 0, missions: [], codes: [])
       @level = level
       @day = day
@@ -28,9 +23,6 @@ module Shop
       @codes = codes
     end
 
-    # { available:, hint:, progress: } para a regra de um pacote (a coluna availability).
-    # progress: quanto do caminho o jogador já fez, de 0 a 99, para a barra da loja (GXP-133);
-    # com mais de uma regra, vale a mais adiantada. Sem nada para medir (missão, código), nil.
     def call(rule)
       parts = rules(rule).map { |each| check(each) }
       return { available: true, hint: nil, progress: nil } if parts.any? { |part| part[:available] }
@@ -42,7 +34,6 @@ module Shop
 
     def rules(rule) = rule["regra"] == "qualquer" ? rule["regras"] : [ rule ]
 
-    # Cada regra: se vale agora e o pedaço da dica.
     def check(rule)
       case rule["regra"]
       when "sempre" then { available: true }
@@ -73,7 +64,6 @@ module Shop
         hint: "tenha #{needed}% #{what} (você tem #{have}%)", progress: share(have, needed) }
     end
 
-    # Quanto de um caminho o jogador já fez, em porcentagem; 100 só quando libera.
     def share(have, needed) = [ have * 100 / needed, 99 ].min
 
     def hint(parts)

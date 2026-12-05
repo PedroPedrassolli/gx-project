@@ -1,4 +1,3 @@
-# Carta de um pacote, com a raridade em que ela sai nele.
 class PackCard < ApplicationRecord
   belongs_to :pack
   belongs_to :card
