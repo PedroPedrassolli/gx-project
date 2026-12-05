@@ -8,17 +8,13 @@ module GameData
 
     # Valor de um campo de infobox: "| size = 68" → "68". Campo vazio vira nil. Comentário
     # HTML ("<!-- achado no jogo -->") não faz parte do valor.
-    def field(text, name)
-      value = text[/^\|\s*#{Regexp.escape(name)}\s*=[ \t]*(.*)$/, 1]
-      value&.gsub(/<!--.*?(?:-->|\z)/, "")&.strip.presence
-    end
+    def field(text, name) = uncommented(text[/^\|\s*#{Regexp.escape(name)}\s*=[ \t]*(.*)$/, 1])
 
     # Como o field, mas o valor pode seguir nas linhas de baixo, até o próximo campo ("|")
     # ou o fim da caixa ("}}"). Serve para o texto das cartas.
-    def long_field(text, name)
-      value = text[/^\|\s*#{Regexp.escape(name)}\s*=[ \t]*(.*?)(?=^\||^\}\}|\z)/m, 1]
-      value&.gsub(/<!--.*?(?:-->|\z)/m, "")&.strip.presence
-    end
+    def long_field(text, name) = uncommented(text[/^\|\s*#{Regexp.escape(name)}\s*=[ \t]*(.*?)(?=^\||^\}\}|\z)/m, 1])
+
+    def uncommented(value) = value&.gsub(/<!--.*?(?:-->|\z)/m, "")&.strip.presence
 
     # Texto para o jogador, sem a marcação da wiki: "[[Graveyard|GY]]" → "GY", sem negrito
     # nem itálico, "<br />" vira quebra de linha, as outras tags somem e "&amp;" vira "&".

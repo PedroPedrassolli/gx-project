@@ -1,3 +1,7 @@
+require "json"
+require "net/http"
+require "sqlite3"
+
 module GameData
   # Cruza o pool do jogo de referência com a engine (scripts e BabelCDB) e com as imagens do
   # YGOPRODeck. A regra geral é a carta entrar pelo próprio passcode; o arquivo guarda só as
@@ -11,6 +15,30 @@ module GameData
     # 3000 do Gold Series (abril de 2008), que o Retro Pack (julho de 2008) voltou para 3800.
     OFFICIAL_INSTEAD = { 15_259_703 => "Toon World", 28_563_545 => "Dragon Seeker",
                          55_821_894 => "Amazoness Fighter", 23_995_346 => "Blue-Eyes Ultimate Dragon" }.freeze
+    ENGINE = Pathname.new(File.expand_path("../../vendor/engine", __dir__))
+    DATABASES = { "cards.cdb" => false, "cards-unofficial.cdb" => true }.freeze
+    SCRIPT_FOLDERS = %w[official pre-errata unofficial].freeze
+    YGOPRODECK = URI("https://db.ygoprodeck.com/api/v7/cardinfo.php")
+
+    def self.engine_database(engine = ENGINE)
+      DATABASES.flat_map do |file, unofficial|
+        SQLite3::Database.new(engine.join("BabelCDB", file).to_s, readonly: true)
+          .execute("SELECT d.id, d.alias, d.type, t.name FROM datas d JOIN texts t ON t.id = d.id")
+          .map { |id, aka, type, name| { id:, alias: aka, type:, name:, unofficial: } }
+      end
+    end
+
+    def self.engine_scripts(engine = ENGINE)
+      SCRIPT_FOLDERS.index_with do |folder|
+        engine.glob("CardScripts/#{folder}/c*.lua").to_set { |path| path.basename.to_s[/\d+/].to_i }
+      end
+    end
+
+    # Uma chamada só, com a lista inteira do YGOPRODeck (uns 25 MB).
+    def self.ygoprodeck_images
+      body = Net::HTTP.get(YGOPRODECK, "User-Agent" => Yugipedia::USER_AGENT)
+      JSON.parse(body)["data"].flat_map { |card| card["card_images"].pluck("id") }.to_set
+    end
 
     # cards: entradas do cartas.yml; database: linhas do BabelCDB ({ id:, alias:, type:,
     # name:, unofficial: }); scripts: { "official" => Set[ids], "pre-errata" => ...,

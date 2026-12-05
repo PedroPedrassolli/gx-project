@@ -32,28 +32,18 @@ module GameData
     # { título pedido => Page }, seguindo redirecionamentos (nome antigo da carta → página
     # atual). Com section: 0, vem só o começo da página, onde fica a infobox.
     def pages_by_title(titles, section: nil)
-      titles.uniq.each_slice(BATCH).each_with_object({}) do |slice, found|
-        wiki_titles = slice.map { |title| wiki_title(title) }
-        result = query({ titles: wiki_titles.join("|"), redirects: 1, rvsection: section }.compact)
-        pages = result["pages"].filter_map { |data| build(data) }.index_by(&:title)
-        slice.zip(wiki_titles).each do |title, wiki|
-          page = pages[final_title(result, wiki)]
-          found[title] = page if page
-        end
+      by_title(titles) do |joined|
+        result = query({ titles: joined, redirects: 1, rvsection: section }.compact)
+        [ result, result["pages"].filter_map { |data| build(data) }.index_by(&:title) ]
       end
     end
 
     # O endereço da imagem principal de cada página, pelo título (seguindo redirecionamentos):
     # { título pedido => endereço }. Página sem imagem fica de fora.
     def images_by_title(titles)
-      titles.uniq.each_slice(BATCH).each_with_object({}) do |slice, found|
-        wiki_titles = slice.map { |title| wiki_title(title) }
-        result = images(titles: wiki_titles.join("|"), redirects: 1)
-        urls = result["pages"].to_h { |data| [ data["title"], data.dig("original", "source") ] }
-        slice.zip(wiki_titles).each do |title, wiki|
-          url = urls[final_title(result, wiki)]
-          found[title] = url if url
-        end
+      by_title(titles) do |joined|
+        result = images(titles: joined, redirects: 1)
+        [ result, result["pages"].to_h { |data| [ data["title"], data.dig("original", "source") ] } ]
       end
     end
 
@@ -101,6 +91,17 @@ module GameData
 
       Page.new(id: data["pageid"], revision: revision["revid"], title: data["title"],
                text: revision.dig("slots", "main", "content"))
+    end
+
+    def by_title(titles)
+      titles.uniq.each_slice(BATCH).each_with_object({}) do |slice, found|
+        wiki_titles = slice.map { |title| wiki_title(title) }
+        result, values = yield(wiki_titles.join("|"))
+        slice.zip(wiki_titles).each do |title, wiki|
+          value = values[final_title(result, wiki)]
+          found[title] = value if value
+        end
+      end
     end
 
     # No MediaWiki, # num título é âncora de seção: a página de "Luster Dragon #2" se chama

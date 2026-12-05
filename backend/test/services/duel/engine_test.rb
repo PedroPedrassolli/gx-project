@@ -107,4 +107,12 @@ class Duel::EngineTest < ActiveSupport::TestCase
       assert_equal Duel::Engine::MAX_ERRORS, subject.errors.size
     end
   end
+
+  it "acha as cartas sem script, menos as Normais" do
+    assert_equal [ 1 ], Duel::Engine.without_script([ 46986414, 55144522, 1 ])
+  end
+
+  it "carrega as cartas na engine de uma vez e devolve os erros dos scripts" do
+    assert_equal [], Duel::Engine.load_errors(DECK)
+  end
 end

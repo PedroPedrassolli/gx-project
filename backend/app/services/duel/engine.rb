@@ -32,6 +32,21 @@ module Duel
       def cards = @cards ||= CardDatabase.default
       def scripts = @scripts ||= ScriptLibrary.default
 
+      # Carta Normal não tem script; as outras precisam ter.
+      def without_script(codes)
+        codes.reject { |code| scripts.read("c#{code}.lua") || cards.find(code)&.type.to_i.anybits?(CardDatabase::TYPE_NORMAL) }
+      end
+
+      # Carrega todas na engine de uma vez: script que pede outro que não está aqui dá erro.
+      def load_errors(codes)
+        half = codes.size / 2
+        engine = new(seed: [ 1, 2, 3, 4 ], decks: [ { main: codes.first(half) }, { main: codes.drop(half) } ], destiny_draw: false).start
+        engine.advance
+        errors = engine.errors
+        engine.close
+        errors
+      end
+
       def finalizer(handle) = proc { Native.destroy_duel(handle) }
     end
 
