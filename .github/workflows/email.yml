@@ -1,12 +1,8 @@
-# Copia os dados do Brevo dos secrets do GitHub para a Vercel e publica de novo o deploy de
-# produção, para o Rails passar a mandar e-mail (ADR 0008). Rodar quando colar ou trocar
-# os secrets BREVO_SMTP_LOGIN, BREVO_SMTP_KEY e MAIL_FROM.
 name: E-mail na Vercel
 
 on:
   workflow_dispatch:
 
-# Não lê nem escreve nada no repositório: só fala com a API da Vercel.
 permissions: {}
 
 env:
@@ -27,14 +23,12 @@ jobs:
         run: |
           resposta="$RUNNER_TEMP/vercel.json"
           for name in BREVO_SMTP_LOGIN BREVO_SMTP_KEY MAIL_FROM; do
-            # Sem espaços nem quebras de linha que vêm junto ao colar.
             value=$(printf '%s' "${!name}" | tr -d '[:space:]')
             if [ -z "$value" ]; then
               echo "::error::Falta o secret $name (Settings → Secrets and variables → Actions)."
               exit 1
             fi
             echo "::add-mask::$value"
-            # O jq monta o JSON: nenhum caractere quebra o texto. upsert=true cria ou troca.
             status=$(jq -n --arg key "$name" --arg value "$value" \
               '{key: $key, value: $value, type: "sensitive", target: ["production"],
                 comment: "Copiada do secret do GitHub pelo workflow E-mail na Vercel"}' |
@@ -48,7 +42,6 @@ jobs:
             echo "$name gravada na Vercel."
           done
 
-      # Variável nova só vale em deploy novo: publica de novo o deploy de produção atual.
       - name: Publicar de novo
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}

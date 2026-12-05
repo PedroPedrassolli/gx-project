@@ -1,12 +1,3 @@
-# Teste ao vivo do realtime (GXP-5). Roda só quando alguém pede (Actions → Teste do Ably →
-# Run workflow), depois de colar a chave do Ably no secret ABLY_API_KEY. Confere que:
-# 1. o Ably aceita o pedido de token assinado pelo Rails (Realtime::TokenRequest) e o token
-#    só tem permissão de assinar o canal do jogador;
-# 2. com esse token, o canal do jogador recebe o evento publicado pelo Rails
-#    (Realtime::AblyPublisher) e o canal de outro jogador não entrega nada.
-#
-# Custo: menos de 1 minuto de runner (repositório público: sem limite) e 3 mensagens do
-# plano grátis do Ably (2 publicadas e 1 entregue).
 name: Teste do Ably
 
 on:
@@ -25,7 +16,6 @@ jobs:
     env:
       ABLY_API_KEY: ${{ secrets.ABLY_API_KEY }}
       ABLY_HOST: https://main.realtime.ably.net
-      # Só o Rails, sem banco nem engine: basta o ambiente de desenvolvimento.
       RAILS_ENV: development
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -46,8 +36,6 @@ jobs:
           me="gxp-teste-$RANDOM"
           other="gxp-teste-$RANDOM"
 
-          # 1. Pedido de token assinado pelo Rails, trocado por um token no Ably (como o
-          #    navegador vai fazer).
           USER_ID="$me" bin/rails runner \
             'puts JSON.generate(Realtime::TokenRequest.new(ENV.fetch("ABLY_API_KEY")).for_user(ENV.fetch("USER_ID")))' \
             > token-request.json
@@ -65,9 +53,6 @@ jobs:
             exit 1
           fi
 
-          # 2. Com o mesmo token, assina por SSE (em segundo plano, durante a publicação) o
-          #    canal do jogador e o de outro jogador. O do jogador recebe o evento; o do outro
-          #    não pode entregar nada (o Ably recusa na hora ou manda um evento de erro).
           channel() { echo "private%3Auser%3A$1"; }
           listen() {
             curl --silent --no-buffer --max-time 15 --write-out "\nHTTP %{http_code}\n" \

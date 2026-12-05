@@ -1,13 +1,5 @@
 name: Imagens das cartas
 
-# Publica as imagens das cartas do pool e das fichas que elas criam (GXP-141) no projeto só
-# de imagens do Cloudflare Pages (GXP-26, ADR 0004), em WebP com 3 tamanhos: p (lista), m
-# (campo) e g (zoom). Manual: as imagens só mudam quando o pool ou a engine mudam.
-#
-# O YGOPRODeck pede para baixar uma vez e hospedar por conta própria. Por isso, a imagem
-# que já está no ar vem do próprio site (banda sem limite), e só a nova vem do YGOPRODeck,
-# com poucos pedidos por segundo. Precisa dos secrets CLOUDFLARE_API_TOKEN (só Pages: Edit)
-# e CLOUDFLARE_ACCOUNT_ID, colados pelo Pedro.
 on:
   workflow_dispatch:
 
@@ -26,7 +18,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      # Os submódulos da engine: a lista das fichas sai dos scripts e do banco das cartas.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -37,8 +28,6 @@ jobs:
           working-directory: backend
           bundler-cache: true
 
-      # Tira espaços e quebras de linha que vêm junto ao colar (comum no celular) e confere o
-      # formato do ID da conta. Os passos seguintes usam os valores limpos.
       - name: Conferir os secrets
         env:
           PASTED_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -65,7 +54,6 @@ jobs:
         run: |
           base="https://api.cloudflare.com/client/v4"
           api="$base/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects"
-          # Chama a API do Cloudflare: imprime o status HTTP e guarda a resposta em resposta.json.
           cf() {
             curl -sS -o resposta.json -w '%{http_code}' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$@"
           }
@@ -77,8 +65,6 @@ jobs:
             [ "$status" != 200 ] || echo "::notice title=Cloudflare Pages::Projeto $PROJECT criado."
           fi
 
-          # Deu erro: explica o que o Cloudflare respondeu e se o token vale, sem mostrar nada
-          # dos secrets (o log deste repositório é público).
           if [ "$status" != 200 ]; then
             why() { jq -r '[.errors[]? | "\(.code) \(.message)"] | join("; ")' resposta.json 2> /dev/null || true; }
             errors=$(why)
@@ -109,7 +95,6 @@ jobs:
           (cd backend && bundle exec bin/image-codes) > codes.txt
           (cd backend && bundle exec bin/image-codes --yugipedia) > yugipedia.txt
           mkdir -p originais site/cards/p site/cards/m site/cards/g
-          # A imagem que já está no ar vem do próprio site (os 3 tamanhos); 1 quando falta.
           published() {
             for size in g m p; do
               curl -fsS -o "site/cards/$size/$1.webp" "$SITE/cards/$size/$1.webp" 2> /dev/null || return 1
@@ -118,26 +103,19 @@ jobs:
           image() {
             code=$1
             published "$code" && return 0
-            # Ainda não está no ar: baixa a original uma vez e gera os 3 tamanhos.
             sleep 0.25
             if ! curl -fsS --retry 3 -o "originais/$code.jpg" "https://images.ygoprodeck.com/images/cards/$code.jpg"; then
               echo "$code" >> falhas.txt
               return 0
             fi
-            # g: 813 x 1185, o tamanho da original (uns 85 KB); m: 268 de largura (20 KB); p: 112 (6 KB).
             cwebp -quiet -q 75 "originais/$code.jpg" -o "site/cards/g/$code.webp"
             cwebp -quiet -q 75 -resize 268 0 "originais/$code.jpg" -o "site/cards/m/$code.webp"
             cwebp -quiet -q 75 -resize 112 0 "originais/$code.jpg" -o "site/cards/p/$code.webp"
           }
           export -f published image
-          # 4 por vez: o "$1" fica entre aspas simples para valer dentro do bash -c.
           # shellcheck disable=SC2016
           xargs -P 4 -I{} bash -c 'image "$1"' _ {} < codes.txt
 
-          # As cartas do anime sem impressão oficial vêm da Yugipedia (GXP-142), uma por vez e
-          # com pausa, como a API pede: a impressão promocional, ou a carta recortada da tela de
-          # informações do jogo de referência. A carta recortada fica na proporção de carta.
-          # g fica com o dobro do m: a original é pequena, e mais que isso só borraria.
           while IFS=$'\t' read -r code url crop; do
             published "$code" && continue
             sleep 1
@@ -147,7 +125,7 @@ jobs:
               continue
             fi
             cut=()
-            # shellcheck disable=SC2206 # o recorte são 4 números: x, y, largura e altura
+            # shellcheck disable=SC2206
             [ -n "$crop" ] && cut=(-crop $crop)
             for size in g:536 m:268 p:112; do
               width=${size#*:}
@@ -158,7 +136,6 @@ jobs:
             done
           done < yugipedia.txt
 
-          # Um ano em cache: a imagem de um código não muda.
           printf '/cards/*\n  Cache-Control: public, max-age=31536000, immutable\n' > site/_headers
           novas=$(find originais -type f | wc -l)
           total=$(($(wc -l < codes.txt) + $(wc -l < yugipedia.txt)))

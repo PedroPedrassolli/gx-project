@@ -1,9 +1,3 @@
-# Integração contínua: testes, lint e verificações de segurança a cada push na main
-# e a cada pull request. Se algum passo falhar, o commit fica com um X vermelho e o
-# auto-merge.yml não mescla o PR.
-#
-# Repositório público: os minutos do GitHub Actions não têm limite. Mesmo assim, todo
-# job tem timeout e um push novo cancela a execução anterior da mesma branch.
 name: CI
 
 on:
@@ -11,7 +5,6 @@ on:
     branches: [main]
   pull_request:
 
-# Por padrão os jobs só leem o código.
 permissions:
   contents: read
 
@@ -20,8 +13,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Confere os próprios workflows (sintaxe, expressões ${{ }}, e os scripts
-  # bash com o shellcheck). Pega erros que só apareceriam quando o workflow rodasse.
   workflows:
     name: Workflows (actionlint)
     runs-on: ubuntu-24.04
@@ -37,8 +28,6 @@ jobs:
         run: |
           curl -sSfL "https://github.com/rhysd/actionlint/releases/download/v$VERSION/actionlint_${VERSION}_linux_amd64.tar.gz" |
             tar xz actionlint
-          # Cada problema vira uma anotação no PR, apontando o arquivo e a linha.
-          # (As aspas simples são de propósito: o $err é do template do actionlint.)
           # shellcheck disable=SC2016
           format='{{range $err := .}}::error file={{$err.Filepath}},line={{$err.Line}},col={{$err.Column}}::{{$err.Message}}
           {{end}}'
@@ -47,12 +36,9 @@ jobs:
             exit 1
           fi
 
-      # Auditoria de segurança dos workflows: permissões largas, token gravado no disco,
-      # texto de PR virando código. As exceções têm o motivo ao lado do "zizmor: ignore".
       - name: zizmor
         env:
           VERSION: 1.32.0
-        # O pipx já vem no runner e roda a versão fixada sem mexer no Python do sistema.
         run: pipx run "zizmor==$VERSION" --offline --min-severity medium --format github .github/workflows
 
   backend:
@@ -84,8 +70,6 @@ jobs:
           working-directory: backend
           bundler-cache: true
 
-      # A engine de duelo (C++ e Lua) é chamada pelos testes via FFI. O meson vem do PyPI:
-      # o do apt do Ubuntu 24.04 (1.3) não entende o meson.build da engine.
       - name: Compilar a engine
         run: |
           pipx install meson==1.12.1
@@ -114,8 +98,6 @@ jobs:
       - name: Testes (cobertura mínima de 100%)
         run: bin/rails test
 
-      # Duelo de ponta a ponta (GXP-57): dois navegadores, o build do front e este Rails, com
-      # a engine compilada acima, num banco só dele (o catálogo e dois jogadores).
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: frontend/.nvmrc
@@ -140,8 +122,6 @@ jobs:
           path: frontend/playwright-report
           retention-days: 7
 
-  # Constrói a imagem que vai para a Vercel e sobe o container, para pegar antes do
-  # deploy o que só quebraria lá (gem nativa, arquivo fora da imagem, boot do Rails).
   container:
     name: Container (Docker)
     runs-on: ubuntu-24.04
@@ -164,34 +144,23 @@ jobs:
 
       - name: Subir o container e testar as rotas
         run: |
-          # Na Vercel o SECRET_KEY_BASE vem das variáveis do projeto. Aqui basta uma
-          # chave descartável, gerada a cada execução.
           docker run -d --name backend -p 8080:80 \
             -e SECRET_KEY_BASE="$(openssl rand -hex 64)" gx-backend
-          # Espera até 30 s o Puma subir.
           for _ in $(seq 1 30); do
             curl -fs http://localhost:8080/up > /dev/null && break
             sleep 1
           done
           curl -fsS http://localhost:8080/up > /dev/null
-          # Sem banco aqui, o /up/db tem que responder 503 (e não quebrar).
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/up/db)" = 503
-          # A engine de duelo roda dentro do container (biblioteca nativa via FFI).
           curl -fsS http://localhost:8080/up/engine | tee engine.json | grep -q '"ok":true'
           echo "::notice title=Engine no container::$(cat engine.json)"
-          # O Ruby da imagem roda com o YJIT e o jemalloc (GXP-63): sem eles, o duelo fica
-          # mais lento sem nenhum erro aparecer.
           if ! jq -e '.yjit and .jemalloc' engine.json > /dev/null; then
             echo "::error title=YJIT e jemalloc::esperava os dois true no /up/engine"
             exit 1
           fi
-          # Só os scripts do pool vão para a imagem (bin/prune-scripts): confere que cada
-          # carta do pool tem o seu e que todos carregam na engine.
           docker exec backend bin/rails engine:conferir | tee conferir.txt
           echo "::notice title=Scripts no container::$(tail -n 1 conferir.txt)"
 
-      # Em caso de erro, mostra o código de cada rota e o fim do log como anotações,
-      # que aparecem no resumo da execução sem precisar abrir o log inteiro.
       - name: Diagnóstico (se falhar)
         if: failure()
         run: |
@@ -202,7 +171,6 @@ jobs:
             echo "::error title=Log do container::$line"
           done
 
-      # Tamanho da imagem como anotação: cada deploy guarda uma cópia na Vercel.
       - name: Tamanho da imagem
         run: |
           size=$(docker image inspect gx-backend --format '{{.Size}}')

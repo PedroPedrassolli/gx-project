@@ -1,13 +1,3 @@
-# Medição da engine em produção: chama o /up/engine várias vezes seguidas e resume o
-# tempo (1ª chamada, p50, p95 e máximo) no resumo da execução. Cada chamada mede as duas
-# situações de uma ação (Duel::HealthCheck): fria, com o duelo gravado refeito do zero
-# pelo replay (o pior caso, duelo fora do cache da instância), e quente, com a engine no
-# cache. A meta do GXP-3 é p95 abaixo de 300 ms; os números vão para o
-# docs/adr/0001-engine.md.
-#
-# Roda só quando alguém pede (Actions → Medição da engine → Run workflow).
-# Custo: cerca de 1 minuto de runner (repositório público: sem limite) e três chamadas na
-# Vercel por rodada (/up/engine, /up e /up/db), bem dentro do plano grátis.
 name: Medição da engine
 
 on:
@@ -37,7 +27,6 @@ jobs:
             exit 1
           fi
 
-          # O curl informa em segundos; os arquivos guardam milissegundos.
           to_ms() { awk -v seconds="$1" 'BEGIN { printf "%.1f\n", seconds * 1000 }'; }
 
           for call in $(seq "$CALLS"); do
@@ -49,19 +38,14 @@ jobs:
               echo "::error::A chamada $call voltou com erro: $(cat body.json)"
               exit 1
             fi
-            # Tempos medidos pelo app e tempo da requisição inteira visto daqui (rede +
-            # Vercel + Rails + as duas ações).
             jq -r '.cold_ms' body.json >> cold.txt
             jq -r '.warm_ms' body.json >> warm.txt
             to_ms "$total" >> total.txt
-            # Base de comparação: o /up passa pela mesma rede e pelo Rails, sem a engine.
             if ! base=$(curl --silent --fail --max-time 30 --output /dev/null --write-out "%{time_total}" "$SITE/up"); then
               echo "::error::A chamada $call ao /up falhou"
               exit 1
             fi
             to_ms "$base" >> base.txt
-            # O /up/db soma uma consulta ao banco (Supabase, em São Paulo): a diferença para o
-            # /up é o tempo de ida e volta ao banco.
             if ! db=$(curl --silent --fail --max-time 30 --output /dev/null --write-out "%{time_total}" "$SITE/up/db"); then
               echo "::error::A chamada $call ao /up/db falhou"
               exit 1
@@ -71,7 +55,6 @@ jobs:
 
       - name: Resumir
         run: |
-          # percentile ARQUIVO P: o menor valor que cobre P% das chamadas.
           percentile() {
             sort -n "$1" | awk -v p="$2" '
               { values[NR] = $1 }

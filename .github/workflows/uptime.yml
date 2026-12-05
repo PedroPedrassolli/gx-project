@@ -1,23 +1,11 @@
-# Monitor de disponibilidade (o mesmo da Calculadora e do br_validators): a cada 4 horas,
-# e logo depois de cada deploy de produção, confere o site e a API com curl.
-# Se algo falhar, abre uma issue "Site fora do ar" (ou comenta na que já existe); quando
-# volta ao normal, comenta e fecha a issue sozinho. Deploy de produção com falha abre uma
-# issue com o rótulo "deploy". Com o app do GitHub no Slack inscrito em issues, os avisos
-# chegam em #gx-project.
-#
-# Custo: 6 execuções por dia de menos de 1 minuto (só curl, sem checkout nem navegador).
-# O repositório é público: minutos sem limite.
 name: Uptime
 
 on:
   schedule:
     - cron: "17 */4 * * *"
   workflow_dispatch:
-  # A Vercel avisa o GitHub com um "commit status" (contexto "Vercel") quando um deploy
-  # termina. Por isso o gatilho é "status" e não "deployment_status".
   status:
 
-# Só leitura no workflow; cada job pede a escrita de issues que usa.
 permissions:
   contents: read
 
@@ -26,7 +14,6 @@ env:
 
 jobs:
   check:
-    # Em deploys, só os que deram certo e vieram da main (produção).
     if: >-
       github.event_name != 'status' ||
       (github.event.context == 'Vercel' &&
@@ -37,8 +24,6 @@ jobs:
     permissions:
       contents: read
       issues: write
-    # Uma verificação por vez. Fica no job (e não no workflow) porque cada deploy gera
-    # vários avisos de status: os que são pulados não podem cancelar o que importa.
     concurrency:
       group: uptime
       cancel-in-progress: false
@@ -48,8 +33,6 @@ jobs:
         run: |
           problems=""
 
-          # expect CAMINHO STATUS [TEXTO]: confere o status HTTP e, se passado, um trecho da
-          # resposta. Tenta até 3 vezes (com 60 s de intervalo) antes de considerar falha.
           expect() {
             local attempt
             for attempt in 1 2 3; do
@@ -73,18 +56,12 @@ jobs:
             fi
           }
 
-          # O site é estático: o título já vem no index.html.
           expect / 200 "<title>GX Project</title>"
           expect /favicon.svg 200
-          # Rails no container: responde 200 quando sobe sem erro.
           expect /up 200
-          # Engine de duelo: refaz pelo replay um duelo inteiro gravado.
           expect /up/engine 200 '"ok":true'
-          # Banco (Supabase): um SELECT 1 a cada 4 horas também evita a pausa do plano
-          # grátis, que para o projeto depois de uma semana sem uso.
           expect /up/db 200 "ok"
 
-          # Cabeçalhos de segurança da página (definidos no vercel.json; o HSTS vem da Vercel).
           headers=$(curl --silent --max-time 30 --head "$SITE/" || true)
           for header in content-security-policy strict-transport-security x-content-type-options cross-origin-opener-policy; do
             grep -qi "^$header:" <<<"$headers" || problems+="- \`/\`: sem o cabeçalho $header"$'\n'
@@ -128,7 +105,6 @@ jobs:
             gh issue close "$issue" --comment "Tudo no ar de novo em $(date -u '+%Y-%m-%d %H:%M UTC')."
           fi
 
-      # Deploy de produção que deu certo resolve a falha de deploy anterior.
       - name: Fechar a issue de deploy com falha
         if: github.event_name == 'status' && steps.check.outputs.problems == ''
         env:
@@ -140,9 +116,6 @@ jobs:
             gh issue close "$issue" --comment "O commit ${SHA:0:7} foi publicado na produção e o site passou na verificação."
           done
 
-  # Deploy de produção que falhou não chega a rodar a verificação acima (o site continua
-  # na versão anterior). Este job avisa por uma issue com o rótulo "deploy"; só existe uma
-  # aberta por vez, e falhas seguidas viram comentários nela.
   deploy-failed:
     if: >-
       github.event_name == 'status' &&
