@@ -1,11 +1,6 @@
 module Characters
-  # Começa o duelo de um jogador contra um personagem (escopo 3.10; ADR 0013). O lugar do
-  # computador recebe o deck do personagem, embaralhado como o de qualquer um; quem começa é
-  # sorteado. Sem relógio (dá para pensar com calma) e sem banlist dos dois lados.
   class Challenge
-    # O duelo não começa; a mensagem vai pronta para a tela.
     class Refused < StandardError; end
-
     def initialize(user, character, deck, replace: false)
       @user = user
       @character = character
@@ -15,7 +10,6 @@ module Characters
 
     def call
       match = Match.transaction { create_match }
-      # Duelo novo é a hora de tirar do banco os replays vencidos, como no duelo de sala.
       Matches::Cleanup.call
       Rooms::Cleanup.call
       match
@@ -24,7 +18,6 @@ module Characters
     private
 
     def create_match
-      # Dois toques seguidos no botão esperam um pelo outro: só um duelo começa.
       @user.lock!
       check!
       Rooms::Departure.of(@user, replace: @replace)
@@ -45,7 +38,6 @@ module Characters
       raise Refused, "Esse deck não vale: #{errors.first}" if errors.any?
     end
 
-    # O deck do personagem com os códigos da engine (os nomes do YAML são os do catálogo).
     def bot_deck
       codes = Card.where(name: @character.deck.card_names).pluck(:name, :engine_code).to_h
       expand = ->(cards) { cards.flat_map { |name, copies| [ codes.fetch(name) ] * copies } }

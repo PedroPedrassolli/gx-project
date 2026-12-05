@@ -114,4 +114,6 @@ mudar o projeto sem quebrar nada.
   admin, motivo e situação do report, modo e situação da sala, situação e tempos da partida,
   modo da corrente): além da constante do modelo, uma migração troca o CHECK do banco
   (`tabela_coluna_check`). O `FixedValuesTest` compara os dois e falha até a migração existir.
+- **Tabela nova ligada à conta** entra na exportação dos dados (`Accounts::DataExport`) e na
+  exclusão da conta (LGPD): o teste das duas falha até ela entrar.
 - Não apague dados permanentemente (branches, issues, cards, imagens, deploys) sem o Pedro pedir.

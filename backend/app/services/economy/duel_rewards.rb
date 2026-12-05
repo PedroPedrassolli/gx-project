@@ -1,13 +1,8 @@
 module Economy
-  # O DP do fim do duelo (GXP-85; ADR 0005): para cada jogador com conta, os desafios que ele
-  # concluiu, os bônus, o anti-farm, o crédito no razão (chave partida:ID, então nunca paga
-  # duas vezes) e a subida de nível, que paga 100 por nível. O resumo fica no jogador da
-  # partida, para a tela de resultado. Roda na mesma transação que encerra a partida.
   class DuelRewards
     LEVEL_UP_DP = 100
     ZONE = "America/Sao_Paulo"
 
-    # field: a mesa no fim (Duel::Query.field), com o PV e o deck de cada lado.
     def initialize(match, field)
       @match = match
       @field = field
@@ -20,7 +15,7 @@ module Economy
       users = User.where(id: players.map(&:user_id)).index_by(&:id)
       players.each do |player|
         user = users[player.user_id]
-        next unless user # a conta acabou de ser apagada
+        next unless user
 
         opponent = players.find { |other| other.team != player.team }
         reward(player, user, opponent && users[opponent.user_id])
@@ -51,8 +46,6 @@ module Economy
         opponent_turn: @match.turn_team != player.team, duel:, character: character, **card_names(duel) }
     end
 
-    # A vitória que conta para missão fica marcada no jogador da partida, e as missões que
-    # chegaram ao objetivo com ela são concluídas (Economy::Missions).
     def missions(player, user, counts)
       return [] unless counts
 
@@ -60,8 +53,6 @@ module Economy
       Missions.new(user).award(@match)
     end
 
-    # Os nomes das cartas que pagam bônus ou contam para desafio, entre as que o time invocou
-    # e usou, e a do golpe final (as estatísticas guardam o código da engine).
     def card_names(duel)
       codes = [ *duel["summoned"], *duel["used"], duel["finisher"] ].compact
       watched = BonusCalculator::CARD_NAMES + Challenges::CARD_NAMES
@@ -69,8 +60,6 @@ module Economy
       { summoned: names.values_at(*duel["summoned"]).compact, used: names.values_at(*duel["used"]).compact, finisher: names[duel["finisher"]] }
     end
 
-    # Contra o computador, desistir (ou deixar o tempo passar) paga como duelo curto: senão,
-    # bastaria começar e desistir depois de 3 turnos para levar o prêmio (ADR 0013).
     def short?
       return true if @match.bot && %w[surrender timeout].include?(@match.finish_reason)
 
@@ -78,7 +67,6 @@ module Economy
       @match.turn < rules["short_turns"] || (@match.finished_at - @match.started_at) < rules["short_minutes"].minutes
     end
 
-    # O personagem do duelo contra o computador, com o bônus da vitória (nil entre jogadores).
     def character
       character = Characters::Roster.find(@match.bot&.character)
       { name: character.name, bonus: character.victory_bonus } if character
@@ -88,8 +76,6 @@ module Economy
 
     def earned_today(user) = user.dp_transactions.where(reason: "duel", created_at: today).sum(:amount)
 
-    # Cada nível novo paga 100. Esse DP não conta para o próximo nível (Ledger), então uma
-    # conta basta, mesmo quando o duelo sobe vários níveis de uma vez.
     def level_up(user)
       level = Level.for(user.dp_earned)
       return [] unless level > user.level

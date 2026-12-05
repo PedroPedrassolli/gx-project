@@ -1,12 +1,9 @@
-# Duelos contra personagens (escopo 3.10; ADR 0013): a lista, com o que o jogador já liberou e
-# venceu, e o começo do duelo contra um deles.
 class Api::CharactersController < Api::BaseController
   include RoomReplacement
 
   before_action :require_authentication
   before_action(only: :duel) { require_switch("characters") }
 
-  # GET /api/characters: os personagens na ordem. O duelo em andamento vem na sessão.
   def index
     progress = Characters::Progress.new(current_user)
     signatures = Card.where(name: Characters::Roster.all.map(&:signature)).index_by(&:name)
@@ -14,8 +11,6 @@ class Api::CharactersController < Api::BaseController
     render json: { data: { characters: } }
   end
 
-  # POST /api/characters/:id/duels: { deck_id }. Começa o duelo com um deck do jogador e devolve
-  # a partida (a tela vai para a mesa).
   def duel
     character = Characters::Roster.find(params.expect(:id)) || raise(ActiveRecord::RecordNotFound)
     deck = current_user.decks.find(params.expect(:deck_id))
@@ -25,8 +20,6 @@ class Api::CharactersController < Api::BaseController
     render_error(:unprocessable_content, error.message)
   end
 
-  # POST /api/characters/:id/recipe: o deck do personagem vencido vira um deck do jogador, com
-  # as cartas que ele tem (GXP-154). As que faltam vêm na resposta, com os pacotes onde saem.
   def recipe
     character = Characters::Roster.find(params.expect(:id)) || raise(ActiveRecord::RecordNotFound)
     recipe = Decks::Recipe.new(current_user, character)

@@ -1,18 +1,5 @@
 module Economy
-  # Os 104 desafios do jogo de referência (escopo 3.5; a lista original está em
-  # db/seeds/jogo/desafios.yml): o texto em português e a condição de cada um, conferida no fim
-  # do duelo com o que a Duel::Stats contou e com o deck que o jogador usou. Não lê banco.
-  #
-  # Decisões (ADR 0005): "vencer" é vencer na engine (desistência e tempo não concluem
-  # desafio); "deck" é o Deck Principal, a não ser quando o desafio fala do Extra; "só com
-  # monstros de..." pede pelo menos um monstro; e o deck de 80 cartas do original virou o de
-  # 60, que é o máximo aqui. Três ficam sem condição (nil): os dois de Match, que nem aparecem,
-  # porque não há melhor de 3 (GXP-125), e o da trava de Yata-Garasu, que a fonte não diz como
-  # o jogo reconhece.
   module Challenges
-    # O que se sabe do duelo de um jogador. counts: as contas do time (Duel::Stats#team);
-    # summoned, used e finisher: nomes de cartas; main e extra: as cartas do deck (Card), com
-    # as cópias; restricted: os ids das cartas que estão na banlist.
     Facts = Struct.new(:won, :draw, :turns, :opponent_turn, :win_reason, :counts, :summoned, :used, :finisher, :main, :extra,
                        :restricted, keyword_init: true) do
       def count(name) = counts.fetch(name, 0)
@@ -23,7 +10,6 @@ module Economy
     XYZ_SERIES = [ "X-Head Cannon", "Y-Dragon Head", "Z-Metal Tank", "XY-Dragon Cannon", "XZ-Tank Cannon", "YZ-Tank Dragon",
                    "XYZ-Dragon Cannon" ].freeze
     SACRED_BEASTS = [ "Uria, Lord of Searing Flames", "Hamon, Lord of Striking Thunder", "Raviel, Lord of Phantasms" ].freeze
-    # 1 a 24: chegar a um número num duelo, ganhando ou não. [conta, mínimo, texto]
     COUNTS = [
       [ "battle_damage", 10_000, "Causar 10.000 ou mais de dano de batalha num duelo" ],
       [ "reflected_damage", 4_000, "Devolver 4.000 ou mais de dano de batalha ao oponente que atacou" ],
@@ -50,8 +36,6 @@ module Economy
       [ "hand_discards", 20, "Fazer o oponente descartar 20 cartas da mão num duelo" ],
       [ "recovered", 20_000, "Recuperar 20.000 PV ou mais num duelo" ]
     ].freeze
-    # 25 a 54: resultados e vitórias. [texto, condição] (a condição das vitórias só é olhada
-    # para quem venceu; nil é o desafio que ainda não dá para concluir).
     RESULTS = [
       [ "Vencer uma partida melhor de três", nil ],
       [ "Empatar um duelo", ->(duel) { duel.draw } ]
@@ -86,18 +70,16 @@ module Economy
       [ "Usar Dark Scorpion Retreat e vencer", ->(duel) { duel.used.include?("Dark Scorpion Retreat") } ],
       [ "Vencer com o golpe final de Skull Servant", ->(duel) { duel.finisher == BonusCalculator::SKULL_SERVANT } ]
     ].freeze
-    # 55 a 62: vencer com um deck sem certos monstros. [texto, o monstro que não pode ter]
     WITHOUT = [
       [ "sem monstros de Efeito", ->(card) { card.monster_types.include?("Effect") } ],
       [ "sem monstros de nível 4 ou menos", ->(card) { card.level.to_i <= 4 } ],
       [ "sem monstros de nível 5 ou mais", ->(card) { card.level.to_i >= 5 } ],
       [ "sem monstros de nível 2 ou mais", ->(card) { card.level.to_i >= 2 } ],
-      nil, # 59: monstros de todos os níveis (em DECKS)
+      nil,
       [ "sem monstros com 1.500 de ATK ou menos", ->(card) { card.attack.to_i <= 1_500 } ],
       [ "sem monstros com 1.500 de ATK ou mais", ->(card) { card.attack.to_i >= 1_500 } ],
       [ "sem monstros com 1 de ATK ou mais", ->(card) { card.attack.to_i >= 1 } ]
     ].freeze
-    # 63 a 92: vencer com um deck em que todo monstro é de um jeito. [texto, o monstro que vale]
     ATTRIBUTES = { "LIGHT" => "LUZ", "DARK" => "TREVAS", "WATER" => "ÁGUA", "FIRE" => "FOGO", "EARTH" => "TERRA", "WIND" => "VENTO" }.freeze
     RACES = { "Dragon" => "Dragão", "Zombie" => "Zumbi", "Fiend" => "Demônio", "Pyro" => "Piro", "Sea Serpent" => "Serpente Marinha",
               "Rock" => "Rocha", "Machine" => "Máquina", "Fish" => "Peixe", "Dinosaur" => "Dinossauro", "Insect" => "Inseto",
@@ -113,7 +95,6 @@ module Economy
     ].freeze
     LEVELS = (1..12).to_a.freeze
     MAX_DECK = 60
-    # 93 a 103: o deck inteiro e o que o jogador não fez. [texto, condição]
     DECKS = [
       [ "Vencer com um deck sem monstros no Deck Principal", ->(duel) { duel.monsters.empty? } ],
       [ "Vencer com um deck sem monstros, nem no Extra", ->(duel) { duel.monsters.empty? && duel.extra.empty? } ],
@@ -130,7 +111,6 @@ module Economy
     ALL_LEVELS = [ "Vencer com um deck com monstros de todos os níveis (1 a 12)", ->(duel) { (LEVELS - duel.monsters.map(&:level)).empty? } ].freeze
     LUCK = [ "Acertar a moeda 10 vezes seguidas", ->(duel) { duel.count("coin_streak") >= 10 } ].freeze
 
-    # Todos, na ordem do jogo: { número, texto, quando vale (:always ou :win) e a condição }.
     LIST = [
       *COUNTS.map { |name, minimum, label| [ label, :always, ->(duel) { duel.count(name) >= minimum } ] },
       *RESULTS.map { |label, check| [ label, :always, check ] },
@@ -140,19 +120,13 @@ module Economy
       *DECKS.map { |label, check| [ label, :win, check ] },
       [ LUCK[0], :always, LUCK[1] ]
     ].each_with_index.map { |(label, scope, check), index| { number: index + 1, label:, scope:, check: } }.freeze
-    # Os que dá para concluir hoje (os pacotes que pedem "todos os desafios" pedem estes).
     POSSIBLE = LIST.select { |challenge| challenge[:check] }.pluck(:number).freeze
-    # Os que a página mostra: todos menos os dois de Match ("vencer uma partida melhor de três"
-    # e "vencer a partida inteira com o efeito de uma carta"). Os outros mantêm o número, que é
-    # o que fica gravado em user_challenges.
     MATCH_ONLY = [ 25, 38 ].freeze
     SHOWN = LIST.reject { |challenge| MATCH_ONLY.include?(challenge[:number]) }.freeze
-    # As cartas que os desafios olham pelo nome.
     CARD_NAMES = [ *XYZ_SERIES, *SACRED_BEASTS, "VWXYZ-Dragon Catapult Cannon", "Huge Revolution" ].freeze
 
     module_function
 
-    # Os números dos desafios que este duelo conclui.
     def completed(duel)
       LIST.filter_map do |challenge|
         next if challenge[:check].nil? || (challenge[:scope] == :win && !duel.won)

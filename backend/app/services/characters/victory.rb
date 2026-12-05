@@ -1,8 +1,4 @@
 module Characters
-  # A vitória contra um personagem (escopo 3.10; ADR 0013): conta mais uma e, na primeira, dá a
-  # carta-símbolo (vai para a coleção, uma vez só) e libera o próximo da lista. O que aconteceu
-  # entra no resumo do fim do duelo (rewards), para a tela de resultado. Roda na mesma
-  # transação que encerra a partida, depois do DP (Economy::DuelRewards).
   class Victory
     def initialize(match)
       @match = match

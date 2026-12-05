@@ -1,17 +1,8 @@
 module Shop
-  # O conversor de cartas (escopo 3.4; GXP-90): de 10 a 99 cartas repetidas viram 1 carta
-  # sorteada do grupo da quantidade (db/seeds/jogo/conversor.yml).
-  #
-  # Só entram cópias repetidas: o jogador sempre fica com uma cópia de cada carta e com as
-  # cópias que o deck que mais usa a carta precisa (escopo: nunca a carta de um deck sem cópia
-  # sobrando). Tudo numa transação, com o jogador travado e a semente do sorteio gravada; a
-  # mesma chave devolve a mesma conversão, sem gastar de novo.
   class Converter
     class Invalid < StandardError; end
-
     RANGE = 10..99
 
-    # Quantas cópias de cada carta o jogador pode converter: { id da carta => quantas }.
     def self.spare(user)
       owned = user.collection_cards.pluck(:card_id, :quantity)
       kept = Hash.new(1)
@@ -20,7 +11,6 @@ module Shop
       owned.filter_map { |card_id, quantity| [ card_id, quantity - kept[card_id] ] if quantity > kept[card_id] }.to_h
     end
 
-    # cards: { id da carta => quantas }. key: a chave do pedido, gerada no navegador.
     def initialize(user, cards, key:)
       @user = user
       @cards = cards
@@ -49,7 +39,6 @@ module Shop
       end
 
       seed = SecureRandom.random_number(2**62)
-      # Ordem fixa: a mesma semente sempre sorteia a mesma carta.
       card_id = ConverterGroup.find_by!(amount:).cards.order(:id).ids.sample(random: Random.new(seed))
       new_card = !@user.collection_cards.exists?(card_id:)
       @cards.each { |id, quantity| @user.collection_cards.where(card_id: id).update_all([ "quantity = quantity - ?", quantity ]) }

@@ -1,17 +1,9 @@
 module Economy
-  # As missões (db/seeds/missoes.yml; escopo 3.5; GXP-89): contam as vitórias do jogador e,
-  # quando ele chega ao objetivo, liberam pacotes na loja ou dão uma carta.
-  #
-  # A vitória que conta (match_players.mission_win, marcada por Economy::DuelRewards) não foi
-  # num duelo curto e é no máximo a 3ª do dia contra o mesmo oponente: as mesmas réguas do
-  # anti-farm, para dois amigos não encherem as missões trocando desistências.
   class Missions
     FILE = Rails.root.join("db/seeds/missoes.yml")
-    # O período da missão que só vale uma vez (a semanal usa a semana; a que sempre repete, a partida).
     ONCE = "once"
     GOALS = { "vitorias" => "Vencer %d duelos", "vitorias_no_mesmo_domingo" => "Vencer %d duelos no mesmo domingo",
               "vitorias_na_semana" => "Vencer %d duelos na mesma semana", "vitorias_seguidas" => "Vencer %d duelos seguidos" }.freeze
-    # Quantas partidas para trás a sequência de vitórias olha.
     STREAK_LOOKBACK = 200
 
     def self.all = @all ||= YAML.safe_load_file(FILE)
@@ -21,7 +13,6 @@ module Economy
       @user = user
     end
 
-    # Para a tela: cada missão com o objetivo, o prêmio, quanto o jogador já fez e se concluiu.
     def progress
       self.class.all.map do |mission|
         goal, target = mission["objetivo"].first
@@ -32,8 +23,6 @@ module Economy
       end
     end
 
-    # Depois de uma vitória que conta: conclui as missões que chegaram ao objetivo e devolve o
-    # que cada uma deu ({ name:, card:, packs: }).
     def award(match)
       self.class.all.filter_map do |mission|
         goal, target = mission["objetivo"].first
@@ -64,8 +53,6 @@ module Economy
       { name: mission["nome"], card: card&.name, packs: mission["libera_pacotes"].to_a }
     end
 
-    # A carta da vez segue a lista, uma a cada vez que o jogador conclui (e recomeça no fim);
-    # a outra é sorteada.
     def prize(mission)
       turn = mission.dig("premio", "carta_da_vez")
       name = turn ? turn[done.count { |id, _period| id == mission["id"] } % turn.size] : mission.dig("premio", "carta_sorteada_entre")&.sample(random: SecureRandom)
@@ -89,13 +76,10 @@ module Economy
       end
     end
 
-    # Quando o jogador venceu cada duelo que conta, no fuso do jogo.
     def wins
       @wins ||= MatchPlayer.where(user_id: @user.id, mission_win: true).joins(:match).pluck("matches.finished_at").map(&:in_time_zone)
     end
 
-    # As vitórias que contam desde a última partida que ele não venceu (a vitória que não
-    # conta não quebra nem soma).
     def streak
       rows = MatchPlayer.where(user_id: @user.id).joins(:match).where(matches: { status: "finished" })
                         .order("matches.finished_at DESC, matches.id DESC").limit(STREAK_LOOKBACK).pluck(:mission_win, :team, "matches.winner_team")

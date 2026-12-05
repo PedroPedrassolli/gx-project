@@ -1,14 +1,10 @@
 module Decks
-  # Regras do deck (escopo 3.3). Não lê o banco: recebe as linhas do deck, as cartas, a
-  # banlist e a coleção do jogador, e devolve os erros prontos para a tela.
   class Validator
     SIZES = { "main" => 40..60, "extra" => 0..15 }.freeze
     SECTION_NAMES = { "main" => "Main Deck", "extra" => "Extra Deck" }.freeze
     MAX_COPIES = 3
     EXTRA_DECK_TYPES = %w[Fusion Synchro].freeze
 
-    # cards: { id => Card }; banlist: { id da carta => situação }; collection: { id da
-    # carta => quantas o jogador tem }. Banlist vazia é sala sem banlist.
     def initialize(entries:, cards:, banlist:, collection:)
       @entries = entries
       @cards = cards
@@ -16,11 +12,8 @@ module Decks
       @collection = collection
     end
 
-    # O validador de um deck do banco. banlist: false é a sala sem banlist (ADR 0010).
     def self.for(deck, banlist: true) = build(deck.user, deck.deck_cards.to_a, banlist:)
 
-    # O validador com os dados do banco: as cartas das linhas, a banlist do jogo (ou
-    # nenhuma) e a coleção do jogador.
     def self.build(user, entries, banlist: true)
       card_ids = entries.map(&:card_id)
       statuses = banlist ? BanlistEntry.joins(:banlist).where(banlists: { name: Catalog::Importer::DEFAULT_BANLIST }, card_id: card_ids) : BanlistEntry.none
@@ -31,7 +24,6 @@ module Decks
 
     def valid? = errors.empty?
 
-    # Os erros de tamanho vêm primeiro; depois, os de cada carta, pela ordem do nome.
     def errors
       @errors ||= size_errors + card_errors
     end
@@ -86,7 +78,6 @@ module Decks
       "#{card.name}: você tem #{owned} e o deck usa #{copies}." if copies > owned
     end
 
-    # Fusão e Sincro ficam no Extra; o resto, no Main.
     def place_error(card, row)
       extra_type = card.monster_types.intersect?(EXTRA_DECK_TYPES)
       if extra_type && row.section == "main"
@@ -96,7 +87,6 @@ module Decks
       end
     end
 
-    # A Destiny sorteada sai do Main Deck (escopo 1.2).
     def destiny_error(card, row)
       "#{card.name} só pode ser Destiny no Main Deck." if row.destiny && row.section != "main"
     end

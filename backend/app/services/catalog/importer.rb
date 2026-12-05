@@ -1,8 +1,4 @@
 module Catalog
-  # Grava no banco o catálogo dos YAML de db/seeds/jogo. Pode rodar quantas vezes quiser:
-  # carta, pacote, banlist e grupo do conversor são atualizados pela chave de cada um (o
-  # código da engine, o nome e a quantidade), o que saiu dos arquivos é apagado, e as
-  # listas (cartas do pacote, da banlist e do grupo) são refeitas. Tudo numa transação.
   class Importer
     RARITIES = { "comum" => "common", "rara" => "rare", "super_rara" => "super_rare",
                  "ultra_rara" => "ultra_rare" }.freeze
@@ -14,7 +10,6 @@ module Catalog
       @directory = Pathname(directory)
     end
 
-    # Devolve quantos registros ficaram em cada tabela.
     def run
       ApplicationRecord.transaction do
         [ PackCard, BanlistEntry, ConverterGroupCard ].each(&:delete_all)
@@ -30,8 +25,6 @@ module Catalog
     private
 
     def load(name) = YAML.safe_load_file(@directory.join(name))
-
-    # ---- cartas ----------------------------------------------------------------------
 
     def import_cards
       rows = cards.filter_map { |card| card_row(card) }.uniq { |row| row[:engine_code] }
@@ -49,8 +42,6 @@ module Catalog
                 name: card["nome"], name_in_game: card["nome_no_jogo"], **shown(card) }
     end
 
-    # O que o jogador vê segue a carta que a engine roda: a carta impressa, quando a do anime
-    # usa a oficial; o texto da época, quando a carta usa a regra antiga.
     def shown(card)
       exception = exceptions[GameData::Pool.key(card)]
       data = exception&.dig("motivo") == "usar_oficial" && card["impressao"] || card
@@ -61,8 +52,6 @@ module Catalog
         **portuguese(card["nome"], data, text), source_revision: data["fonte"] }
     end
 
-    # O português oficial é do texto atual: vale quando é ele que aparece. Sem ele (ou quando
-    # veio quebrado da fonte, substitui: true), entra a nossa tradução, se for do mesmo inglês.
     def portuguese(name, data, text)
       ours = translations[name]
       ours = nil unless ours&.dig("texto") == text
@@ -74,12 +63,10 @@ module Catalog
 
     def translations = @translations ||= load("traducoes.yml").index_by { |item| item["nome"] }
 
-    # O código da engine sai da cobertura; carta "tirar_do_pool" fica sem código e não entra.
     def engine_code(card) = GameData::Pool.engine_code(card, exceptions)
 
     def exceptions = @exceptions ||= GameData::Pool.exceptions(@directory)
 
-    # Id da carta citada em outra lista: pelo passcode, pelo número interno ou pelo nome.
     def card_id(reference)
       card = cards_by_passcode[reference["passcode"]] || cards_by_internal[reference["numero_interno"]] ||
              cards_by_name[reference["nome"]]
@@ -91,8 +78,6 @@ module Catalog
     def cards_by_internal = @cards_by_internal ||= index_cards("numero_interno")
     def index_cards(field) = cards.select { |card| card[field] }.index_by { |card| card[field] }
     def cards_by_name = @cards_by_name ||= cards.index_by { |card| card["nome"] }
-
-    # ---- pacotes ---------------------------------------------------------------------
 
     def import_packs
       availability = load("disponibilidade.yml")
@@ -114,7 +99,6 @@ module Catalog
                     .map { |card_id, rarity| { pack_id:, card_id:, rarity: RARITIES.fetch(rarity) } }
     end
 
-    # Pacote que junta outros (inclui) leva as cartas deles, na raridade de origem.
     def contents(pack)
       rule = pack["inclui"]
       return pack["cartas"] unless rule
@@ -125,8 +109,6 @@ module Catalog
       end
       sources.flat_map { |other| other["cartas"] } + pack["cartas"]
     end
-
-    # ---- banlist e conversor ---------------------------------------------------------
 
     def import_banlist
       banlist = load("banlist.yml")

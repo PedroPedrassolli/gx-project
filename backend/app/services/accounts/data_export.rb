@@ -1,6 +1,4 @@
 module Accounts
-  # Tudo o que guardamos de um jogador (LGPD, direito de acesso e portabilidade). Tabela nova
-  # ligada à conta faz o teste da exportação e da exclusão falhar até entrar aqui.
   class DataExport
     ACCOUNT = %i[email email_verified_at nickname age_group role terms_accepted_at created_at
                  level dp_earned banned_at banned_until ban_reason avatar].freeze
@@ -36,10 +34,8 @@ module Accounts
       { name: deck.name, created_at: deck.created_at, updated_at: deck.updated_at, cards: }
     end
 
-    # O razão do DP (GXP-85): cada crédito e débito, com o saldo depois dele.
     def dp = columns(@user.dp_transactions, :amount, :balance_after, :reason, :note, :created_at)
 
-    # Os pacotes abertos na loja, com o nome de cada carta que saiu.
     def pack_openings
       openings = @user.pack_openings.includes(:pack).order(:id).to_a
       names = Card.where(id: openings.flat_map { |opening| opening.cards.pluck("id") }).pluck(:id, :name).to_h
@@ -48,7 +44,6 @@ module Accounts
       end
     end
 
-    # As partidas do jogador: quando foram, como acabaram e quanto DP renderam.
     def matches
       MatchPlayer.where(user_id: @user.id).includes(:match).order(:id).map do |player|
         match = player.match
@@ -73,7 +68,6 @@ module Accounts
 
     def secret_codes = @user.code_unlocks.order(:created_at, :id).map { |row| { code: row.code, unlocked_at: row.created_at } }
 
-    # As conversões de cartas repetidas (GXP-90): o que foi gasto e a carta que saiu.
     def conversions
       rows = @user.card_conversions.includes(:card).order(:id).to_a
       names = Card.where(id: rows.flat_map { |row| row.spent.keys }).pluck(:id, :name).to_h
@@ -82,7 +76,6 @@ module Accounts
       end
     end
 
-    # As vitórias contra os personagens (ADR 0013).
     def characters
       @user.character_wins.order(:created_at, :id).map do |row|
         { character: Characters::Roster.name_of(row.character), wins: row.wins, first_win_at: row.created_at }

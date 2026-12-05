@@ -1,4 +1,3 @@
-# Login por cookie (ADR 0008), como o gerador de autenticação do Rails 8, só que em JSON.
 module Authentication
   extend ActiveSupport::Concern
 
@@ -9,7 +8,6 @@ module Authentication
     Current.user
   end
 
-  # Para controller que exige login: `before_action :require_authentication`.
   def require_authentication
     render_error(:unauthorized, "Entre na sua conta para continuar.") unless current_user
   end
@@ -19,8 +17,6 @@ module Authentication
     session unless session&.user&.banned?
   end
 
-  # Entrar troca a sessão do Rails, que só guarda o token CSRF: o token de antes do login
-  # deixa de valer. Aproveita para apagar os logins vencidos da conta.
   def start_new_session_for(user)
     reset_session
     user.sessions.expired.delete_all

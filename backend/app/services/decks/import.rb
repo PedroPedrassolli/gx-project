@@ -1,18 +1,12 @@
 module Decks
-  # Cria um deck a partir de um arquivo .ydk ou de texto (ADR 0009). Não falha por pouco:
-  # carta fora do pool fica de fora e mais de 3 cópias viram 3, com um aviso para cada
-  # coisa; o Side de um deck de outro jogo também fica de fora, porque aqui não tem Side
-  # (GXP-125). Só não cria o deck quando nada do arquivo está no pool.
   class Import
     KINDS = %w[ydk text].freeze
-    # Um .ydk de deck cheio tem uns 1,5 KB; em texto, uns 4 KB.
     MAX_BYTES = 50_000
     DEFAULT_NAME = "Deck importado".freeze
     WARNINGS_SHOWN = 20
 
     attr_reader :deck, :error
 
-    # params: nome, formato (kind: "ydk" ou "text") e o conteúdo do arquivo.
     def initialize(user, params)
       @deck = user.decks.build
       @name = params[:name].presence || DEFAULT_NAME
@@ -27,7 +21,6 @@ module Decks
       @warnings.first(WARNINGS_SHOWN) << "E mais #{@warnings.size - WARNINGS_SHOWN} avisos."
     end
 
-    # true quando cria o deck. Senão, o motivo fica em error, ou os erros do deck em deck.errors.
     def save
       return fail_with("Formato desconhecido: use ydk ou text.") unless KINDS.include?(@kind)
       return fail_with("Arquivo grande demais: o limite é 50 KB.") if @content.bytesize > MAX_BYTES
@@ -45,7 +38,6 @@ module Decks
       false
     end
 
-    # Código do arquivo: o passcode, ou o código da engine para carta do anime.
     def ydk_rows
       rows = without_side(Ydk.parse(@content))
       codes = rows.pluck(:code)
@@ -58,7 +50,6 @@ module Decks
       end
     end
 
-    # Nome em inglês ou em português, sem diferenciar maiúsculas.
     def text_rows
       result = Text.parse(@content)
       @warnings.concat(result.errors)
@@ -74,14 +65,12 @@ module Decks
       end
     end
 
-    # Tira as cartas do Side antes de procurar no pool, com um aviso só para todas.
     def without_side(rows)
       side, rows = rows.partition { |row| row[:section] == "side" }
       @warnings << "O Side Deck do arquivo ficou de fora: aqui o deck tem só Main e Extra." if side.any?
       rows
     end
 
-    # Avisa da carta que ficou de fora; devolve nil para o filter_map pular a linha.
     def skip(warning)
       @warnings << warning
       nil

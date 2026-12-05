@@ -1,5 +1,4 @@
 module Realtime
-  # Guarda os eventos na memória, no lugar do Ably (desenvolvimento e CI).
   class MemoryPublisher
     Event = Data.define(:channel, :name, :data)
 
@@ -12,7 +11,6 @@ module Realtime
       @mutex.synchronize { @events << Event.new(channel: Publisher.channel_for(user_id), name: event, data:) }
     end
 
-    # Eventos que chegaram no canal do jogador, na ordem em que foram mandados.
     def events_for(user_id)
       channel = Publisher.channel_for(user_id)
       @mutex.synchronize { @events.select { |event| event.channel == channel } }

@@ -39,6 +39,15 @@ A F3 ainda não paga DP; a F4 paga, com o anti-farm do [ADR 0005](0005-economia.
    `finished_at`) e o motivo (`finish_reason`). Desistência e tempo esgotado contam como
    qualquer fim: duelo curto paga só 10 DP. (O corte contra o mesmo oponente no dia saiu em
    20/11/2026: o projeto é para jogar com a família e os amigos.)
+7. **O que vem do cliente não derruba o servidor nem conta segredo** (antes em comentários;
+   ADR 0021): pedido com caractere nulo (`\u0000`) volta 400, porque o Postgres e o bcrypt o
+   recusam; número que não é inteiro (lista, hash, texto) vira nil, e não erro 500 (GXP-110);
+   cada filtro do catálogo vai até 100 caracteres (nenhum nome passa disso, e um texto
+   gigante só gastaria CPU na busca); o deck aceita até 200 linhas por pedido (o maior tem 90
+   cartas). "Esqueci a senha" responde igual para qualquer e-mail, o login não diz se o erro
+   foi no e-mail ou na senha, e o código secreto da loja dá o mesmo erro para qualquer código
+   que não existe. O erro do `/up/db` vai só para o log: a mensagem pode ter o endereço do
+   banco.
 
 ## Consequências
 

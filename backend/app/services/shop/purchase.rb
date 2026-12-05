@@ -1,14 +1,8 @@
 module Shop
-  # A compra de 1 ou 10 pacotes (escopo 3.4; ADR 0005 itens 2, 3 e 7), toda numa transação: o
-  # jogador travado, o pacote liberado para ele, o débito no razão, o sorteio com a semente
-  # gravada e as cartas na coleção. A mesma chave devolve a mesma compra, sem cobrar de novo
-  # (o clique duplo e a rede que repete o pedido).
   class Purchase
     COUNTS = [ 1, 10 ].freeze
 
-    # O pacote ainda não está liberado para o jogador.
     class Unavailable < StandardError; end
-
     def initialize(user, pack, count:, key:)
       @user = user
       @pack = pack
@@ -16,7 +10,6 @@ module Shop
       @key = key
     end
 
-    # Devolve os pacotes abertos (PackOpening), na ordem.
     def call
       User.transaction do
         @user.lock!
@@ -45,7 +38,6 @@ module Shop
       end
     end
 
-    # Nova é a carta que o jogador ainda não tinha (só a primeira cópia dela na compra).
     def mark_new(drawn)
       seen = @user.collection_cards.where(card_id: drawn.flatten.pluck(:id)).pluck(:card_id).to_set
       drawn.flatten.each { |card| card[:new] = seen.add?(card[:id]).present? }
