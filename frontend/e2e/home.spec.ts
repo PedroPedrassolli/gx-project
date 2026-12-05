@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { mockSession } from "./support.ts";
+import { expectAccessible, mockSession } from "./support.ts";
 
 test.beforeEach(async ({ page }) => mockSession(page));
 
@@ -148,15 +147,13 @@ test("o início passa no axe sem violações, com e sem conta", async ({ page })
   await expect(
     page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Entrar" }),
   ).toBeVisible();
-  let results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 
   await mockSession(page, { loggedIn: true });
   await mockHomeApi(page);
   await page.reload();
   await expect(page.getByRole("link", { name: "Duelar contra Syrus" })).toBeVisible();
-  results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 });
 
 test("no celular, o menu é a barra de abas embaixo, com a aba atual marcada", async ({ page }) => {
@@ -178,8 +175,7 @@ test("no celular, o menu é a barra de abas embaixo, com a aba atual marcada", a
     "href",
     "/salas",
   );
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 });
 
 test("o menu marca a página atual", async ({ page }) => {

@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { mockSession } from "./support.ts";
+import { expectAccessible, mockSession } from "./support.ts";
 
 const CARDS = [
   {
@@ -143,8 +142,7 @@ test("mostra os dois lados da mesa, escondendo o que é do outro", async ({ page
   ).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "Vez de Syrus" })).toBeVisible();
 
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 });
 
 test("clicar numa carta mostra o detalhe dela", async ({ page }) => {
@@ -383,8 +381,7 @@ test("as frases: a sua aparece no seu nome, e a do outro chega na consulta", asy
   );
   match.set({ ...STATE, players });
   await expect(page.getByRole("status").filter({ hasText: "Bom duelo!" })).toBeVisible();
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 });
 
 // As configurações da corrente que a mesa recebeu (POST /settings), na ordem.
@@ -525,8 +522,7 @@ test("o resultado mostra o DP do duelo linha por linha, com os cortes e o saldo"
     "/desafios",
   );
   await expect(page.getByText("Empatar um duelo")).toBeVisible();
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 
   // "Ver a mesa" fecha o modal, e a faixa das fases tem o caminho de volta.
   await result.getByRole("button", { name: "Ver a mesa" }).click();
@@ -585,8 +581,7 @@ test("contra personagem: sem frases, e o resultado mostra a carta ganha e o pró
     "href",
     "/replays",
   );
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 });
 
 test("o replay passa lance a lance e turno a turno, e reproduz sozinho", async ({ page }) => {
@@ -731,8 +726,7 @@ test("as pilhas abrem a lista: cemitério, banidas e o seu Extra", async ({ page
   const banished = page.getByRole("dialog", { name: "Cartas banidas de Syrus (2)" });
   await expect(banished.getByText("Carta virada para baixo")).toBeVisible();
   await expect(banished.getByRole("button", { name: "Renascer do Monstro" })).toBeVisible();
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
   await page.keyboard.press("Escape");
   await expect(banished).toBeHidden();
 
@@ -783,8 +777,7 @@ test("o histórico conta as jogadas e a corrente mostra os elos abertos", async 
   await expect(stack.getByRole("listitem")).toContainText("Renascer do Monstro, sua");
   await expect(stack).toContainText("negado");
   await expect(stack).toContainText("Special Summon 1 monster");
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 });
 
 test("o histórico mostra o alvo do efeito e a carta alvo fica marcada na mesa", async ({
@@ -806,8 +799,7 @@ test("o histórico mostra o alvo do efeito e a carta alvo fica marcada na mesa",
   await expect(history.first()).toHaveText("Alvo: Blue-Eyes White Dragon.");
   await expect(page.locator('[data-place="0-4-0"]')).toHaveAttribute("data-target", "true");
   await expect(page.locator("[data-target]")).toHaveCount(1);
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 });
 
 test("mostra quanto falta para responder e para o fim do duelo", async ({ page }) => {
@@ -857,8 +849,7 @@ test("desistir pede confirmação e mostra o resultado com a volta para a sala",
   await page.getByRole("button", { name: "Desistir" }).click();
   const dialog = page.getByRole("dialog", { name: "Desistir do duelo?" });
   await expect(dialog.getByRole("button", { name: "Continuar jogando" })).toBeFocused();
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
   await dialog.getByRole("button", { name: "Continuar jogando" }).click();
   await expect(dialog).toBeHidden();
   expect(sent).toEqual([]);
@@ -960,8 +951,7 @@ test("na fase principal, a carta que brilha abre as ações dela, e a escolha va
   const actions = page.getByRole("dialog", { name: "Mago Negro" });
   await expect(actions.getByRole("button", { name: "Invocar" })).toBeVisible();
   await expect(actions.getByText("O mago supremo.")).toBeVisible();
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 
   await actions.getByRole("button", { name: "Invocar" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Vez de Syrus" })).toBeVisible();
@@ -1189,8 +1179,7 @@ test("escolher cartas: tocar mostra a carta e só o Confirmar responde", async (
   await expect(confirm).toBeDisabled();
   await panel.getByRole("checkbox", { name: "Renascer do Monstro (cemitério)" }).check();
   await expect(panel.getByText("Escolhidas: 2 de 2")).toBeVisible();
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
   await confirm.click();
   await expect.poll(() => destroy).toEqual([{ seq: 3, response: { indexes: [0, 1] } }]);
 });
@@ -1327,8 +1316,7 @@ test("zona, marcadores, número e pedra, papel e tesoura mandam a escolha certa"
     })
     .fill("1");
   await expect(panel.getByText("Marcadores: 2 de 2")).toBeVisible();
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
   await panel.getByRole("button", { name: "Confirmar" }).click();
   await expect.poll(() => counters).toEqual([{ seq: 3, response: { counts: [1, 1] } }]);
 
@@ -1412,8 +1400,6 @@ test("no celular, as fases ficam no meio da mesa e o replay não se sobrepõe ao
   expect(board?.height ?? 0).toBeGreaterThan(300);
   expect((board?.y ?? 0) + (board?.height ?? 0)).toBeLessThanOrEqual(controls?.y ?? 0);
 });
-
-const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 async function endTurnAgainstBot(page: Page, after: unknown) {
   const match = await mockMatch(page);
@@ -1522,8 +1508,7 @@ test("Pular vai direto para o fim, e recarregar não repete a jogada", async ({ 
 
   const skip = page.getByRole("button", { name: "Pular a jogada de Chumley" });
   await expect(skip).toBeVisible();
-  const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
   await skip.click();
   await expect(page.getByRole("button", { name: "Ir para a Batalha" })).toBeVisible();
   await page.reload();

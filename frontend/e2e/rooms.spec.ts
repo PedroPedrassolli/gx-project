@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { mockSession, PLAYER } from "./support.ts";
+import { expectAccessible, mockSession, PLAYER } from "./support.ts";
 
 type Room = {
   code: string;
@@ -119,8 +118,7 @@ test("mostra os lugares e as opções, e fica pronto com um deck", async ({ page
   await expect(seats.getByRole("listitem").first()).toContainText("Pronto");
   await expect(page.getByRole("button", { name: "Não estou pronto" })).toBeVisible();
 
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 });
 
 test("sem deck ou com deck incompleto, 'Estou pronto' desativa e diz o que falta", async ({
@@ -258,8 +256,7 @@ test("lista as salas abertas e vai para uma pelo código", async ({ page }) => {
   );
   await expect(page.getByText("Resposta sem limite")).toBeVisible();
   await expect(page.getByText("Duelo de 40 min")).toBeVisible();
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 
   await page.getByLabel("Código da sala").fill("abc234");
   await page.getByRole("button", { name: "Ir para a sala" }).click();
@@ -295,8 +292,7 @@ test("com os dois prontos, o pedra, papel e tesoura decide quem começa", async 
   await expect(page.getByText("Empate: os dois tiraram pedra. De novo!")).toBeVisible();
   await hands.getByRole("button", { name: "Papel" }).click();
   await expect(page.getByText("Você tirou papel e Syrus, pedra: você ganhou.")).toBeVisible();
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 
   await page.getByRole("button", { name: "Deixar Syrus começar" }).click();
   await expect(page).toHaveURL("/duelo/5");
@@ -329,7 +325,6 @@ test("quem escolheu a mão espera o outro, e quem perdeu espera a escolha", asyn
   ).toBeVisible();
 });
 
-const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const SYRUS_ROOM = { ...ROOM, owner_id: 2, players: [{ ...ME, user_id: 2, nickname: "Syrus" }] };
 const OPEN = {
   code: "XYZ789",
@@ -381,8 +376,7 @@ test("a sua sala fica no topo da lista, mesmo privada, com o código para copiar
     "Sala de Syrus",
   ]);
   await expect(page.getByText("Você está na sala ABC234.")).toHaveCount(0);
-  const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 
   await mine.getByRole("button", { name: "Copiar o código" }).click();
   await expect(mine.getByRole("status")).toHaveText("Código copiado.");
@@ -409,8 +403,7 @@ test("criar outra sala com uma aberta pergunta antes, e só apaga a anterior se 
     "href",
     "/salas/ABC234",
   );
-  const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
   await dialog.getByRole("button", { name: "Cancelar" }).click();
   await expect(dialog).toBeHidden();
   expect(created).toEqual([]);
@@ -515,8 +508,7 @@ test("o aviso da sala aparece nas outras telas e leva de volta para ela", async 
 
   const banner = page.getByRole("status").filter({ hasText: "Você está na sala ABC234." });
   await expect(banner).toBeVisible();
-  const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
   await banner.getByRole("link", { name: "Voltar para a sala" }).click();
   await expect(page).toHaveURL("/salas/ABC234");
   await expect(page.getByText("Você está na sala ABC234.")).toHaveCount(0);

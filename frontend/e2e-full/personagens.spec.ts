@@ -31,7 +31,7 @@ test("duelo contra personagem: o computador joga o turno dele e o resultado leva
 }) => {
   await page.goto("/entrar");
   await page.getByLabel("E-mail").fill("bastion@example.com");
-  await page.getByLabel("Senha").fill("duelista123");
+  await page.getByLabel("Senha", { exact: true }).fill("duelista123");
   await page.getByRole("main").getByRole("button", { name: "Entrar" }).click();
   await expect(page.getByRole("navigation", { name: "Principal" })).toContainText("Jogar");
 

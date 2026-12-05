@@ -1495,6 +1495,18 @@ button:disabled {
   color: #ff9d9d;
 }
 
+.load-error {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+}
+
+.load-error p {
+  margin: 0;
+  color: #ff9d9d;
+}
+
 .form-field input[aria-invalid="true"] {
   border-color: #ff9d9d;
 }
@@ -4667,6 +4679,7 @@ button.pile-card {
 
 .admin-page {
   max-width: 72rem;
+  overflow-wrap: anywhere;
 }
 
 .admin-nav {

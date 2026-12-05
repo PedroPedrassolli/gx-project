@@ -42,7 +42,7 @@ test("sem login, entrar leva de volta para a tela de onde veio", async ({ page }
 
   await page.getByRole("link", { name: "Entre na sua conta" }).click();
   await page.getByLabel("E-mail").fill(PLAYER.email);
-  await page.getByLabel("Senha").fill(PASSWORD);
+  await page.getByLabel("Senha", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
 
   await expect(page).toHaveURL("/replays?contra=player");

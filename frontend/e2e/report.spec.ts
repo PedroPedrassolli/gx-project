@@ -1,8 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { mockSession } from "./support.ts";
-
-const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+import { expectAccessible, mockSession } from "./support.ts";
 
 const CARD = {
   id: 1,
@@ -70,8 +67,7 @@ test("sem login, o botão abre o report, mostra o que vai junto e manda sem o to
 
   const dialog = page.getByRole("dialog", { name: "Reportar problema" });
   await expect(dialog).toBeVisible();
-  const results = await new AxeBuilder({ page }).include("dialog[open]").withTags(WCAG).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page, "dialog[open]");
 
   await dialog.getByLabel("Tela quebrada ou difícil de usar").check();
   await dialog.getByLabel("Conte o que aconteceu (opcional)").fill("O botão some");
@@ -213,8 +209,7 @@ test('uma tela que quebra mostra "Algo deu errado" e o report já leva o erro', 
 
   await expect(page.getByRole("heading", { level: 1, name: "Algo deu errado" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Recarregar" })).toBeVisible();
-  const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 
   await page.getByRole("button", { name: "Reportar o erro" }).click();
   const dialog = page.getByRole("dialog", { name: "Reportar problema" });

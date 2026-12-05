@@ -1,8 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { mockSession } from "./support.ts";
-
-const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+import { expectAccessible, mockSession } from "./support.ts";
 
 const JADEN = {
   id: 2,
@@ -151,8 +148,7 @@ test("busca o jogador pelo apelido e abre o detalhe", async ({ page }) => {
     .first();
   await expect(item).toContainText("1.234 DP");
   await expect(item).toContainText("E-mail confirmado");
-  const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 
   await page.getByRole("link", { name: "Jaden", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Jaden", exact: true })).toBeVisible();
@@ -179,8 +175,7 @@ test("banir pede a senha quando o login é antigo, bane com motivo e prazo, e de
   await dialog.getByRole("button", { name: "Banir" }).click();
 
   await expect(dialog.getByText("Faz mais de 15 minutos que você digitou a senha.")).toBeVisible();
-  const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
   await dialog.getByLabel("Sua senha").fill("errada");
   await dialog.getByRole("button", { name: "Confirmar a senha" }).click();
   await expect(dialog.getByRole("alert")).toHaveText("Senha incorreta.");
@@ -270,12 +265,30 @@ test("o histórico mostra quem fez o quê, filtra por tipo e carrega mais", asyn
   await page.getByRole("button", { name: "Carregar mais" }).click();
   await expect(rows).toHaveCount(3);
   await expect(rows.last()).toContainText("Pelo workflow do banco");
-  const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
 
   await page.getByLabel("Tipo").selectOption("Banimento");
   await expect(rows).toHaveCount(1);
   expect(asked.at(-1)).toContain("kind=ban");
+});
+
+test("erro do servidor nas listas do admin diz o que houve e tenta de novo", async ({ page }) => {
+  await mockSession(page, { loggedIn: true, admin: true });
+  let broken = true;
+  await page.route("**/api/admin/actions*", (route) =>
+    broken
+      ? route.fulfill({ status: 500, body: "<html>" })
+      : route.fulfill({ json: { data: [], meta: { next: null } } }),
+  );
+  await page.goto("/admin/historico");
+
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText(
+    "Não deu para carregar o histórico. Algo deu errado. Tente de novo em instantes.Tentar de novo",
+  );
+  await expectAccessible(page);
+  broken = false;
+  await page.getByRole("button", { name: "Tentar de novo" }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
 });
 
 test("a conta suspensa vê o prazo e o motivo ao tentar entrar", async ({ page }) => {
@@ -288,7 +301,7 @@ test("a conta suspensa vê o prazo e o motivo ao tentar entrar", async ({ page }
   );
   await page.goto("/entrar");
   await page.getByLabel("E-mail").fill("jaden@example.com");
-  await page.getByLabel("Senha").fill("duelista123");
+  await page.getByLabel("Senha", { exact: true }).fill("duelista123");
   await page.getByRole("button", { name: "Entrar" }).click();
 
   await expect(page.getByRole("alert")).toHaveText(message);
