@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 type Props = {
   label: string;
@@ -26,6 +26,8 @@ export function TextField({
   const id = useId();
   const hintId = hint ? `${id}-dica` : undefined;
   const errorId = errors.length > 0 ? `${id}-erros` : undefined;
+  const [showPassword, setShowPassword] = useState(false);
+  const isPassword = type === "password";
 
   return (
     <div className="form-field">
@@ -37,7 +39,7 @@ export function TextField({
       )}
       <input
         id={id}
-        type={type}
+        type={isPassword && showPassword ? "text" : type}
         value={value}
         autoComplete={autoComplete}
         required={required}
@@ -50,8 +52,26 @@ export function TextField({
           {errors.map(sentence).join(" ")}
         </p>
       )}
+      {isPassword && (
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            checked={showPassword}
+            onChange={(event) => setShowPassword(event.target.checked)}
+          />
+          Mostrar senha
+        </label>
+      )}
     </div>
   );
+}
+
+export function useFirstErrorFocus(error: unknown) {
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (error) form.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus();
+  }, [error]);
+  return form;
 }
 
 // "já está em uso" vira "Já está em uso."

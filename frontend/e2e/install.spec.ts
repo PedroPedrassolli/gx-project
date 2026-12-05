@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { mockSession } from "./support.ts";
+import { expectAccessible, mockSession } from "./support.ts";
 
 const IPHONE =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1";
@@ -82,8 +81,7 @@ test("com o pedido do navegador, o botão de instalar aparece no início e no pe
 
   expect(await offerInstall(page, "dismissed")).toBe(true);
   await expect(page.getByText("Jogue pela tela inicial, como um app")).toBeVisible();
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations).toEqual([]);
+  await expectAccessible(page);
   await install.click();
   await expect(page.locator("html")).toHaveAttribute("data-install-prompt", "aberto");
   await expect(install).toHaveCount(0);
