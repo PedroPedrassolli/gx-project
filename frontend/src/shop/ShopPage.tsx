@@ -8,7 +8,7 @@ import { IMAGE_WIDTHS, displayName, type CardSummary, type Language } from "../c
 import { useCatalog } from "../catalog/data.ts";
 import { useCardLanguage } from "../catalog/language.ts";
 import { RARITIES, label } from "../catalog/labels.ts";
-import { SignInFirst } from "../PageNotice.tsx";
+import { LoadError, SignInFirst } from "../PageNotice.tsx";
 import { usePageTitle } from "../pageTitle.ts";
 import { FeaturedCard } from "./Featured.tsx";
 import {
@@ -16,6 +16,7 @@ import {
   markPacksSeen,
   redeemCode,
   shopKey,
+  useRetryKey,
   useShop,
   type DrawnCard,
   type ShopPack,
@@ -46,10 +47,13 @@ export function ShopPage() {
   // A compra aberta: os pacotes, o saldo depois dela e um número que muda a cada compra
   // ("Abrir outro" recomeça a abertura do zero).
   const [opened, setOpened] = useState<Opened | null>(null);
+  const purchaseKey = useRetryKey();
   const buy = useMutation({
     mutationFn: ({ pack, count }: { pack: ShopPack; count: 1 | 10 }) =>
-      buyPacks(pack, count, crypto.randomUUID()),
+      buyPacks(pack, count, purchaseKey.take(`${pack.id}:${count}`)),
+    onError: (error) => purchaseKey.keepOnlyIfOffline(error),
     onSuccess: (data, { pack }) => {
+      purchaseKey.done();
       setOpened((old) => ({
         pack,
         openings: data.openings,
@@ -88,6 +92,10 @@ export function ShopPage() {
           Você tem <strong>{number(shop.data.balance)} DP</strong>. Nível {shop.data.level}.
         </p>
       )}
+      {shop.isError && (
+        <LoadError what="a loja" error={shop.error} onRetry={() => void shop.refetch()} />
+      )}
+      {user && shop.isPending && <p role="status">Carregando a loja…</p>}
       {buy.error && !opened && (
         <p role="alert" className="form-error">
           {buy.error.message}

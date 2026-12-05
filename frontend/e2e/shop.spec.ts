@@ -119,6 +119,61 @@ test("a prateleira mostra a capa, o saldo, o preço, o selo de novo e o caminho 
   await expectAccessible(page);
 });
 
+test("a rede cai no meio da compra: tentar de novo manda a mesma chave e mostra a mesma compra", async ({
+  page,
+}) => {
+  const sent = await mockShop(page);
+  let drop = true;
+  await page.route("**/api/shop/purchases", (route) => {
+    if (!drop) return route.fallback();
+    drop = false;
+    sent.push(route.request().postDataJSON());
+    return route.abort("internetdisconnected");
+  });
+  await page.goto("/loja");
+  const buy = page.getByRole("button", { name: "Comprar 1", exact: true });
+  await buy.click();
+  await expect(page.getByRole("alert")).toHaveText(
+    "Sem conexão com o servidor. Confira a internet e tente de novo.",
+  );
+  await buy.click();
+
+  await expect(page.getByRole("dialog", { name: "Beginner Monsters" })).toBeVisible();
+  const keys = (sent as { key: string }[]).map((body) => body.key);
+  expect(keys).toEqual([keys[0], keys[0]]);
+
+  await page.keyboard.press("Escape");
+  await buy.click();
+  await expect.poll(() => sent.length).toBe(3);
+  expect((sent[2] as { key: string }).key).not.toBe(keys[0]);
+});
+
+test("dois toques seguidos em Comprar mandam a mesma chave: uma compra só", async ({ page }) => {
+  const sent = await mockShop(page);
+  await page.goto("/loja");
+  await page.getByRole("button", { name: "Comprar 1", exact: true }).dblclick();
+
+  await expect(page.getByRole("dialog", { name: "Beginner Monsters" })).toBeVisible();
+  const keys = (sent as { key: string }[]).map((body) => body.key);
+  expect(new Set(keys).size).toBe(1);
+});
+
+test("sem conexão, a loja diz o que houve e tenta de novo", async ({ page }) => {
+  await mockShop(page);
+  let offline = true;
+  await page.route("**/api/shop", (route) =>
+    offline ? route.abort("internetdisconnected") : route.fallback(),
+  );
+  await page.goto("/loja");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    "Não deu para carregar a loja. Sem conexão com o servidor.",
+  );
+  await expectAccessible(page);
+  offline = false;
+  await page.getByRole("button", { name: "Tentar de novo" }).click();
+  await expect(page.getByRole("heading", { name: "Beginner Monsters" })).toBeVisible();
+});
+
 test("comprar abre o pacote em tela cheia: a mais rara no meio e as outras para virar", async ({
   page,
 }) => {

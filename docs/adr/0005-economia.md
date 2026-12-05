@@ -29,7 +29,11 @@ farm de DP entre contas combinadas.
    resto na mesma transação: tudo entra junto ou nada entra.
 3. **Idempotência pela chave.** Índice único em (jogador, `chave`). Repetir a chave devolve
    o lançamento que já existe, sem cobrar nem pagar de novo. Fim de duelo: `partida:{id}`.
-   Compra: o front manda um UUID por clique no cabeçalho `Idempotency-Key`.
+   Compra e conversão: o front manda uma chave (UUID) no corpo do pedido. Desde o GXP-162, a
+   mesma chave vale até a resposta chegar: se a rede cai no meio (o servidor pode ter feito a
+   compra), "tentar de novo" e o segundo toque mandam a mesma chave e recebem a mesma compra.
+   A chave só muda depois de uma resposta do servidor ou se o pedido mudar (outro pacote, outra
+   escolha de repetidas).
 4. **Bônus por função pura.** `BonusCalculator` recebe as estatísticas do duelo e a tabela
    do Anexo A (seed YAML) e devolve as linhas (bônus, vezes, DP) e o total. Não lê banco
    nem relógio. A tela de resultado mostra as linhas; o total vira um lançamento só.

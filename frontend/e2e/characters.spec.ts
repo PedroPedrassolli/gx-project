@@ -110,6 +110,22 @@ test("o deck do personagem vencido vira receita: cria o deck e diz o que falta, 
   await expectAccessible(page);
 });
 
+test("sem conexão, os personagens dizem o que houve e tentam de novo", async ({ page }) => {
+  await mockSession(page, { loggedIn: true });
+  await mockCharacters(page);
+  let offline = true;
+  await page.route("**/api/characters", (route) =>
+    offline ? route.abort("internetdisconnected") : route.fallback(),
+  );
+  await page.goto("/personagens");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    "Não deu para carregar os personagens. Sem conexão com o servidor.",
+  );
+  offline = false;
+  await page.getByRole("button", { name: "Tentar de novo" }).click();
+  await expect(page.locator("ol.characters > li").first()).toBeVisible();
+});
+
 test("sem login, pede para entrar", async ({ page }) => {
   await mockSession(page);
   await page.goto("/personagens");

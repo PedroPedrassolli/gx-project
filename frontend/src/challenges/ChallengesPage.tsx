@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSession } from "../account/session.ts";
 import { request } from "../api.ts";
-import { SignInFirst } from "../PageNotice.tsx";
+import { LoadError, SignInFirst } from "../PageNotice.tsx";
 import { usePageTitle } from "../pageTitle.ts";
 
 type Challenge = { number: number; label: string; done: boolean; possible: boolean };
@@ -53,6 +53,23 @@ export function ChallengesPage() {
   return (
     <main className="page narrow">
       <h1>Missões e desafios</h1>
+      {missions.isError && (
+        <LoadError
+          what="as missões"
+          error={missions.error}
+          onRetry={() => void missions.refetch()}
+        />
+      )}
+      {challenges.isError && (
+        <LoadError
+          what="os desafios"
+          error={challenges.error}
+          onRetry={() => void challenges.refetch()}
+        />
+      )}
+      {user && (missions.isPending || challenges.isPending) && (
+        <p role="status">Carregando as missões e os desafios…</p>
+      )}
       {missions.data && (
         <section aria-labelledby="missions-title">
           <h2 id="missions-title">Missões</h2>
@@ -68,7 +85,7 @@ export function ChallengesPage() {
                   <span>
                     {mission.done
                       ? mission.repeats
-                        ? "Concluída nesta semana"
+                        ? "Concluída nesta semana; volta na segunda-feira"
                         : "Concluída"
                       : `${mission.progress} de ${mission.target}`}
                   </span>

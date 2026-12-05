@@ -1,5 +1,6 @@
+import { useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { request } from "../api.ts";
+import { NetworkError, request } from "../api.ts";
 
 // A loja (escopo 3.4; GXP-86): a prateleira do jogador e a compra de pacotes.
 export type ShopPack = {
@@ -95,4 +96,20 @@ export async function buyPacks(pack: ShopPack, count: 1 | 10, key: string) {
     body,
   );
   return response.data;
+}
+
+export function useRetryKey() {
+  const saved = useRef<{ request: string; key: string } | null>(null);
+  return {
+    take(request: string) {
+      if (saved.current?.request !== request) saved.current = { request, key: crypto.randomUUID() };
+      return saved.current.key;
+    },
+    keepOnlyIfOffline(error: unknown) {
+      if (!(error instanceof NetworkError)) saved.current = null;
+    },
+    done() {
+      saved.current = null;
+    },
+  };
 }

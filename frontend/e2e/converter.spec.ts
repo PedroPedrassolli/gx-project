@@ -75,6 +75,45 @@ test("escolhe as repetidas, vê o grupo da quantidade e converte", async ({ page
   await expect(page.getByRole("button", { name: "Converter", exact: true })).toBeDisabled();
 });
 
+test("a rede cai ao converter: tentar de novo manda a mesma chave", async ({ page }) => {
+  const sent = await mockConverter(page);
+  let drop = true;
+  await page.route("**/api/shop/conversions", (route) => {
+    if (!drop) return route.fallback();
+    drop = false;
+    sent.push(route.request().postDataJSON());
+    return route.abort("internetdisconnected");
+  });
+  await page.goto("/loja/conversor");
+  await page.getByRole("button", { name: "Todas as 7 repetidas de Mago Negro" }).click();
+  for (let i = 0; i < 3; i++) {
+    await page.getByRole("button", { name: "Uma a mais de Pote da Ganância" }).click();
+  }
+  const convert = page.getByRole("button", { name: "Converter 10 cartas" });
+  await convert.click();
+  await expect(page.getByRole("alert")).toContainText("Sem conexão com o servidor.");
+  await convert.click();
+
+  await expect(page.getByRole("heading", { name: "Você trocou 10 cartas por:" })).toBeVisible();
+  const keys = (sent as { key: string }[]).map((body) => body.key);
+  expect(keys).toEqual([keys[0], keys[0]]);
+});
+
+test("sem conexão, o conversor diz o que houve e tenta de novo", async ({ page }) => {
+  await mockConverter(page);
+  let offline = true;
+  await page.route("**/api/shop/converter", (route) =>
+    offline ? route.abort("internetdisconnected") : route.fallback(),
+  );
+  await page.goto("/loja/conversor");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    "Não deu para carregar as suas repetidas. Sem conexão com o servidor.",
+  );
+  offline = false;
+  await page.getByRole("button", { name: "Tentar de novo" }).click();
+  await expect(page.locator("ul.converter-cards").getByRole("listitem")).toHaveCount(2);
+});
+
 test("sem repetidas, manda para a loja; a loja leva ao conversor", async ({ page }) => {
   await mockConverter(page, []);
   await page.route("**/api/shop", (route) =>
