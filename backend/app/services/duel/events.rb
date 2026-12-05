@@ -73,18 +73,29 @@ module Duel
       when MessageParser::NEW_TURN then { type: "turn", team: reader.u8 }
       when MessageParser::NEW_PHASE then { type: "phase", phase: reader.u16 }
       when MessageParser::WIN then { type: "win", **MessageParser.win(message) }
-      when DRAW then { type: "draw", team: reader.u8, codes: Array.new(reader.u32) { reader.u32.tap { reader.u32 } } }
+      when DRAW then draw_event(reader)
       when *LP.keys then { type: "lp", kind: LP.fetch(type), team: reader.u8, amount: reader.u32 }
-      when ATTACK then { type: "attack", attacker: reader.location, target: reader.location.then { |at| at if at[:location].positive? } }
-      when CONFIRM_CARDS
-        { type: "reveal", team: reader.u8,
-          cards: reader.list { { code: reader.u32, controller: reader.u8, location: reader.u8, sequence: reader.u32 } } }
+      when ATTACK then attack_event(reader)
+      when CONFIRM_CARDS then reveal_event(reader)
       when *TOSSES.keys then { type: TOSSES.fetch(type), team: reader.u8, results: Array.new(reader.u8) { reader.u8 } }
-      when HAND_RES then reader.u8.then { |hands| { type: "hands", hands: [ hands & 0b11, hands >> 2 ] } }
+      when HAND_RES then hands_event(reader.u8)
       when BECOME_TARGET then { type: "target", cards: reader.list { reader.location } }
       when CARD_SELECTED then { type: "selected", cards: reader.list { reader.location } }
       end
     end
+
+    def draw_event(reader) = { type: "draw", team: reader.u8, codes: Array.new(reader.u32) { reader.u32.tap { reader.u32 } } }
+
+    def attack_event(reader)
+      { type: "attack", attacker: reader.location, target: reader.location.then { |at| at if at[:location].positive? } }
+    end
+
+    def reveal_event(reader)
+      { type: "reveal", team: reader.u8,
+        cards: reader.list { { code: reader.u32, controller: reader.u8, location: reader.u8, sequence: reader.u32 } } }
+    end
+
+    def hands_event(hands) = { type: "hands", hands: [ hands & 0b11, hands >> 2 ] }
 
     # O evento como o viewer vê: sem o código da carta que ele não vê.
     def mask(event, viewer)

@@ -18,22 +18,40 @@ module Duel
       case prompt_type.to_sym
       when :select_idlecmd then command(IDLE_COMMANDS, choice)
       when :select_battlecmd then command(BATTLE_COMMANDS, choice)
-      when :select_chain, :select_option, :announce_number then int(integer(choice[:index], -1..MAX_ITEMS))
-      when :select_effectyn, :select_yesno then int(choice[:yes] == true ? 1 : 0)
+      when :select_chain, :select_option, :announce_number then chosen(choice[:index])
+      when :select_effectyn, :select_yesno then yes_or_no(choice[:yes])
       when :select_card, :select_tribute, :select_sum then cards(choice)
       when :select_unselect_card then unselect(choice)
-      when :select_position then int(one_of(choice[:position], POSITIONS))
-      when :select_place, :select_disfield then list(choice[:places], 0..255).pack("C*")
-      when :select_counter then list(choice[:counts], 0..255).pack("s<*")
-      when :sort_card, :sort_chain then choice[:order].nil? ? [ -1 ].pack("c") : list(choice[:order], 0..MAX_ITEMS).pack("C*")
-      when :announce_race then [ integer(choice[:mask], 0..(2**63 - 1)) ].pack("Q<")
-      when :announce_attrib, :announce_card then [ integer(choice[:mask] || choice[:code], 0..(2**32 - 1)) ].pack("L<")
-      when :rock_paper_scissors then int(integer(choice[:hand], 1..3))
+      when :select_position then position(choice[:position])
+      when :select_place, :select_disfield then places(choice[:places])
+      when :select_counter then counters(choice[:counts])
+      when :sort_card, :sort_chain then order(choice[:order])
+      when :announce_race then race(choice[:mask])
+      when :announce_attrib, :announce_card then announced(choice[:mask] || choice[:code])
+      when :rock_paper_scissors then hand(choice[:hand])
       else raise InvalidChoice, "pergunta desconhecida: #{prompt_type}"
       end
     end
 
     def int(value) = [ value ].pack("l<")
+
+    def chosen(index) = int(integer(index, -1..MAX_ITEMS))
+
+    def yes_or_no(yes) = int(yes == true ? 1 : 0)
+
+    def position(value) = int(one_of(value, POSITIONS))
+
+    def hand(value) = int(integer(value, 1..3))
+
+    def places(values) = list(values, 0..255).pack("C*")
+
+    def counters(values) = list(values, 0..255).pack("s<*")
+
+    def order(values) = values.nil? ? [ -1 ].pack("c") : list(values, 0..MAX_ITEMS).pack("C*")
+
+    def race(mask) = [ integer(mask, 0..(2**63 - 1)) ].pack("Q<")
+
+    def announced(value) = [ integer(value, 0..(2**32 - 1)) ].pack("L<")
 
     # Comandos da fase principal e da batalha: (índice << 16) | comando.
     def command(names, choice)

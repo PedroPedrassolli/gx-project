@@ -118,21 +118,23 @@ module Bots
     # O mais forte. Com Tributo, só se fica mais forte que o melhor que já está no campo; mais
     # fraco que o mais forte do oponente, só se não der para baixar um monstro no lugar.
     def normal_summon(prompt)
+      cards = prompt[:summonable]
       strongest = monsters(mine).map { |card| card[:atk].to_i }.max.to_i
-      options = prompt[:summonable].each_index.reject do |i|
-        code = prompt[:summonable][i][:code]
-        level_of(code) >= 5 && attack_of(code) <= strongest
-      end
-      index = options.max_by { |i| attack_of(prompt[:summonable][i][:code]) }
+      options = cards.each_index.reject { |i| weak_tribute?(cards[i][:code], strongest) }
+      index = options.max_by { |i| attack_of(cards[i][:code]) }
       return unless index
-      return if attack_of(prompt[:summonable][index][:code]) < threat && prompt[:msetable].any? { |card| level_of(card[:code]) <= 4 }
+      return if attack_of(cards[index][:code]) < threat && prompt[:msetable].any? { |card| no_tribute?(card[:code]) }
 
       { command: "summon", index: }
     end
 
+    def weak_tribute?(code, strongest) = level_of(code) >= 5 && attack_of(code) <= strongest
+
+    def no_tribute?(code) = level_of(code) <= 4
+
     # Baixa o de mais DEF entre os que não pedem Tributo.
     def set_monster(prompt)
-      options = prompt[:msetable].each_index.select { |i| level_of(prompt[:msetable][i][:code]) <= 4 }
+      options = prompt[:msetable].each_index.select { |i| no_tribute?(prompt[:msetable][i][:code]) }
       index = options.max_by { |i| defense_of(prompt[:msetable][i][:code]) }
       { command: "mset", index: } if index
     end
@@ -148,13 +150,15 @@ module Bots
     def reposition(prompt)
       index = prompt[:repositionable].each_index.find do |i|
         card = mine[:monsters][prompt[:repositionable][i][:sequence]]
-        next false unless card
-
-        if @view[:phase] == "main1" then card[:defense] && card[:atk].to_i > threat
-        else !card[:defense] && card[:atk].to_i < threat && card[:def].to_i > card[:atk].to_i
-        end
+        card && switch_position?(card)
       end
       { command: "reposition", index: } if index
+    end
+
+    def switch_position?(card)
+      return card[:defense] && card[:atk].to_i > threat if @view[:phase] == "main1"
+
+      !card[:defense] && card[:atk].to_i < threat && card[:def].to_i > card[:atk].to_i
     end
 
     def end_main(prompt)
