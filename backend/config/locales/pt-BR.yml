@@ -1,5 +1,3 @@
-# Mensagens de validação em português, sem o nome do campo: a tela mostra cada uma ao
-# lado do seu campo. O que não estiver aqui sai em inglês (config/application.rb).
 pt-BR:
   errors:
     messages:

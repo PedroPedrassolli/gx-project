@@ -1,5 +1,3 @@
-# Os desafios que cada jogador já concluiu (GXP-88; Economy::Challenges), com a partida em que
-# concluiu. Cada desafio conta uma vez por jogador.
 class CreateUserChallenges < ActiveRecord::Migration[8.1]
   def change
     create_table :user_challenges do |t|

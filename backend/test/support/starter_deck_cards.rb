@@ -1,5 +1,3 @@
-# Grava no banco de teste só as cartas do deck inicial do jogo, com os dados reais de
-# db/seeds/jogo/cartas.yml. O pool inteiro deixaria a suíte lenta; o arquivo é lido uma vez.
 module StarterDeckCards
   def self.rows
     @rows ||= begin

@@ -48,9 +48,7 @@ class Duel::ViewTest < ActiveSupport::TestCase
     assert_equal({ face_down: true, defense: true, code: 5, atk: 1000, def: 900 }, mine[:monsters].first)
     assert_equal [ nil, { face_down: true, defense: true }, { face_down: false, defense: false, code: 7, atk: 800, def: 600 } ], theirs[:monsters]
     assert_equal [ [ { code: 8 } ], [ { code: 9 }, { hidden: true } ] ], theirs.values_at(:grave, :banished)
-    # Magia e armadilha não ficam "em defesa", mesmo com o bit de defesa na posição.
     assert_equal [ [ true, false ], [ false, false ] ], mine[:spells].first(2).map { |card| card.values_at(:face_down, :defense) }
-    # Na mão, o outro só vê a carta revelada; o dono vê todas e sabe quais estão à vista.
     assert_equal [ { code: 11, public: true }, { code: 12 } ], mine[:hand]
     assert_equal [ { code: 13 }, { hidden: true } ], theirs[:hand]
   end
@@ -100,12 +98,10 @@ class Duel::ViewTest < ActiveSupport::TestCase
   it "manda junto o resumo das cartas à vista que o catálogo não tem, como as fichas" do
     Card.create!(engine_code: 46986414, name: "Dark Magician", source_revision: 1)
     Catalog::Snapshot.reset!
-    # A ficha está virada para baixo: o outro não vê o código, nem o resumo.
     monsters = [ { code: 46986414, position: 0x1, atk: 2500, def: 2100 }, { code: 46173680, position: 0x8, atk: 0, def: 0 } ]
     fake = Object.new
     fake.define_singleton_method(:query_field) { [ { lp: 8000, deck: 30, extra: 0 }, { lp: 8000, deck: 30, extra: 0 } ] }
     fake.define_singleton_method(:query_location) { |team, location| team.zero? && location == Duel::Query::MONSTERS ? monsters : [] }
-    # A carta comprada vem em "codes"; a do outro, virada, chega com o código 0.
     events = [ { type: "draw", team: 0, codes: [ 33900648 ] }, { type: "set", controller: 1, code: 0, location: 0x4, sequence: 0 } ]
     view = Duel::View.new(fake, 0).to_h(**state, prompt: nil, events:)
 

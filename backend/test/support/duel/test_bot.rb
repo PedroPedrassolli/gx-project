@@ -1,11 +1,7 @@
 module Duel
-  # Jogador automático e previsível, só para testes e medições: escolhe sempre a primeira
-  # opção válida, com algumas preferências para o duelo andar (invocar, baixar cartas,
-  # atacar). Os limites por turno evitam laço infinito.
   class TestBot
     LIMIT_PER_TURN = 3
 
-    # destiny: a resposta à pergunta do Destiny Draw.
     def initialize(destiny: true)
       @destiny = destiny
       reset_turn
@@ -32,9 +28,7 @@ module Duel
     end
 
     def int(value) = [ value ].pack("l<")
-    # Comandos de idle/batalha: (índice << 16) | tipo.
     def command(type, index = 0) = int((index << 16) | type)
-    # Seleção de cartas: tipo 0 (índices de 32 bits), quantidade e os índices.
     def cards(indexes) = [ 0, indexes.size, *indexes ].pack("l<L<L<*")
 
     def select_idlecmd(prompt)
@@ -66,7 +60,6 @@ module Duel
 
     def select_tribute(prompt) = cards((0...prompt[:min]).to_a)
 
-    # Resposta: quantidade (sempre 1) e o índice; -1 encerra a seleção.
     def select_unselect_card(prompt)
       return int(-1) if prompt[:finishable] || prompt[:selectable].empty?
 
@@ -87,8 +80,6 @@ module Duel
     def sort_chain(prompt) = sort_card(prompt)
     def select_position(prompt) = int([ 1, 2, 4, 8 ].find { |bit| prompt[:positions].anybits?(bit) })
 
-    # Primeiras zonas livres. No "flag", bit ligado = zona indisponível:
-    # 0-6 monstros do jogador, 8-15 magias/armadilhas, +16 para o oponente.
     def select_place(prompt)
       me = prompt[:player]
       zones = [ [ me, 0x04, 0..6, 0 ], [ me, 0x08, 0..7, 8 ], [ 1 - me, 0x04, 0..6, 16 ], [ 1 - me, 0x08, 0..7, 24 ] ]

@@ -34,7 +34,6 @@ class Shop::AvailabilityTest < ActiveSupport::TestCase
 
   it "missão: libera para quem concluiu; código: para quem já digitou, e a dica não mostra o código" do
     mission = { "regra" => "missao", "missao" => "torneio_slifer_red" }
-    # Missão e código não têm caminho para medir: sem barra.
     assert_equal({ available: false, hint: "Conclua a missão Torneio Slifer Red.", progress: nil }, check(mission))
     assert check(mission, missions: [ "torneio_slifer_red" ])[:available]
 
@@ -48,7 +47,6 @@ class Shop::AvailabilityTest < ActiveSupport::TestCase
                                                 { "regra" => "nivel", "nivel" => 50 } ] }
     assert_equal "Tenha 90% de todas as cartas do jogo (você tem 30%), ou conclua todos os desafios (você tem 7 de 101), ou chegue ao nível 50.",
                  check(any)[:hint]
-    # A barra mostra o caminho mais adiantado: 30% de 90% é um terço.
     assert_equal 33, check(any)[:progress]
     assert check(any, level: 50)[:available]
   end

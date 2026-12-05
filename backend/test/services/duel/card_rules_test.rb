@@ -1,11 +1,8 @@
 require "test_helper"
 
-# Regras das cartas conferidas na engine, com o campo montado à mão (DuelPuzzle). Começou
-# com a dúvida de uma magia equipada num monstro baixado (GXP-77): a regra é que equipamento
-# só vai para monstro com a face para cima, e algumas magias miram, sim, o monstro virado.
 class Duel::CardRulesTest < ActiveSupport::TestCase
-  AXE_OF_DESPAIR = 40_619_825 # Equipamento: +1000 de ATK
-  BOOK_OF_TAIYOU = 38_699_854 # Mira 1 monstro virado para baixo e o vira para cima
+  AXE_OF_DESPAIR = 40_619_825
+  BOOK_OF_TAIYOU = 38_699_854
   DARK_MAGICIAN = 46_986_414
   BLUE_EYES = 89_631_139
   HAND = Duel::Query::HAND
@@ -15,13 +12,11 @@ class Duel::CardRulesTest < ActiveSupport::TestCase
 
   before { Duel::Engine.any_instance.expects(:record_error).never }
 
-  # Em cada lado, um monstro baixado na zona 0 e outro com a face para cima na zona 1.
   def both_positions(card)
     [ [ 0, card, HAND, 0, DOWN ], [ 0, DARK_MAGICIAN, MZONE, 0, DOWN ], [ 0, DARK_MAGICIAN, MZONE, 1, UP ],
       [ 1, BLUE_EYES, MZONE, 0, DOWN ], [ 1, BLUE_EYES, MZONE, 1, UP ] ]
   end
 
-  # Ativa a carta da mão na fase principal e devolve a pergunta seguinte (a dos alvos).
   def activate(puzzle, code)
     idle = puzzle.next_prompt
     assert_equal :select_idlecmd, idle[:type]

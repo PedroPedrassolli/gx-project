@@ -1,10 +1,8 @@
 require "test_helper"
 
 class Matches::ReplayTest < ActiveSupport::TestCase
-  CHAMBERLAIN = 44_430_454 # monstro normal de nível 3, do deck inicial
+  CHAMBERLAIN = 44_430_454
 
-  # Partida previsível (semente fixa, o mesmo monstro nos dois decks): cada um invoca um
-  # monstro, e o segundo desiste no turno 2.
   let(:match) do
     match = Match.create!(mode: "1x1", banlist: true, destiny_draw: false, seed: [ 1, 2, 3, 4 ], started_at: Time.current)
     2.times { |team| match.players.create!(team:, seat: team, deck: { main: [ CHAMBERLAIN ] * 40, extra: [] }) }
@@ -26,7 +24,6 @@ class Matches::ReplayTest < ActiveSupport::TestCase
     assert(first.all? { |frame| frame[:view][:turn] == 1 })
     assert_includes first.first[:view][:events].pluck(:type), "turn"
     assert_equal CHAMBERLAIN, first.last[:view][:sides][0][:monsters][2][:code]
-    # A mão do outro continua escondida no replay.
     assert(first.last[:view][:sides][1][:hand].all? { |card| card[:hidden] })
     assert_equal engines, Duel::Session::CACHE.size
   end

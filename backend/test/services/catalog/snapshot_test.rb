@@ -1,6 +1,5 @@
 require "test_helper"
 
-# Classe do Rails (e não describe solto) para ter transação por teste e travel.
 class Catalog::SnapshotTest < ActiveSupport::TestCase
   include CatalogFixture
 

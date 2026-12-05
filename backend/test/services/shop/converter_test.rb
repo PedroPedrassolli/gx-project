@@ -22,7 +22,6 @@ class Shop::ConverterTest < ActiveSupport::TestCase
     two_decks.first.deck_cards.create!(card: trap_hole, section: "main", quantity: 3)
     two_decks.second.deck_cards.create!(card: trap_hole, section: "main", quantity: 2)
 
-    # Trap Hole: 8 - 3 (o deck A usa 3); Night Assailant: 6 - 1; Clear Wall: a única cópia fica.
     assert_equal({ trap_hole.id => 5, assailant.id => 5 }, Shop::Converter.spare(user))
   end
 

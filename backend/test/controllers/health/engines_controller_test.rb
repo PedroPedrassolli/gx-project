@@ -3,7 +3,6 @@ require "test_helper"
 class Health::EnginesControllerTest < ActionDispatch::IntegrationTest
   subject { Duel::HealthCheck }
 
-  # GET /up/engine
   describe "GET #show" do
     it "responde 200 depois de refazer o duelo gravado" do
       get engine_health_check_path

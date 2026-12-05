@@ -5,7 +5,6 @@ class Characters::VictoryTest < ActiveSupport::TestCase
 
   let(:user) { User.create!(email: "jaden@example.com", password: "duelista123", nickname: "Jaden", age_group: "18+") }
 
-  # Uma partida já acabada contra o personagem: o jogador no time 0, o computador no 1.
   def finished(character, winner: 0)
     match = Match.create!(mode: "1x1", banlist: false, destiny_draw: true, seed: [ 1, 2, 3, 4 ], started_at: 5.minutes.ago,
                           status: "finished", winner_team: winner, finish_reason: "duel", finished_at: Time.current)

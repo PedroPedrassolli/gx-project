@@ -1,6 +1,5 @@
 require "test_helper"
 
-# Importar e exportar decks (ADR 0009).
 class Api::DeckFilesTest < ActionDispatch::IntegrationTest
   include StarterDeckCards
 
@@ -24,7 +23,6 @@ class Api::DeckFilesTest < ActionDispatch::IntegrationTest
 
     assert_response :created
     _(rows(user.decks.find(data["id"]))).must_equal [ [ "Armed Ninja", "main", 3, false ] ]
-    # A carta do Side que nem existe no pool (99999) não gera outro aviso.
     _(response.parsed_body["meta"]["warnings"]).must_equal [ "O Side Deck do arquivo ficou de fora: aqui o deck tem só Main e Extra.",
                                                              "O código 12345 não está no pool.",
                                                              "Armed Ninja: o arquivo tinha 4 cópias; ficaram 3." ]

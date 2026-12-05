@@ -4,7 +4,6 @@ namespace :e2e do
     abort "Só no banco de teste (RAILS_ENV=test)." unless Rails.env.test?
 
     Catalog::Importer.new.run
-    # Jaden e Syrus duelam entre si; o Bastion, contra os personagens (os testes rodam juntos).
     %w[Jaden Syrus Bastion].each do |name|
       user = User.find_or_initialize_by(email: "#{name.downcase}@example.com")
       next if user.persisted?

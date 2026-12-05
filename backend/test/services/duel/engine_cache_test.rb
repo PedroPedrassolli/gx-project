@@ -1,7 +1,6 @@
 require "test_helper"
 
 class Duel::EngineCacheTest < ActiveSupport::TestCase
-  # Engine de mentira: o cache só precisa saber fechar.
   FakeEngine = Struct.new(:closed) do
     def close
       self.closed = true

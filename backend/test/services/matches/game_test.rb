@@ -24,7 +24,7 @@ class Matches::GameTest < ActiveSupport::TestCase
     assert(match.responses.all? { |response| response.bytes == Matches::Game::PASS })
   end
 
-  CHAMBERLAIN = 44_430_454 # monstro normal de nível 3, do deck inicial
+  CHAMBERLAIN = 44_430_454
 
   it "com 'sempre perguntar', a corrente sem opção vira pergunta para aquele jogador" do
     match = Match.create!(mode: "1x1", banlist: true, destiny_draw: false, seed: [ 1, 2, 3, 4 ], started_at: Time.current)
@@ -32,12 +32,9 @@ class Matches::GameTest < ActiveSupport::TestCase
     Matches::Game.new(match).start!
 
     assert_equal [ "select_chain", 0, [] ], [ match.prompt["type"], match.prompt_team, match.prompt["chains"] ]
-    # O outro continua com o passe automático.
     assert(match.responses.all? { |response| response.team == 1 })
   end
 
-  # A pergunta de corrente montada à mão: spe_count é quantas cartas têm motivo para responder
-  # naquele momento (a engine conta); chains, o que dá para encadear.
   def chain_prompt(player, spe_count:, chains: [ { code: 73_915_051 } ], forced: false)
     { type: :select_chain, player:, spe_count:, forced:, hint_timing: 0, hint_timing_other: 0, chains: }
   end
@@ -48,22 +45,17 @@ class Matches::GameTest < ActiveSupport::TestCase
     match.players.create!(team: 1, seat: 1, chain_mode: "always", deck: { main: [ CHAMBERLAIN ] * 40, extra: [] })
     game = Matches::Game.new(match)
 
-    # Só a carta que dá para ativar a qualquer hora, fora do momento sugerido: passa.
     assert_equal Matches::Game::PASS, game.send(:automatic, chain_prompt(0, spe_count: 0))
-    # Com motivo (resposta ao que aconteceu, ou o momento sugerido), ou obrigatória: pergunta.
     assert_nil game.send(:automatic, chain_prompt(0, spe_count: 1))
     assert_nil game.send(:automatic, chain_prompt(0, spe_count: 0, forced: true))
-    # "Sempre" (GXP-84) vê toda janela, até a sem nada para encadear.
     assert_nil game.send(:automatic, chain_prompt(1, spe_count: 0))
     assert_nil game.send(:automatic, chain_prompt(1, spe_count: 0, chains: []))
-    # "Nunca" (GXP-145) passa até a com motivo; a obrigatória continua perguntando.
     match.players.find { |player| player.team == 1 }.update!(chain_mode: "never")
     assert_equal Matches::Game::PASS, game.send(:automatic, chain_prompt(1, spe_count: 1))
     assert_nil game.send(:automatic, chain_prompt(1, spe_count: 1, forced: true))
   end
 
   it "no Automático, não pergunta para encadear no próprio efeito, a menos que o jogador peça" do
-    # O último elo da corrente é do jogador 0.
     match = Match.create!(mode: "1x1", banlist: true, destiny_draw: false, seed: [ 1, 2, 3, 4 ], started_at: Time.current,
                           chain: [ { code: 1, controller: 1, location: 0x8, sequence: 0 }, { code: 2, controller: 0, location: 0x8, sequence: 1 } ])
     2.times { |team| match.players.create!(team:, seat: team, deck: { main: [ CHAMBERLAIN ] * 40, extra: [] }) }
@@ -71,7 +63,6 @@ class Matches::GameTest < ActiveSupport::TestCase
 
     assert_equal Matches::Game::PASS, game.send(:automatic, chain_prompt(0, spe_count: 1))
     assert_nil game.send(:automatic, chain_prompt(1, spe_count: 1))
-    # Com "Encadear nos meus efeitos: perguntar" (GXP-146), ou no Sempre, pergunta.
     match.players.find { |player| player.team == 0 }.update!(self_chain: true)
     assert_nil game.send(:automatic, chain_prompt(0, spe_count: 1))
     match.players.find { |player| player.team == 0 }.update!(self_chain: false, chain_mode: "always")
@@ -84,7 +75,6 @@ class Matches::GameTest < ActiveSupport::TestCase
     game = Matches::Game.new(match)
     order = { type: :sort_chain, player: 0, cards: [ { code: 1 }, { code: 2 } ] }
 
-    # Automática (GXP-148): a ordem em que a engine mandou, a mesma resposta do computador.
     assert_equal Duel::ResponseEncoder.encode(:sort_chain, {}), game.send(:automatic, order)
     match.players.find { |player| player.team == 0 }.update!(choose_order: true)
     assert_nil game.send(:automatic, order)
@@ -100,7 +90,6 @@ class Matches::GameTest < ActiveSupport::TestCase
     assert_equal Matches::Game::PASS, game.send(:automatic, chain_prompt(1, spe_count: 0, chains: []))
   end
 
-  # Partida previsível: semente fixa e 40 cópias do mesmo monstro normal nos dois decks.
   def chamberlain_match(**times)
     match = Match.create!(mode: "1x1", banlist: true, destiny_draw: false, seed: [ 1, 2, 3, 4 ], started_at: Time.current, **times)
     2.times { |team| match.players.create!(team:, seat: team, deck: { main: [ CHAMBERLAIN ] * 40, extra: [] }) }
@@ -118,7 +107,6 @@ class Matches::GameTest < ActiveSupport::TestCase
     assert_includes match.responses.map(&:bytes), [ 0, 0x04, 2 ].pack("C*")
   end
 
-  # Partida com decks vazios, para testar só o que a partida faz com as mensagens.
   def empty_match
     match = Match.create!(mode: "1x1", banlist: true, destiny_draw: false, seed: [ 1, 2, 3, 4 ], started_at: Time.current)
     2.times { |team| match.players.create!(team:, seat: team, deck: { main: [], extra: [] }) }
@@ -136,7 +124,6 @@ class Matches::GameTest < ActiveSupport::TestCase
   end
 
   def engine_message(type, payload) = Duel::MessageParser::Message.new(type:, payload: payload.b)
-  # A corrente com o Painful Choice (74191942) no elo 1 e uma pergunta para terminar.
   let(:chaining) { engine_message(70, [ 74191942, 1, 8, 0, 1, 1, 8, 0, 74191942 << 20, 1 ].pack("L<CCL<L<CCL<Q<L<")) }
   let(:select_card) { engine_message(15, [ 0, 0, 1, 1, 0 ].pack("CCL<L<L<")) }
 
@@ -161,8 +148,6 @@ class Matches::GameTest < ActiveSupport::TestCase
     assert_equal [ CHAMBERLAIN, CHAMBERLAIN ], [ attack.dig("attacker", "code"), attack.dig("target", "code") ]
   end
 
-  # Achado do robô (300 duelos, semente 1024): quando a jogada declara o ataque e vira o alvo
-  # de uma vez, o código vinha com a posição da declaração (virado), como carta escondida.
   it "alvo virado na declaração e para cima no fim da jogada: o código vem com a posição de agora" do
     game = Matches::Game.new(chamberlain_match)
     engine = Struct.new(:cards) { def query_location(*) = cards }.new([ nil, nil, { code: CHAMBERLAIN, position: 0x4 } ])
@@ -181,7 +166,6 @@ class Matches::GameTest < ActiveSupport::TestCase
     game.instance_variable_get(:@session).define_singleton_method(:with_engine) { |&block| block.call(engine) }
     place = ->(controller, location, sequence) { { controller:, location:, sequence:, position: 0x1 } }
 
-    # O alvo continua na mesa; a escolhida foi banida na mesma jogada.
     game.send(:log, [
       { type: "chain", code: 9, **place.call(1, 8, 0), description: 0, link: 1 },
       { type: "target", cards: [ place.call(0, 4, 2) ] },
@@ -204,7 +188,6 @@ class Matches::GameTest < ActiveSupport::TestCase
       Matches::Game.new(match).respond!(0, { command: "summon", index: 0 })
       assert_equal [ 20, Time.current + 20.seconds ], [ match.turn_time_left, match.deadline_at ]
 
-      # Fim do turno: a vez passa e o banco volta inteiro.
       Matches::Game.new(match).respond!(0, { command: "end" })
       assert_equal [ 1, 300, Time.current + 90.seconds ], [ match.prompt_team, match.turn_time_left, match.deadline_at ]
     end
@@ -286,7 +269,6 @@ class Matches::GameTest < ActiveSupport::TestCase
     assert_equal first[:sides][0][:hand].size, second[:sides][0][:hand].count { |card| card[:hidden] }
   end
 
-  # O computador no lugar 0 (Chumley), com 40 monstros normais; o outro lado é um jogador.
   def bot_match
     match = Match.create!(mode: "1x1", banlist: false, destiny_draw: false, seed: [ 1, 2, 3, 4 ], started_at: Time.current)
     match.players.create!(team: 0, seat: 0, character: "chumley", deck: { main: [ CHAMBERLAIN ] * 40, extra: [] })

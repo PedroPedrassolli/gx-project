@@ -1,9 +1,6 @@
 require "test_helper"
 
 class Economy::BonusCalculatorTest < ActiveSupport::TestCase
-  # Um duelo comum, vencido na engine: 6 turnos, nível 1 contra nível 12, 3.000 PV e 20 cartas
-  # no deck no fim, no próprio turno. No duelo houve magia, armadilha, Invocação-Especial,
-  # dano de batalha e de efeito e dano sofrido, para nenhum bônus de "sem isso" aparecer.
   PLAIN = { "spells" => 1, "traps" => 1, "special_summons" => 1, "battle_damage" => 7000, "effect_damage" => 1000, "damage_taken" => 5000 }.freeze
 
   def stats(duel: {}, **changes)
@@ -11,7 +8,6 @@ class Economy::BonusCalculatorTest < ActiveSupport::TestCase
       opponent_turn: false, duel: PLAIN.merge(duel) }.merge(changes)
   end
 
-  # Sem os prêmios do GX Project, que têm o próprio teste: o resto são os valores do jogo.
   PRIZES = %w[prize win_prize].freeze
 
   def dp(**changes) = Economy::BonusCalculator.lines(stats(**changes)).to_h { |line| [ line[:key], line[:dp] ] }.except(*PRIZES)

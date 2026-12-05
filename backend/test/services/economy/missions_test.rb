@@ -11,7 +11,6 @@ class Economy::MissionsTest < ActiveSupport::TestCase
     Card.insert_all!(PRIZES.each_with_index.map { |name, code| { engine_code: code + 1, name:, card_type: "Spell", monster_types: [], source_revision: 1 } })
   end
 
-  # Uma partida terminada do jogador (time 0): vitória que conta, vitória que não conta ou derrota.
   def played(result = :win, at: Time.current)
     match = Match.create!(mode: "1x1", banlist: true, destiny_draw: false, seed: [ 1, 2, 3, 4 ], started_at: at - 10.minutes, finished_at: at,
                           status: "finished", winner_team: result == :loss ? 1 : 0)

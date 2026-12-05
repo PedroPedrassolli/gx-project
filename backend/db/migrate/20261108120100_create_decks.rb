@@ -1,5 +1,3 @@
-# Decks do jogador (escopo 3.3 e 5.7): cada linha de deck_cards é uma carta numa seção
-# (main, extra ou side), com quantas cópias e se é Destiny.
 class CreateDecks < ActiveRecord::Migration[8.1]
   def change
     create_table :decks do |t|

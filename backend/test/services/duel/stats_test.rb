@@ -1,7 +1,5 @@
 require "test_helper"
 
-# As contas da Duel::Stats com os eventos escritos à mão (o que a engine manda de verdade está
-# em stats_engine_test.rb). Aqui entram os casos que pedem um duelo longo ou uma carta rara.
 class Duel::StatsTest < ActiveSupport::TestCase
   HAND = Duel::Events::HAND
   DECK = Duel::Events::DECK
@@ -10,7 +8,6 @@ class Duel::StatsTest < ActiveSupport::TestCase
   MZONE = Duel::Stats::MONSTER_ZONE
   SZONE = Duel::Stats::SPELL_ZONE
   EFFECT = Duel::Stats::EFFECT
-  # Cartas de mentira: o código diz o tipo.
   TOON = 10
   TOKEN = 20
   UNION = 30

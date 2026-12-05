@@ -15,7 +15,6 @@ class Duel::HealthCheckTest < ActiveSupport::TestCase
     end
 
     describe "quando a gravação não bate mais com a engine" do
-      # Faltando respostas, o duelo para no meio e ninguém vence.
       before do
         responses = recording[:responses].first(10)
         Duel::HealthCheck.stubs(:recording).returns(recording.merge(responses:))

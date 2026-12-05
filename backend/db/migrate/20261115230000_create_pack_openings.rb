@@ -1,6 +1,3 @@
-# A loja (GXP-86; ADR 0005 item 7): cada pacote aberto fica guardado, com a semente do sorteio
-# (a compra de 10 usa uma semente só, e a posição diz a ordem) e as cartas que saíram. A chave
-# da compra faz o mesmo pedido repetido devolver a mesma compra.
 class CreatePackOpenings < ActiveRecord::Migration[8.1]
   def change
     create_table :pack_openings do |t|

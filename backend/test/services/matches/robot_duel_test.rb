@@ -1,15 +1,10 @@
 require "test_helper"
 
-# Duelos inteiros, do começo ao fim, pelo mesmo caminho da API (Matches::Game), com um robô
-# escolhendo ao acaso entre as opções que a engine oferece (GXP-64). Pega a jogada válida que
-# a engine recusa, a pergunta sem tela, o erro de script e a carta escondida que aparece para
-# o outro. Para jogar mais duelos com decks sorteados do catálogo: ROBOT_DUELS=50.
 class Matches::RobotDuelTest < ActiveSupport::TestCase
   EXTRA_TYPES = %w[Fusion Synchro].freeze
   MAX_RESPONSES = 3000
   FIELD = { 0x04 => Duel::Query::MONSTERS, 0x08 => Duel::Query::SPELLS }.freeze
 
-  # Os códigos do catálogo do jogo, para os decks sorteados e para declarar nome de carta.
   CATALOG = YAML.safe_load_file(Rails.root.join("db/seeds/jogo/cartas.yml")).select { |card| card["passcode"] }
   MAIN = CATALOG.reject { |card| card["tipos"].to_a.intersect?(EXTRA_TYPES) }.pluck("passcode")
   EXTRA = CATALOG.select { |card| card["tipos"].to_a.intersect?(EXTRA_TYPES) }.pluck("passcode")
@@ -23,7 +18,6 @@ class Matches::RobotDuelTest < ActiveSupport::TestCase
     Array.new(2) { { main: MAIN.sample(40, random:), extra: EXTRA.sample(random.rand(0..15), random:), destiny: [] } }
   end
 
-  # Joga até alguém vencer, conferindo a mesa dos dois lados a cada pergunta.
   def play(seed, &decks)
     random = Random.new(seed)
     match = Match.create!(mode: "1x1", banlist: false, destiny_draw: false, seed: Array.new(4) { random.rand(2**63) }, started_at: Time.current)
@@ -45,15 +39,12 @@ class Matches::RobotDuelTest < ActiveSupport::TestCase
     robot.seen
   end
 
-  # As estatísticas (Duel::Stats) acompanham o duelo: o PV que elas contaram mensagem a
-  # mensagem é o da engine no fim.
   def assert_stats_follow_the_duel(match, seed)
     field = Duel::Session.new(id: "match-#{match.id}", seed: match.seed, decks: match.players.map { |player| player.deck.deep_symbolize_keys },
                               responses: match.responses.map(&:bytes), destiny_draw: match.destiny_draw).with_engine(&:query_field)
     assert_equal field.pluck(:lp), match.stats.dig("state", "lp"), "semente #{seed}: o PV das estatísticas não bate com o da engine"
   end
 
-  # Só o nome de carta o robô não sabe se vale (a engine confere os opcodes): tenta outro.
   def answer(game, team, prompt, robot, seed)
     choice = robot.choose(prompt)
     tries = 0
@@ -68,8 +59,6 @@ class Matches::RobotDuelTest < ActiveSupport::TestCase
     end
   end
 
-  # Do outro lado: a mão só com as cartas reveladas (o dono vê public), nada do Extra e nada
-  # da carta virada no campo. A pergunta só vai para quem responde.
   def assert_nothing_hidden_shown(views, seed)
     views.each_with_index do |view, viewer|
       other = view[:sides][1 - viewer]
@@ -85,8 +74,6 @@ class Matches::RobotDuelTest < ActiveSupport::TestCase
     assert_equal 1, views.count { |view| view.key?(:prompt) }, "semente #{seed}: a pergunta tem de ir para um só"
   end
 
-  # Cada carta do campo que a pergunta oferece está mesmo naquela zona, com o mesmo código
-  # (quando à vista) e a mesma posição: o botão da tela aponta para a carta da mesa (GXP-77).
   def assert_choices_on_field(game, prompt, seed)
     game.instance_variable_get(:@session).with_engine do |engine|
       Duel::View::PROMPT_LISTS.flat_map { |key| Array(prompt[key]) }.each do |card|
@@ -100,8 +87,6 @@ class Matches::RobotDuelTest < ActiveSupport::TestCase
     end
   end
 
-  # No log, do outro lado: a compra sem as cartas, a carta baixada sem código e a carta que
-  # muda de lugar ou de posição só com código quando estava ou fica à vista.
   def assert_event_hidden(event, viewer, seed)
     public = ->(place) { place[:location] == 0x10 || ([ 0x04, 0x08, 0x20, 0x40 ].include?(place[:location]) && place[:position].anybits?(0x5)) }
     hidden = case event[:type]

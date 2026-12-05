@@ -75,6 +75,10 @@ pela API do MediaWiki.
    O texto pré-errata que o BabelCDB traz não serve: não tem licença e é reescrito no
    formato de hoje. Comparar com ele para escolher a versão errou em casos como *Darkness
    Approaches*, por isso a escolha é pela data.
+10. **O que roda fora do app não carrega o Rails** (antes em comentários; ADR 0021): o
+    `GameData::Pool`, o `GameData::Auxiliary`, o cliente da Yugipedia e o
+    `GameData::CardPictures` funcionam só com Ruby, porque o `bin/prune-scripts` roda no
+    build do container e o `bin/image-codes`, no workflow das imagens, os dois sem o app.
 
 ## Consequências
 

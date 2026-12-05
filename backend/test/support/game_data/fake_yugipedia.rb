@@ -1,6 +1,4 @@
 module GameData
-  # Yugipedia de mentira para os testes: guarda as páginas na memória e responde como o
-  # cliente de verdade, com um redirecionamento de nome antigo para o atual.
   class FakeYugipedia
     REDIRECTS = { "Old Name" => "New Name" }.freeze
 

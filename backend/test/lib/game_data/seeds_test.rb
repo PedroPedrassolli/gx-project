@@ -1,7 +1,5 @@
 require "test_helper"
 
-# Confere os YAML de db/seeds/jogo: os gerados pelo `dados:jogo` e o de disponibilidade,
-# escrito à mão. Um não pode citar pacote que o outro não tem.
 describe "dados do jogo de referência" do
   def load(name) = YAML.safe_load_file(Rails.root.join("db/seeds/jogo", name))
 

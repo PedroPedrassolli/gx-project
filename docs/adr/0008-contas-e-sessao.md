@@ -41,13 +41,16 @@ limite de tentativas com Rack::Attack (6). O front e a API estão no mesmo domí
    nossa, em `config/nickname_blocklist.yml`: palavrões e ofensas comuns em português e
    inglês. Lê número no lugar de letra (`p0rra`) e separa camelCase. Palavra de 5 letras ou
    mais é barrada em qualquer parte; palavra curta, só quando aparece separada, para não
-   barrar nome comum ("Paulo", "Ana_Lima"). O que escapar fica com a denúncia (F7).
+   barrar nome comum ("Paulo", "Ana_Lima"). O que escapar fica com a denúncia (F7). A lista
+   só tem letras de a a z, minúsculas e sem acento, e uma expressão vai junta, sem espaço.
 7. **Limite de tentativas:** Rack::Attack, como pede o escopo, contando no próprio Postgres
    com o Solid Cache, o cache padrão do Rails 8. A memória de cada instância da Vercel não
    é dividida entre elas e se perde quando a instância para, então um contador em memória
    não segura quem tenta senhas. Limites: login, 5 por minuto por e-mail e 30 por minuto por
    IP; cadastro, 10 por hora por IP (escola e casa dividem IP). Acima disso, 429. O IP vem
    do `X-Real-IP`, que a própria Vercel preenche e sobrescreve; fora dela, o da conexão.
+   O cache tem 16 MB, que sobram: cada contador ocupa poucos bytes e vale por no máximo 1
+   hora.
 8. **Rotas:** `GET /api/session` (o usuário, ou `null`, e o token CSRF), `POST
    /api/session` (entrar), `DELETE /api/session` (sair) e `POST /api/registrations`
    (cadastro, já entra). Erro de validação volta com 422 e as mensagens em português por

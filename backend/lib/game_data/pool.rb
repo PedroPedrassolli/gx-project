@@ -1,13 +1,9 @@
 require "yaml"
 
 module GameData
-  # Código que a engine usa para cada carta do pool: o passcode, ou o da exceção na
-  # cobertura (pré-errata, script do anime, impressão posterior). Carta tirada do pool não
-  # tem código. Não depende do Rails: o bin/prune-scripts também usa.
   module Pool
     module_function
 
-    # Exceções do cobertura.yml pela chave da carta.
     def exceptions(seeds)
       YAML.safe_load_file(File.join(seeds, "cobertura.yml"))["excecoes"].to_h { |item| [ key(item), item ] }
     end
@@ -23,10 +19,6 @@ module GameData
 
     def codes(seeds) = each_code(seeds) { |card, exceptions| engine_code(card, exceptions) }
 
-    # O código da imagem da carta: a do passcode (a pré-errata usa a da carta oficial); na carta
-    # do anime que usa a impressão posterior, a da impressão. A carta do anime que tem script
-    # usa a da impressão oficial de mesmo nome ou a da Yugipedia, publicada pelo código da
-    # engine (GXP-142).
     def image_code(card, exceptions)
       exception = exceptions[key(card)]
       return card["passcode"] unless exception
@@ -38,13 +30,10 @@ module GameData
       end
     end
 
-    # As imagens que vêm do YGOPRODeck (as da Yugipedia ficam de fora: yugipedia_cards).
     def image_codes(seeds)
       each_code(seeds) { |card, exceptions| image_code(card, exceptions) unless yugipedia?(card, exceptions) }
     end
 
-    # As cartas cuja imagem vem da Yugipedia: o código da engine, o nome e a revisão da página
-    # da carta (fonte), de onde o workflow das imagens tira a imagem (GameData::CardPictures).
     def yugipedia_cards(seeds)
       each_code(seeds) do |card, exceptions|
         { code: exceptions[key(card)]["codigo"], name: card["nome"], source: card["fonte"] } if yugipedia?(card, exceptions)

@@ -1,9 +1,6 @@
 require "test_helper"
 require "open3"
 
-# Teste de contrato: os números que o Ruby usa precisam bater com o header da engine
-# fixada no submódulo. Quando a engine for atualizada, este teste avisa o que mudou.
-# Compila um programinha em C++ que imprime cada constante (precisa do g++).
 class Duel::ConstantsTest < ActiveSupport::TestCase
   EXPECTED = {
     "DUEL_MODE_MR1" => Duel::Engine::MODE_MR1,

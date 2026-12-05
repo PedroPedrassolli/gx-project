@@ -1,20 +1,19 @@
 require "test_helper"
 
 class Bots::PlayerTest < ActiveSupport::TestCase
-  # Cartas de verdade da engine: ATK/DEF e tipo vêm do banco de cartas dela.
-  DARK_MAGICIAN = 46986414 # 2500/2100, nível 7
-  BLUE_EYES = 89631139     # 3000/2500, nível 8
-  MYSTIC_TOMATO = 83011277 # 1400/1100, nível 4
-  STONE = 13039848         # Giant Soldier of Stone, 1300/2000, nível 3
-  GEMINI_ELF = 69140098    # 1900/900, nível 4
-  CYBER_DRAGON = 70095154  # 2100/1600, nível 5
-  MIRROR_FORCE = 44095762  # armadilha
-  SOLEMN = 41420027        # Contra-Armadilha
-  POT_OF_GREED = 55144522  # magia
-  MST = 5318639            # Magia Rápida
+  DARK_MAGICIAN = 46986414
+  BLUE_EYES = 89631139
+  MYSTIC_TOMATO = 83011277
+  STONE = 13039848
+  GEMINI_ELF = 69140098
+  CYBER_DRAGON = 70095154
+  MIRROR_FORCE = 44095762
+  SOLEMN = 41420027
+  POT_OF_GREED = 55144522
+  MST = 5318639
   DARK_HOLE = 53129443
   HEAVY_STORM = 19613556
-  AXE = 40619825           # magia de equipamento
+  AXE = 40619825
 
   def bot(skill: 3, random: FixedRandom.new(0.99)) = Bots::Player.new(team: 0, skill:, random:, codes: [ DARK_MAGICIAN ])
 

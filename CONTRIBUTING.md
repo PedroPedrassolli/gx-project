@@ -70,6 +70,12 @@ mudar o projeto sem quebrar nada.
   isso, o replay não sai igual.
 - **`aux.Stringid(código, n)` é `código << 20 | n`** (utility.lua): é o número que chega na
   descrição das perguntas, como a do Destiny Draw.
+- **Cobertura no topo do `test_helper.rb`**: ela começa antes de carregar o app, senão os
+  arquivos já lidos ficam de fora.
+- **Testes num processo só**: com processos paralelos, o Rails precisa de um banco por
+  processo e a cobertura precisa ser juntada no fim; com mais de 50 testes, o paralelo
+  travou antes de começar (07/11/2026). O token CSRF fica desligado nos testes, como o
+  padrão do Rails, e o teste de CSRF liga de novo.
 - **Bullet nos testes de API**: uma consulta por item da lista (N+1) ou um `includes` que
   ninguém usa derruba a requisição no teste. Ele só enxerga o N+1 quando a lista tem pelo
   menos dois itens, então teste de rota que lista coisas precisa de dois ou mais. Nos testes

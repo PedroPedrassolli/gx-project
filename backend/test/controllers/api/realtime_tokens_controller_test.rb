@@ -6,7 +6,6 @@ class Api::RealtimeTokensControllerTest < ActionDispatch::IntegrationTest
   def log_in = post api_session_path, params: { email: user.email, password: "duelista123" }, as: :json
   def data = response.parsed_body["data"]
 
-  # O teste nunca tem a chave de verdade: cada caso põe a sua e tira no fim.
   after { ENV.delete("ABLY_API_KEY") }
 
   it "pede login" do

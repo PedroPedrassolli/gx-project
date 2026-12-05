@@ -1,7 +1,5 @@
 require "test_helper"
 
-# O robô que escolhe ao acaso: os duelos inteiros (robot_duel_test e bot_duel_test) passam
-# pela maior parte dele; aqui ficam as perguntas raras, com um "acaso" que não sorteia.
 class Bots::RandomPlayerTest < ActiveSupport::TestCase
   def robot(value = 0.1) = Bots::RandomPlayer.new(FixedRandom.new(value), [ 46986414 ])
 

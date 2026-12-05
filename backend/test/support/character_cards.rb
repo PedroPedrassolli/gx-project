@@ -1,6 +1,3 @@
-# Grava no banco de teste as cartas do deck de um personagem (Characters::Roster), com os dados
-# reais de db/seeds/jogo/cartas.yml e o código da engine do cobertura.yml. Carta que já está no
-# banco (do deck inicial, por exemplo) fica como está.
 module CharacterCards
   SEEDS = Rails.root.join("db/seeds/jogo")
 

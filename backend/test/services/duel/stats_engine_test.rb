@@ -1,10 +1,6 @@
 require "test_helper"
 
-# As estatísticas do duelo conferidas na engine de verdade, com o campo montado à mão
-# (DuelPuzzle): cada teste faz uma jogada e olha o que a Duel::Stats contou. É aqui que se
-# garante que a ordem e o formato das mensagens da engine são os que a conta espera.
 class Duel::StatsEngineTest < ActiveSupport::TestCase
-  # O puzzle contando as mensagens de cada jogada.
   class Counted < DuelPuzzle
     attr_reader :stats
 
@@ -16,24 +12,24 @@ class Duel::StatsEngineTest < ActiveSupport::TestCase
     def advance = super.tap { |messages| @stats.update(messages) }
   end
 
-  FISSURE = 66_788_016 # Magia: destrói o monstro mais fraco do oponente
-  JUST_DESSERTS = 24_068_492 # Armadilha: 500 de dano por monstro do oponente
-  SEVEN_TOOLS = 3_819_470 # Armadilha de resposta: nega uma armadilha (custa 1000 PV)
+  FISSURE = 66_788_016
+  JUST_DESSERTS = 24_068_492
+  SEVEN_TOOLS = 3_819_470
   POLYMERIZATION = 24_094_653
-  AVIAN = 21_844_576 # 1000 de ATK
+  AVIAN = 21_844_576
   BURSTINATRIX = 58_932_615
-  FLAME_WINGMAN = 35_809_262 # Fusão de Avian + Burstinatrix
-  SUMMONED_SKULL = 70_781_052 # nível 6: pede 1 tributo
-  DARK_MAGICIAN = 46_986_414 # 2500 de ATK
-  BLUE_EYES = 89_631_139 # 3000 de ATK, nível 8
-  RITUAL = 55_761_792 # Black Luster Ritual
-  SOLDIER = 5_405_694 # Black Luster Soldier, nível 8
-  CARD_DESTRUCTION = 72_892_473 # os dois descartam a mão e compram
+  FLAME_WINGMAN = 35_809_262
+  SUMMONED_SKULL = 70_781_052
+  DARK_MAGICIAN = 46_986_414
+  BLUE_EYES = 89_631_139
+  RITUAL = 55_761_792
+  SOLDIER = 5_405_694
+  CARD_DESTRUCTION = 72_892_473
   CHANGE_OF_HEART = 4_031_928
-  BREAKER = 71_413_901 # ganha 1 marcador de magia na invocação e gasta para destruir
-  Y_DRAGON = 511_002_852 # União: equipa no X-Head Cannon
+  BREAKER = 71_413_901
+  Y_DRAGON = 511_002_852
   X_HEAD = 62_651_957
-  TIME_WIZARD = 71_625_222 # joga a moeda; errou, é destruído e o dono sofre dano
+  TIME_WIZARD = 71_625_222
   HAND = Duel::Query::HAND
   MZONE = Duel::Query::MONSTERS
   SZONE = Duel::Query::SPELLS
@@ -44,8 +40,6 @@ class Duel::StatsEngineTest < ActiveSupport::TestCase
 
   before { Duel::Engine.any_instance.expects(:record_error).never }
 
-  # Monta o campo, responde cada pergunta com a escolha da vez e devolve as contas dos times.
-  # A escolha pode ser um bloco que recebe a pergunta (para achar o índice da carta).
   def play(cards, *choices)
     puzzle = Counted.new(cards).start
     prompt = puzzle.next_prompt

@@ -1,5 +1,3 @@
-# Tabela do Solid Cache no banco principal (ADR 0008), igual à que a gem cria num banco só
-# de cache. Guarda os contadores do limite de tentativas.
 class CreateSolidCacheEntries < ActiveRecord::Migration[8.1]
   def change
     create_table :solid_cache_entries do |t|
