@@ -7,8 +7,8 @@ export const PHASES: Phase[] = [
   { code: "F3", name: "Duelo 1x1 em sala", done: true },
   { code: "F4", name: "Economia e loja", done: true },
   { code: "F5", name: "Duelos contra personagens", done: true },
-  { code: "F6", name: "Front novo", done: false },
-  { code: "F7", name: "Social e acabamento", done: false },
+  { code: "F6", name: "Front novo", done: true },
+  { code: "F7", name: "Acabamento", done: true },
 ];
 
 export function currentPhase(phases: Phase[]): Phase | undefined {

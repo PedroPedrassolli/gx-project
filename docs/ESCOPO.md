@@ -307,16 +307,17 @@ saiu na conferência: pede cartão para ativar e cobra o excedente (ADR 0004).
 | --- | --- | --- |
 | F0 Fundação e dados | Esqueleto, CI, deploy. Spikes: engine via FFI (MR1, Tag, Destiny Draw), tempo do replay, Ably. **Levantamento completo dos dados do jogo** (Anexo B) | Duelo headless com semente; dados em YAML; lista do que falta |
 | F1 Catálogo | Importador, imagens no Cloudflare Pages, banlists, busca | Pool inteiro com imagem ou só texto |
-| F2 Contas e Deck Edit | Contas, LGPD, deck inicial, coleção, Deck Edit completo | Montar e validar deck com Side e Destiny |
+| F2 Contas e Deck Edit | Contas, LGPD, deck inicial, coleção, Deck Edit completo | Montar e validar deck com Main, Extra e Destiny |
 | F3 Duelo 1x1 em sala | Salas, mesa, todos os prompts, timer, reconexão, replay | 1x1 completo sem travar |
 | F4 Economia e loja | Bônus, nível, desafios, loja, conversor, anti-farm | Resultado mostra os bônus e o DP compra pacote |
 | F5 Duelos contra personagens | Computador que joga pela engine, decks dos personagens, ordem para liberar, carta-símbolo (3.10) | Dá para vencer o último personagem, e ele é difícil |
 | F6 Front novo | Todas as telas refeitas com um sistema de design próprio, da navegação à mesa de duelo, no computador e no celular (GXP-126) | Telas novas com e2e, axe e orçamento de desempenho verdes |
-| F7 Social e acabamento | Amigos, convites, replays, admin, acessibilidade, celular | Lighthouse/axe sem erro crítico |
+| F7 Acabamento | Salas e jogada do computador revistas, admin com os valores do jogo, reportar problema, perfil, replays, instalar na tela inicial, segurança, acessibilidade, desempenho (com o Web Vitals em campo) e o código revisto | Lighthouse e axe sem erro crítico, CI verde |
 
 Até 20/11/2026, a F5 era "Fila + Match" e a F6 era o Tag (duelo em dupla). A fila e a dupla saíram
 do escopo; o Match foi para a F6. Em 22/11/2026 o Match também saiu, com o Side Deck, e a F6 virou
-o front novo.
+o front novo. Em 28/11/2026 o social (amigos e convites) saiu da F7, que ficou só com o
+acabamento, e foi para depois, sem fase marcada. A F7 terminou em 06/12/2026.
 
 ## 9. Backlog da F0
 1. `GXP-1` Esqueleto: backend, frontend, CI, Vercel, LICENSE AGPL-3.0, `/up` e `/up/db`.
