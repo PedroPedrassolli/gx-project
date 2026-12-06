@@ -7,7 +7,6 @@ import { CardTile } from "../catalog/parts.tsx";
 import { useCatalog } from "../catalog/data.ts";
 import { useCardLanguage } from "../catalog/language.ts";
 import { LoadError, SignInFirst } from "../PageNotice.tsx";
-import { usePageTitle } from "../pageTitle.ts";
 import { converterKey, convertCards, useConverter, useConverterGroup, useRetryKey } from "./api.ts";
 import { FeaturedCard } from "./Featured.tsx";
 
@@ -15,7 +14,6 @@ import { FeaturedCard } from "./Featured.tsx";
 // e troca por 1 carta sorteada do grupo dessa quantidade. Só aparecem as cópias que dá para
 // trocar: uma de cada carta e as que os decks usam ficam sempre (o servidor confere de novo).
 export function ConverterPage() {
-  usePageTitle("Conversor de cartas");
   const session = useSession();
   const user = session.data?.user;
   const converter = useConverter(Boolean(user));

@@ -5,6 +5,7 @@ import {
   createBrowserRouter,
   createRoutesFromElements,
   Navigate,
+  type Params,
   Route,
   RouterProvider,
   useRouteError,
@@ -134,36 +135,76 @@ const router = createBrowserRouter(
   createRoutesFromElements(
     <Route element={<Layout />} errorElement={<RouteError />}>
       <Route index element={<App />} />
-      <Route path="cartas" element={<Catalog />} />
-      <Route path="jogar" element={<PlayPage />} />
-      <Route path="colecao" element={<CollectionPage />} />
-      <Route path="loja" element={<ShopPage />} />
-      <Route path="loja/conversor" element={<ConverterPage />} />
-      <Route path="desafios" element={<ChallengesPage />} />
-      <Route path="personagens" element={<CharactersPage />} />
-      <Route path="decks" element={<DecksPage />} />
-      <Route path="decks/:id" element={<DeckEditPage />} />
-      <Route path="salas" element={<RoomsPage />} />
-      <Route path="salas/:code" element={<RoomPage />} />
-      <Route path="duelo/:id" element={<DuelPage />} />
-      <Route path="duelo/:id/replay" element={<ReplayPage />} />
-      <Route path="entrar" element={<LogInPage />} />
-      <Route path="perfil" element={<ProfilePage />} />
-      <Route path="replays" element={<ReplaysPage />} />
+      <Route path="cartas" handle={{ title: "Cartas" }} element={<Catalog />} />
+      <Route path="jogar" handle={{ title: "Jogar" }} element={<PlayPage />} />
+      <Route path="colecao" handle={{ title: "Coleção" }} element={<CollectionPage />} />
+      <Route path="loja" handle={{ title: "Loja" }} element={<ShopPage />} />
+      <Route
+        path="loja/conversor"
+        handle={{ title: "Conversor de cartas" }}
+        element={<ConverterPage />}
+      />
+      <Route
+        path="desafios"
+        handle={{ title: "Missões e desafios" }}
+        element={<ChallengesPage />}
+      />
+      <Route path="personagens" handle={{ title: "Personagens" }} element={<CharactersPage />} />
+      <Route path="decks" handle={{ title: "Decks" }} element={<DecksPage />} />
+      <Route path="decks/:id" handle={{ title: "Editar deck" }} element={<DeckEditPage />} />
+      <Route path="salas" handle={{ title: "Salas" }} element={<RoomsPage />} />
+      <Route
+        path="salas/:code"
+        handle={{ title: (params: Params) => `Sala ${(params.code ?? "").toUpperCase()}` }}
+        element={<RoomPage />}
+      />
+      <Route path="duelo/:id" handle={{ title: "Duelo" }} element={<DuelPage />} />
+      <Route path="duelo/:id/replay" handle={{ title: "Replay" }} element={<ReplayPage />} />
+      <Route path="entrar" handle={{ title: "Entrar" }} element={<LogInPage />} />
+      <Route path="perfil" handle={{ title: "Meu perfil" }} element={<ProfilePage />} />
+      <Route path="replays" handle={{ title: "Replays" }} element={<ReplaysPage />} />
       <Route path="conta" element={<Navigate to="/perfil" replace />} />
-      <Route path="cadastro" element={<SignUpPage />} />
-      <Route path="esqueci-a-senha" element={<ForgotPasswordPage />} />
-      <Route path="nova-senha" element={<NewPasswordPage />} />
-      <Route path="verificar-email" element={<VerifyEmailPage />} />
-      <Route path="admin" element={<AdminUsersPage />} />
-      <Route path="admin/jogadores/:id" element={<AdminUserPage />} />
-      <Route path="admin/historico" element={<AdminActionsPage />} />
-      <Route path="admin/reports" element={<AdminReportsPage />} />
-      <Route path="admin/reports/:id" element={<AdminReportPage />} />
-      <Route path="admin/jogo" element={<AdminGamePage />} />
-      <Route path="termos" element={<TermsPage />} />
-      <Route path="privacidade" element={<PrivacyPage />} />
-      <Route path="*" element={<NotFound />} />
+      <Route path="cadastro" handle={{ title: "Criar conta" }} element={<SignUpPage />} />
+      <Route
+        path="esqueci-a-senha"
+        handle={{ title: "Esqueci a senha" }}
+        element={<ForgotPasswordPage />}
+      />
+      <Route path="nova-senha" handle={{ title: "Senha nova" }} element={<NewPasswordPage />} />
+      <Route
+        path="verificar-email"
+        handle={{ title: "Confirmar e-mail" }}
+        element={<VerifyEmailPage />}
+      />
+      <Route path="admin" handle={{ title: "Admin" }} element={<AdminUsersPage />} />
+      <Route
+        path="admin/jogadores/:id"
+        handle={{ title: "Admin: jogador" }}
+        element={<AdminUserPage />}
+      />
+      <Route
+        path="admin/historico"
+        handle={{ title: "Admin: histórico" }}
+        element={<AdminActionsPage />}
+      />
+      <Route
+        path="admin/reports"
+        handle={{ title: "Admin: reports" }}
+        element={<AdminReportsPage />}
+      />
+      <Route
+        path="admin/reports/:id"
+        handle={{ title: "Admin: report" }}
+        element={<AdminReportPage />}
+      />
+      <Route path="admin/jogo" handle={{ title: "Admin: jogo" }} element={<AdminGamePage />} />
+      <Route path="termos" handle={{ title: "Termos de uso" }} element={<TermsPage />} />
+      <Route
+        path="privacidade"
+        handle={{ title: "Política de privacidade" }}
+        element={<PrivacyPage />}
+      />
+      <Route path="*" handle={{ title: "Página não encontrada" }} element={<NotFound />} />
     </Route>,
   ),
 );

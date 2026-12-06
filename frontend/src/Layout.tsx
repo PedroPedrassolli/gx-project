@@ -8,11 +8,11 @@ import {
   type ReactNode,
 } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Link, Outlet, useLocation } from "react-router";
+import { Link, Outlet, useLocation, useMatches } from "react-router";
 import { request, type User } from "./api.ts";
 import { useSession } from "./account/session.ts";
 import { SPAM_HINT } from "./account/spamHint.ts";
-import { markNavigation, usePageTitle } from "./pageTitle.ts";
+import { focusHeading, markNavigation, routeTitle } from "./pageTitle.ts";
 import { AvatarBadge } from "./account/AvatarBadge.tsx";
 import { ErrorBoundary } from "./report/ErrorBoundary.tsx";
 import { FloatingReportButton } from "./report/ReportButtons.tsx";
@@ -33,11 +33,11 @@ export function Layout() {
   const duel = user ? session.data?.duel : null;
   const room = user && !duel ? session.data?.room : null;
   const { pathname } = useLocation();
+  const matches = useMatches();
   const [firstPath] = useState(pathname);
   // Na mesa do duelo, nada além da barra do topo: a mesa ocupa o resto da tela (GXP-99).
   const inDuel = /^\/duelo\/\d+$/.test(pathname);
   const topbar = useHeaderHeight();
-  // Avisa antes de a página nova montar: é ela que leva o foco para o próprio título.
   if (pathname !== firstPath) markNavigation();
   const [waitedForSession, setWaitedForSession] = useState(false);
   useEffect(() => {
@@ -48,6 +48,7 @@ export function Layout() {
 
   return (
     <div className={inDuel ? "shell in-duel" : "shell"}>
+      <title>{routeTitle(matches)}</title>
       <a className="skip-link" href="#conteudo" onClick={skipToContent}>
         Pular para o conteúdo
       </a>
@@ -98,6 +99,7 @@ export function Layout() {
         <ErrorBoundary key={pathname}>
           <Suspense fallback={<Loading />}>
             <Outlet />
+            <FocusHeading key={pathname} />
           </Suspense>
         </ErrorBoundary>
       </div>
@@ -347,7 +349,6 @@ function ConfirmEmailNotice({ user }: { user: User }) {
 }
 
 export function NotFound() {
-  usePageTitle("Página não encontrada");
   return (
     <main className="page narrow">
       <h1>Página não encontrada</h1>
@@ -356,4 +357,9 @@ export function NotFound() {
       </p>
     </main>
   );
+}
+
+function FocusHeading() {
+  useEffect(focusHeading, []);
+  return null;
 }

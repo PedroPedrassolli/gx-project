@@ -3,8 +3,7 @@ import {
   EMPTY_FILTERS,
   displayName,
   filtersChanged,
-  matches,
-  sortCards,
+  visibleCards,
   type CardSummary,
   type Filters,
   type Language,
@@ -46,6 +45,13 @@ export function Chest(props: Props) {
   const rarities = usePackRarities(pack).data ?? null;
   const collection = useCollection(true).data?.data;
   const markSeen = useMarkSeen();
+  // "Só as novas" mostra as que eram novas quando o filtro foi ligado: abrir o detalhe de uma
+  // carta não a faz sumir da lista na mesma hora.
+  const [newShown, setNewShown] = useState<Set<number>>(new Set());
+
+  // A lista filtra com o valor "atrasado" dos filtros: o campo responde na hora a cada tecla e
+  // a lista vem logo atrás, sem travar a digitação no celular.
+  const deferred = useDeferredValue(filters);
   const fresh = useMemo(
     () => new Set(collection?.filter((row) => row.new).map((row) => row.card_id)),
     [collection],
@@ -54,39 +60,27 @@ export function Chest(props: Props) {
     () => new Map(collection?.map((row) => [row.card_id, row.obtained_at])),
     [collection],
   );
-  // "Só as novas" mostra as que eram novas quando o filtro foi ligado: abrir o detalhe de uma
-  // carta não a faz sumir da lista na mesma hora.
-  const [newShown, setNewShown] = useState<Set<number>>(new Set());
-
-  // A lista filtra com o valor "atrasado" dos filtros: o campo responde na hora a cada tecla e
-  // a lista vem logo atrás, sem travar a digitação no celular.
-  const deferred = useDeferredValue(filters);
   const results = useMemo(() => {
-    if (pack !== "" && !rarities) return [];
-    const list = props.cards.filter(
-      (card) =>
-        (!onlyOwned || owned.has(card.id)) &&
-        (!onlyNew || newShown.has(card.id)) &&
-        matches(card, deferred) &&
-        (!rarities || rarities.has(card.id)),
-    );
-    const sorted = sortCards(list, deferred, language);
+    const sorted = visibleCards(props.cards, deferred, {
+      pack,
+      rarities,
+      language,
+      keep: (card) => (!onlyOwned || owned.has(card.id)) && (!onlyNew || newShown.has(card.id)),
+    });
     if (!recentFirst) return sorted;
-    // Mais recentes primeiro; as que o jogador não tem vão para o fim. O sort é estável: no
-    // mesmo dia, vale a ordem escolhida nos filtros.
-    return sorted.sort((a, b) =>
+    return sorted.toSorted((a, b) =>
       (obtained.get(b.id) ?? "").localeCompare(obtained.get(a.id) ?? ""),
     );
   }, [
     props.cards,
-    onlyOwned,
-    onlyNew,
-    newShown,
-    owned,
     deferred,
     pack,
     rarities,
     language,
+    onlyOwned,
+    owned,
+    onlyNew,
+    newShown,
     recentFirst,
     obtained,
   ]);

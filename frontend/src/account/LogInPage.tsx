@@ -3,11 +3,9 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { ApiError } from "../api.ts";
 import { useLogIn } from "./session.ts";
 import { TextField } from "./TextField.tsx";
-import { usePageTitle } from "../pageTitle.ts";
 import { returnPath } from "./returnPath.ts";
 
 export function LogInPage() {
-  usePageTitle("Entrar");
   const logIn = useLogIn();
   const navigate = useNavigate();
   const location = useLocation();

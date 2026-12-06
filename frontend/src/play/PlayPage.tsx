@@ -1,7 +1,6 @@
 import { Link } from "react-router";
 import { useSession } from "../account/session.ts";
 import { useCharacters } from "../characters/api.ts";
-import { usePageTitle } from "../pageTitle.ts";
 import { useOpenRooms } from "../rooms/api.ts";
 import { RoomCard } from "../rooms/RoomCard.tsx";
 import { ChallengerHero } from "./ChallengerHero.tsx";
@@ -10,7 +9,6 @@ import { ChallengerHero } from "./ChallengerHero.tsx";
 // salas abertas agora, para entrar direto; e as duas formas de duelar, para ver tudo. O duelo
 // em andamento já aparece no aviso do topo, em qualquer página.
 export function PlayPage() {
-  usePageTitle("Jogar");
   const user = useSession().data?.user;
   const characters = useCharacters(Boolean(user));
   const rooms = useOpenRooms(Boolean(user));

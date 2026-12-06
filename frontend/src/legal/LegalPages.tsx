@@ -1,5 +1,4 @@
 import { Link } from "react-router";
-import { usePageTitle } from "../pageTitle.ts";
 import { ExternalLink } from "../ExternalLink.tsx";
 // A AGPL pede que quem usa o site pela rede consiga baixar o código-fonte: o link fica só
 // aqui, na parte da licença (o Pedro pediu, em 22/11, nada no rodapé).
@@ -51,7 +50,6 @@ function Version() {
 }
 
 export function TermsPage() {
-  usePageTitle("Termos de uso");
   return (
     <main className="page legal">
       <h1>Termos de uso</h1>
@@ -100,7 +98,6 @@ export function TermsPage() {
 }
 
 export function PrivacyPage() {
-  usePageTitle("Política de privacidade");
   return (
     <main className="page legal">
       <h1>Política de privacidade</h1>

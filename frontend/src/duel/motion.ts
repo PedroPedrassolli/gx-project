@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { DuelEvent, Place } from "./api.ts";
 import { PERSONAL } from "../browserData.ts";
+import { readPreference, usePreference } from "../preferences.ts";
 
 // Animações da mesa (escopo 3.7, "velocidade das animações"): normais, rápidas ou
 // desligadas, escolha lembrada no navegador. Com "reduzir movimento" no aparelho, nada se
@@ -16,28 +17,16 @@ export const MOTIONS: [Motion, string][] = [
 // Quanto dura um movimento (o ataque, a pilha do cemitério), em milissegundos.
 export const DURATION: Record<Motion, number> = { normal: 300, fast: 150, off: 0 };
 
+function motionFrom(stored: string | null): Motion {
+  return stored === "fast" || stored === "off" ? stored : "normal";
+}
+
 export function savedMotion(): Motion {
-  try {
-    const value = localStorage.getItem(PERSONAL.motion);
-    return value === "fast" || value === "off" ? value : "normal";
-  } catch {
-    return "normal";
-  }
+  return motionFrom(readPreference(PERSONAL.motion));
 }
 
 export function useMotion(): [Motion, (value: Motion) => void] {
-  const [motion, setMotion] = useState<Motion>(savedMotion);
-
-  function choose(value: Motion) {
-    setMotion(value);
-    try {
-      localStorage.setItem(PERSONAL.motion, value);
-    } catch {
-      // Sem armazenamento (aba anônima, por exemplo): vale só nesta visita.
-    }
-  }
-
-  return [motion, choose];
+  return usePreference(PERSONAL.motion, motionFrom);
 }
 
 // Os eventos que chegaram depois que a mesa abriu: só eles animam. O que já estava no

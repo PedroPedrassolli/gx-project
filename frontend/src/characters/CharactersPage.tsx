@@ -10,7 +10,6 @@ import { useCardLanguage } from "../catalog/language.ts";
 import { useDecks, type DeckSummary } from "../decks/api.ts";
 import { deckSizeProblem } from "../decks/deck.ts";
 import { LoadError, SignInFirst } from "../PageNotice.tsx";
-import { usePageTitle } from "../pageTitle.ts";
 import { MaintenanceNotice, useMaintenance } from "../Maintenance.tsx";
 import { LeaveRoomDialog } from "../rooms/LeaveRoomDialog.tsx";
 import {
@@ -23,12 +22,12 @@ import {
   type Character,
 } from "./api.ts";
 import { PERSONAL } from "../browserData.ts";
+import { preloadDuelPage } from "../duel/preload.ts";
 
 // Os personagens para duelar contra o computador (escopo 3.10; ADR 0013), na ordem em que são
 // liberados. "Duelar" abre o modal do deck; o endereço guarda quem foi escolhido
 // (?duelar=chumley), para o "Duelar de novo" do resultado abrir direto o modal.
 export function CharactersPage() {
-  usePageTitle("Personagens");
   const session = useSession();
   const user = session.data?.user;
   const characters = useCharacters(Boolean(user));
@@ -46,7 +45,7 @@ export function CharactersPage() {
     if (!listed) return;
     const timer = setTimeout(() => {
       void client.prefetchQuery(catalogQuery);
-      void import("../duel/DuelPage.tsx");
+      void preloadDuelPage();
     }, 1500);
     return () => clearTimeout(timer);
   }, [client, listed]);

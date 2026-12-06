@@ -9,7 +9,6 @@ import { catalogQuery, packsQuery, useCatalog } from "../catalog/data.ts";
 import { useCardLanguage } from "../catalog/language.ts";
 import { RARITIES, label } from "../catalog/labels.ts";
 import { LoadError, SignInFirst } from "../PageNotice.tsx";
-import { usePageTitle } from "../pageTitle.ts";
 import { FeaturedCard } from "./Featured.tsx";
 import {
   buyPacks,
@@ -30,7 +29,6 @@ const FIRST_COVERS = 2;
 // capa, o preço em DP e, nos bloqueados, a dica e o quanto falta. Comprar abre os pacotes ali
 // mesmo, carta por carta.
 export function ShopPage() {
-  usePageTitle("Loja");
   const session = useSession();
   const user = session.data?.user;
   const shopOff = useMaintenance("shop");

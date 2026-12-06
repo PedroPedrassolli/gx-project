@@ -2,7 +2,6 @@ import { useId, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router";
 import { LoadError, PageNotice } from "../PageNotice.tsx";
-import { usePageTitle } from "../pageTitle.ts";
 import { REASONS, reasonLabel } from "../report/reasons.ts";
 import { AdminNav, AdminOnly } from "./AdminPages.tsx";
 import {
@@ -20,7 +19,6 @@ import { issueMarkdown, reportChange, STATES } from "./format.ts";
 const ADMIN_NOTE_LIMIT = 2000;
 
 export function AdminReportsPage() {
-  usePageTitle("Admin: reports");
   return (
     <AdminOnly title="Admin">
       <ReportList />
@@ -29,7 +27,6 @@ export function AdminReportsPage() {
 }
 
 export function AdminReportPage() {
-  usePageTitle("Admin: report");
   return (
     <AdminOnly title="Admin">
       <ReportLoader />

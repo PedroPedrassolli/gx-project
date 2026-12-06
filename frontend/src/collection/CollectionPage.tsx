@@ -4,8 +4,7 @@ import {
   EMPTY_FILTERS,
   FIRST_TILES,
   filtersChanged,
-  matches,
-  sortCards,
+  visibleCards,
   type Filters,
 } from "../catalog/cards.ts";
 import { CardPanel, WIDE, useMediaQuery } from "../catalog/CardPanel.tsx";
@@ -16,7 +15,6 @@ import { useCardLanguage } from "../catalog/language.ts";
 import { CardTile } from "../catalog/parts.tsx";
 import { useCollection, useMarkSeen, type Progress } from "./api.ts";
 import { SignInFirst } from "../PageNotice.tsx";
-import { usePageTitle } from "../pageTitle.ts";
 
 const PAGE = 60;
 const percent = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
@@ -30,7 +28,6 @@ function progressText({ owned, cards, percent: value }: Progress) {
 // inteiro, com as que ele ainda não tem apagadas. A carta nova (da loja ou de uma missão) fica
 // marcada até o jogador abrir o detalhe dela, como no baú (GXP-42).
 export function CollectionPage() {
-  usePageTitle("Coleção");
   const session = useSession();
   const user = session.data?.user;
   const catalog = useCatalog();
@@ -57,16 +54,18 @@ export function CollectionPage() {
   // A lista filtra com o valor "atrasado" dos filtros: o campo responde na hora a cada tecla e
   // a lista vem logo atrás, sem travar a digitação no celular.
   const deferred = useDeferredValue(filters);
-  const results = useMemo(() => {
-    if (!catalog.data || (pack !== "" && !rarities)) return [];
-    const list = catalog.data.cards.filter(
-      (card) =>
-        (all || owned.has(card.id)) &&
-        matches(card, deferred) &&
-        (!rarities || rarities.has(card.id)),
-    );
-    return sortCards(list, deferred, language);
-  }, [catalog.data, owned, all, deferred, pack, rarities, language]);
+  const results = useMemo(
+    () =>
+      catalog.data
+        ? visibleCards(catalog.data.cards, deferred, {
+            pack,
+            rarities,
+            language,
+            keep: (card) => all || owned.has(card.id),
+          })
+        : [],
+    [catalog.data, owned, all, deferred, pack, rarities, language],
+  );
   const packNames = catalog.data?.packNames ?? NO_PACKS;
   useEffect(
     () => replaceQuery({ ...filtersQuery(deferred), pacote: pack, ver: all ? "todas" : "" }),

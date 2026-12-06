@@ -5,7 +5,6 @@ import { ApiError, request } from "../api.ts";
 import { useSession } from "../account/session.ts";
 import { useDecks, type Deck } from "./api.ts";
 import { SignInFirst } from "../PageNotice.tsx";
-import { usePageTitle } from "../pageTitle.ts";
 
 type Created = { data: Deck; meta?: { warnings: string[] } };
 
@@ -14,7 +13,6 @@ type Created = { data: Deck; meta?: { warnings: string[] } };
 const DECK_LIMIT = 50;
 
 export function DecksPage() {
-  usePageTitle("Decks");
   const session = useSession();
   const user = session.data?.user;
   const decks = useDecks(Boolean(user));

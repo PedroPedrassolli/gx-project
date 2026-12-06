@@ -1,28 +1,16 @@
-import { useState } from "react";
 import type { Language } from "./cards.ts";
+import { readPreference, usePreference } from "../preferences.ts";
 
-// Língua do texto das cartas, lembrada no navegador entre as visitas.
 const KEY = "gx-idioma-das-cartas";
 
+function languageFrom(stored: string | null): Language {
+  return stored === "en" ? "en" : "pt";
+}
+
 export function savedCardLanguage(): Language {
-  try {
-    return localStorage.getItem(KEY) === "en" ? "en" : "pt";
-  } catch {
-    return "pt";
-  }
+  return languageFrom(readPreference(KEY));
 }
 
 export function useCardLanguage(): [Language, (value: Language) => void] {
-  const [language, setLanguage] = useState<Language>(savedCardLanguage);
-
-  function choose(value: Language) {
-    setLanguage(value);
-    try {
-      localStorage.setItem(KEY, value);
-    } catch {
-      // Sem armazenamento (aba anônima, por exemplo): vale só nesta visita.
-    }
-  }
-
-  return [language, choose];
+  return usePreference(KEY, languageFrom);
 }

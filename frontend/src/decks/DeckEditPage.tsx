@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Link,
@@ -27,12 +27,10 @@ import {
   type DeckEdit,
   type DeckRow,
 } from "./deck.ts";
-import { usePageTitle } from "../pageTitle.ts";
 import { PlainDialog } from "../PlainDialog.tsx";
 
 // Deck Edit (escopo 3.3 e 4): o deck em grade, o baú, a validação ao vivo e salvar.
 export function DeckEditPage() {
-  usePageTitle("Editar deck");
   const id = Number(useParams().id);
   const user = useSession().data?.user;
   const deck = useDeck(id);
@@ -87,18 +85,15 @@ function Editor({ deck, cards, packs, owned, language, onLanguage }: EditorProps
   const [selected, setSelected] = useState(0);
   // No celular, o deck e o baú são abas; no computador, ficam lado a lado e a aba some.
   const [tab, setTab] = useState<"deck" | "chest">("deck");
-  const packNames = useMemo(() => new Map(packs.map((item) => [item.id, item.name])), [packs]);
-  const cardList = useMemo(() => [...cards.values()], [cards]);
+  const packNames = new Map(packs.map((item) => [item.id, item.name]));
+  const cardList = [...cards.values()];
   const [name, setName] = useState(deck.name);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const warnings: string[] =
     (useLocation().state as { warnings?: string[] } | null)?.warnings ?? [];
   const client = useQueryClient();
   const navigate = useNavigate();
-  const errors = useMemo(
-    () => deckErrors(rows, cards, owned, language),
-    [rows, cards, owned, language],
-  );
+  const errors = deckErrors(rows, cards, owned, language);
   const unsaved = name !== deck.name || JSON.stringify(rows) !== JSON.stringify(deck.cards);
   const [undo, setUndo] = useState<{ rows: DeckRow[]; cardId: number } | null>(null);
   const leaving = useRef(false);

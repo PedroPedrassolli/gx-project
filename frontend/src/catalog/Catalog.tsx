@@ -1,25 +1,16 @@
 import { startTransition, useDeferredValue, useEffect, useMemo, useState } from "react";
-import {
-  EMPTY_FILTERS,
-  FIRST_TILES,
-  filtersChanged,
-  matches,
-  sortCards,
-  type Filters,
-} from "./cards.ts";
+import { EMPTY_FILTERS, FIRST_TILES, filtersChanged, visibleCards, type Filters } from "./cards.ts";
 import { CardPanel, WIDE, useMediaQuery } from "./CardPanel.tsx";
 import { NO_PACKS, useCatalog, usePackRarities } from "./data.ts";
 import { CatalogFilters } from "./Filters.tsx";
 import { RARITIES, label } from "./labels.ts";
 import { useCardLanguage } from "./language.ts";
 import { CardTile } from "./parts.tsx";
-import { usePageTitle } from "../pageTitle.ts";
 import { currentQuery, filtersFromQuery, filtersQuery, replaceQuery } from "./query.ts";
 
 const PAGE = 60; // cartas por vez na lista; "Mostrar mais" traz as próximas
 
 export function Catalog() {
-  usePageTitle("Cartas");
   const catalog = useCatalog();
   const [filters, setFilters] = useState<Filters>(() => filtersFromQuery(currentQuery()));
   const [pack, setPack] = useState(() => currentQuery().get("pacote") ?? "");
@@ -32,13 +23,11 @@ export function Catalog() {
   // A lista filtra com o valor "atrasado" dos filtros: o campo responde na hora a cada tecla e
   // a lista vem logo atrás, sem travar a digitação no celular.
   const deferred = useDeferredValue(filters);
-  const results = useMemo(() => {
-    if (!catalog.data || (pack !== "" && !rarities)) return [];
-    const list = catalog.data.cards.filter(
-      (card) => matches(card, deferred) && (!rarities || rarities.has(card.id)),
-    );
-    return sortCards(list, deferred, language);
-  }, [catalog.data, deferred, pack, rarities, language]);
+  const results = useMemo(
+    () =>
+      catalog.data ? visibleCards(catalog.data.cards, deferred, { pack, rarities, language }) : [],
+    [catalog.data, deferred, pack, rarities, language],
+  );
   const packNames = catalog.data?.packNames ?? NO_PACKS;
 
   useEffect(() => replaceQuery({ ...filtersQuery(deferred), pacote: pack }), [deferred, pack]);
