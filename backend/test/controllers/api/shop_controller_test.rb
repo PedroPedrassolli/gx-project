@@ -74,6 +74,16 @@ class Api::ShopControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ 422, 100, 10 ], [ response.status, Economy::Ledger.balance(user), user.pack_openings.count ]
   end
 
+  it "o sorteio da compra recebe as cartas do pacote que o jogador já tem" do
+    Economy::Ledger.post!(user, 600, reason: "duel", key: "partida:1")
+    owned_card = pack_a.pack_cards.first.card_id
+    CollectionCard.add!(user, { owned_card => 1 })
+    Shop::Draw.expects(:call).with { |*_args, owned:| owned == Set[owned_card] }.returns(Array.new(5) { { id: owned_card, rarity: "common" } })
+
+    buy
+    assert_equal 201, response.status
+  end
+
   it "recusa sem DP, pacote bloqueado e pedido fora do formato" do
     buy
     assert_equal [ 422, "DP insuficiente para esta compra." ], [ response.status, response.parsed_body.dig("error", "message") ]

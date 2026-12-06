@@ -1,15 +1,18 @@
 module Shop
   module Draw
+    NEW_CARD_WEIGHT = 3
+
     module_function
 
-    def call(by_rarity, count, rng, weights = GameSettings.rarity_weights)
+    def call(by_rarity, count, rng, weights = GameSettings.rarity_weights, owned: Set.new)
       weights = weights.slice(*by_rarity.keys)
       upgraded = weights.except("common")
       Array.new(count) do |index|
         boosted = index == count - 1 && upgraded.any?
         rarity = pick(boosted ? upgraded : weights, rng)
-        cards = by_rarity.fetch(rarity)
-        card = { id: cards[rng.rand(cards.size)], rarity: }
+        id = pick(by_rarity.fetch(rarity).to_h { |card_id| [ card_id, owned.include?(card_id) ? 1 : NEW_CARD_WEIGHT ] }, rng)
+        owned << id
+        card = { id:, rarity: }
         card[:rare_slot] = true if boosted
         card
       end

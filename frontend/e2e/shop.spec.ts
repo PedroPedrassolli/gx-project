@@ -95,6 +95,9 @@ test("a prateleira mostra a capa, o saldo, o preço, o selo de novo e o caminho 
   await page.goto("/loja");
 
   await expect(page.getByText("Você tem 120 DP. Nível 3.")).toBeVisible();
+  await expect(
+    page.getByText("Nos pacotes, carta que você ainda não tem sai 3 vezes mais."),
+  ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Beginner Monsters Novo" })).toBeVisible();
   await seen;
   const open = page.getByRole("listitem").filter({ hasText: "Beginner Monsters" });
