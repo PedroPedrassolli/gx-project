@@ -252,7 +252,7 @@ React (Vercel) ──HTTP /api──▶ Rails 8 API (container na Vercel) ──
 - **Cartas e decks:** `cards` (+ `details`, os textos), `packs`, `banlists` (o catálogo inteiro, com cache na CDN: ADR 0007), `collection` (+ `seen`), `decks` (CRUD + `validate`, `import`, `export`).
 - **Loja:** `shop` (o que está à venda hoje, `purchases`, `codes`, `seen`, `converter`, `converter/groups/:amount`, `conversions`).
 - **Partidas:** `rooms` (lista, criar, `join`, `leave`, `ready`, `hand`, `first`, `kick`); `matches` (a lista dos replays, o estado, `responses`, `surrender`, `emotes`, `settings`, `replay`); `characters` (`duels`, `recipe`).
-- **Outros:** `realtime/token`, `challenges`, `missions`, `bug_reports`, `admin/*` (`users` com `ban`, `unban` e `dp`; `matches/:id/finish`; `actions`; `bug_reports`; `settings`; `confirmation`).
+- **Outros:** `realtime/token`, `challenges`, `missions`, `bug_reports`, `vitals` (as medidas de desempenho de cada visita, ADR 0023), `admin/*` (`users` com `ban`, `unban` e `dp`; `matches/:id/finish`; `actions`; `bug_reports`; `settings`; `vitals`; `confirmation`).
 
 ### 5.7 Modelo de dados
 - **Contas:** `users` (e-mail, apelido, faixa de idade, nível, DP ganho, papel, banimento); `sessions`; `player_records` (vitórias, derrotas e empates contra jogadores e personagens, desistências); `character_wins`.
@@ -260,7 +260,7 @@ React (Vercel) ──HTTP /api──▶ Rails 8 API (container na Vercel) ──
 - **Coleção:** `collection_cards` (jogador, carta, quantidade); `decks` + `deck_cards` (Main e Extra, Destiny); `user_challenges`, `mission_completions` e `code_unlocks`.
 - **Economia:** `dp_transactions` (`reason`, `amount`, `balance_after`, `ref` polimórfica, `key`); `pack_openings` (semente, cartas); `card_conversions`.
 - **Partidas:** `rooms` + `room_players`; `matches` (sala, semente, status, vencedor, início e fim); `match_players` (time, deck do duelo); `match_responses` (`seq`, jogador, bytes).
-- **Operação:** `bug_reports`, `admin_actions` e `solid_cache_entries` (o cache do Rails no banco).
+- **Operação:** `bug_reports`, `admin_actions`, `web_vitals` (uma linha por visita, sem nada do jogador, por 28 dias) e `solid_cache_entries` (o cache do Rails no banco).
 
 ### 5.8 Front
 - React 19 + Vite + TypeScript, com o React Compiler. React Router (roteador de dados). TanStack Query para os dados da API.

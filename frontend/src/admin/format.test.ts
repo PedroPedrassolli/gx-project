@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { AdminAction, BugReportDetail } from "./api.ts";
 import { day } from "../dates.ts";
-import { banText, chances, change, issueMarkdown } from "./format.ts";
+import { banText, chances, change, issueMarkdown, vitalRating, vitalValue } from "./format.ts";
 
 const action = (kind: AdminAction["kind"], fields: Partial<AdminAction> = {}): AdminAction => ({
   id: 1,
@@ -169,5 +169,29 @@ test("report sem login, sem texto e sem contexto vira uma issue curta", () => {
       "",
       "[Abrir no admin](https://gx.example/admin/reports/12)",
     ].join("\n"),
+  );
+});
+
+test("as medidas aparecem em ms abaixo de 1 s, em segundos acima, e o CLS sem unidade", () => {
+  assert.deepEqual(
+    [
+      vitalValue("inp", 96.4),
+      vitalValue("lcp", 2310),
+      vitalValue("ttfb", 999.6),
+      vitalValue("cls", 0.0123),
+    ],
+    ["96 ms", "2,3 s", "1 s", "0,012"],
+  );
+});
+
+test("a nota segue as metas do Web Vitals: o limite do bom ainda é bom", () => {
+  assert.deepEqual(
+    [
+      vitalRating("lcp", 2500),
+      vitalRating("lcp", 2501),
+      vitalRating("inp", 500),
+      vitalRating("cls", 0.26),
+    ],
+    ["bom", "precisa melhorar", "precisa melhorar", "ruim"],
   );
 });

@@ -122,6 +122,8 @@ grande, campo simples) e os Tag Force.
   duplo manda uma resposta só, a pergunta sobre uma carta (efeito, posição) já abre com o
   texto dela, a carta sem imagem mostra o nome em vez de parecer virada para baixo, e o
   replay ganhou velocidade.
+- Desempenho em campo (GXP-183, ADR 0023): cada visita manda o LCP, o INP, o CLS, o FCP e o
+  TTFB num `sendBeacon` só, e o admin mostra o percentil 75 por tela.
 - Desempenho (GXP-164): o que chega depois não empurra o que já está na tela. A moldura
   espera a sessão (até 1 s) para desenhar a página junto com os avisos de e-mail, duelo e
   sala, e cada página com dados espera os primeiros antes de desenhar as partes de baixo

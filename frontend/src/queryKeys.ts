@@ -31,6 +31,7 @@ export const queryKeys = {
     reportList: (filters: object) => ["admin", "bug_reports", filters],
     newReports: ["admin", "bug_reports", "new"],
     report: (id: string) => ["admin", "bug_report", id],
+    vitals: (days: number, device: string) => ["admin", "vitals", days, device],
   },
 };
 

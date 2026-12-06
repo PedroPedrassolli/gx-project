@@ -1,6 +1,6 @@
 import { day, moment } from "../dates.ts";
 import { reasonLabel } from "../report/reasons.ts";
-import type { AdminAction, BugReportDetail, ReportState } from "./api.ts";
+import type { AdminAction, BugReportDetail, ReportState, VitalMetric } from "./api.ts";
 
 export { LEDGER } from "../account/ledger.ts";
 
@@ -130,4 +130,33 @@ export function issueMarkdown(report: BugReportDetail, appUrl: string, timeZone?
     lines.push("- Erros do console:", ...errors.map((item) => `  - ${item.message}`));
   lines.push("", `[Abrir no admin](${appUrl}/admin/reports/${report.id})`);
   return lines.join("\n");
+}
+
+export const VITALS: [VitalMetric, string][] = [
+  ["lcp", "LCP: o maior pedaço da tela aparece"],
+  ["inp", "INP: a tela responde ao toque"],
+  ["cls", "CLS: a tela pula"],
+  ["fcp", "FCP: o primeiro conteúdo aparece"],
+  ["ttfb", "TTFB: o servidor começa a responder"],
+];
+
+const VITAL_GOALS: Record<VitalMetric, [number, number]> = {
+  lcp: [2500, 4000],
+  inp: [200, 500],
+  cls: [0.1, 0.25],
+  fcp: [1800, 3000],
+  ttfb: [800, 1800],
+};
+
+export function vitalValue(metric: VitalMetric, value: number) {
+  if (metric === "cls") return value.toLocaleString("pt-BR", { maximumFractionDigits: 3 });
+  const ms = Math.round(value);
+  if (ms < 1000) return `${ms} ms`;
+  return `${(ms / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} s`;
+}
+
+export function vitalRating(metric: VitalMetric, value: number) {
+  const [good, poor] = VITAL_GOALS[metric];
+  if (value <= good) return "bom";
+  return value <= poor ? "precisa melhorar" : "ruim";
 }

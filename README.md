@@ -92,7 +92,8 @@ pg_restore --clean --if-exists --no-owner --dbname=gx_restaurado banco.dump
 - [Decisões (ADRs)](docs/adr/): engine, tempo real, licença, hospedagem e planos gratuitos,
   economia, dados do jogo, API do catálogo, contas, decks, salas, partidas, abuso,
   personagens, textos em português, front, admin, reports de problema, perfil, instalar na
-  tela inicial, infraestrutura, código sem comentários e as convenções de código.
+  tela inicial, infraestrutura, código sem comentários, as convenções de código e o Web Vitals
+  em campo.
 - [Segredos](docs/SEGREDOS.md): onde cada um fica, como trocar e o que fazer se vazar.
 - [Segurança](SECURITY.md): como avisar de uma falha.
 

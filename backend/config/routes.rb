@@ -35,6 +35,7 @@ Rails.application.routes.draw do
     resources :missions, only: :index
     post "realtime/token" => "realtime_tokens#create", as: :realtime_token
     resources :bug_reports, only: :create
+    resources :vitals, only: :create
     resources :characters, only: :index do
       post :duels, on: :member, action: :duel
       post :recipe, on: :member
@@ -69,6 +70,7 @@ Rails.application.routes.draw do
       end
       resources :actions, only: :index
       resources :bug_reports, only: %i[index show update]
+      resources :vitals, only: :index
       resources :settings, only: %i[index update destroy], param: :key
       resource :confirmation, only: :create
     end

@@ -115,6 +115,27 @@ export type Setting = {
   changed_at: string | null;
 };
 
+export type VitalMetric = "lcp" | "inp" | "cls" | "fcp" | "ttfb";
+
+export type VitalRow = {
+  route: string;
+  visits: number;
+  metrics: Record<VitalMetric, { p75: number | null; count: number }>;
+};
+
+export function useVitals(days: number, device: string) {
+  return useQuery({
+    queryKey: queryKeys.admin.vitals(days, device),
+    queryFn: async () =>
+      (
+        await request<{ data: VitalRow[] }>(
+          "GET",
+          `/api/admin/vitals?${new URLSearchParams(device ? { days: String(days), device } : { days: String(days) })}`,
+        )
+      ).data,
+  });
+}
+
 export function useSettings() {
   return useQuery({
     queryKey: queryKeys.admin.settings,

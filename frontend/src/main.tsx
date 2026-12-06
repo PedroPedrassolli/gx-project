@@ -90,6 +90,9 @@ const AdminReportPage = lazy(() =>
 const AdminActionsPage = lazy(() =>
   import("./admin/AdminPages.tsx").then((m) => ({ default: m.AdminActionsPage })),
 );
+const AdminVitalsPage = lazy(() =>
+  import("./admin/AdminVitalsPage.tsx").then((m) => ({ default: m.AdminVitalsPage })),
+);
 const TermsPage = lazy(() =>
   import("./legal/LegalPages.tsx").then((m) => ({ default: m.TermsPage })),
 );
@@ -189,6 +192,11 @@ const router = createBrowserRouter(
         element={<AdminReportPage />}
       />
       <Route path="admin/jogo" handle={{ title: "Admin: jogo" }} element={<AdminGamePage />} />
+      <Route
+        path="admin/desempenho"
+        handle={{ title: "Admin: desempenho" }}
+        element={<AdminVitalsPage />}
+      />
       <Route path="termos" handle={{ title: "Termos de uso" }} element={<TermsPage />} />
       <Route
         path="privacidade"
@@ -199,6 +207,9 @@ const router = createBrowserRouter(
     </Route>,
   ),
 );
+
+const landing = router.state.matches;
+import("./vitals.ts").then(({ watchVitals }) => watchVitals(landing)).catch(() => undefined);
 
 const root = document.getElementById("root");
 if (!root) throw new Error("elemento #root não encontrado no index.html");

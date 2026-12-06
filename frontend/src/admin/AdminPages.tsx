@@ -55,6 +55,7 @@ export function AdminNav() {
       </NavLink>
       <NavLink to="/admin/jogo">Jogo</NavLink>
       <NavLink to="/admin/historico">Histórico</NavLink>
+      <NavLink to="/admin/desempenho">Desempenho</NavLink>
     </nav>
   );
 }

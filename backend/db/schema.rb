@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_160000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -416,6 +416,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_180000) do
     t.check_constraint "role::text = ANY (ARRAY['player'::character varying, 'admin'::character varying]::text[])", name: "users_role_check"
   end
 
+
+  create_table "web_vitals", force: :cascade do |t|
+    t.string "route", null: false
+    t.string "device", null: false
+    t.integer "lcp"
+    t.integer "inp"
+    t.float "cls"
+    t.integer "fcp"
+    t.integer "ttfb"
+    t.datetime "created_at", null: false
+    t.index ["created_at"], name: "index_web_vitals_on_created_at"
+    t.check_constraint "char_length(route::text) >= 1 AND char_length(route::text) <= 80", name: "web_vitals_route_check"
+    t.check_constraint "cls >= 0::double precision AND cls <= 10::double precision", name: "web_vitals_cls_check"
+    t.check_constraint "device::text = ANY (ARRAY['mobile'::character varying, 'desktop'::character varying]::text[])", name: "web_vitals_device_check"
+    t.check_constraint "fcp >= 0 AND fcp <= 60000", name: "web_vitals_fcp_check"
+    t.check_constraint "inp >= 0 AND inp <= 60000", name: "web_vitals_inp_check"
+    t.check_constraint "lcp >= 0 AND lcp <= 60000", name: "web_vitals_lcp_check"
+    t.check_constraint "num_nonnulls(lcp, inp, cls, fcp, ttfb) > 0", name: "web_vitals_metrics_check"
+    t.check_constraint "ttfb >= 0 AND ttfb <= 60000", name: "web_vitals_ttfb_check"
+  end
   add_foreign_key "admin_actions", "bug_reports", on_delete: :nullify
   add_foreign_key "admin_actions", "matches", on_delete: :nullify
   add_foreign_key "admin_actions", "users", column: "admin_id", on_delete: :nullify
