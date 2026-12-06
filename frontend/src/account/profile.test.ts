@@ -31,5 +31,10 @@ test("a barra do nível mostra quanto falta, e no nível máximo não tem barra"
     span: 300,
     missing: 0,
   });
+  assert.deepEqual(levelProgress({ earned: 6000, from: 22800, to: 24000 }), {
+    done: 0,
+    span: 1200,
+    missing: 18000,
+  });
   assert.equal(levelProgress(null), null);
 });

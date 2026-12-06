@@ -1,6 +1,6 @@
 module Economy
   module Level
-    DP_PER_LEVEL = 300
+    DP_PER_LEVEL = 1200
     MAX = 99
 
     module_function
