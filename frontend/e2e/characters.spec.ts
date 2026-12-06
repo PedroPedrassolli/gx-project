@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { expectAccessible, mockSession } from "./support.ts";
+import { expectAccessible, mockSession, apiError, mockCatalog } from "./support.ts";
 
 const character = (
   id: string,
@@ -63,17 +63,12 @@ test("o deck do personagem vencido vira receita: cria o deck e diz o que falta, 
 }) => {
   await mockSession(page, { loggedIn: true });
   await mockCharacters(page);
-  await page.route("**/api/cards", (route) =>
-    route.fulfill({
-      json: {
-        data: [
-          { id: 1, name: "Big Koala", card_type: "Monster" },
-          { id: 2, name: "Des Koala", card_type: "Monster" },
-        ],
-      },
-    }),
-  );
-  await page.route("**/api/packs", (route) => route.fulfill({ json: { data: [] } }));
+  await mockCatalog(page, {
+    cards: [
+      { id: 1, name: "Big Koala", card_type: "Monster" },
+      { id: 2, name: "Des Koala", card_type: "Monster" },
+    ],
+  });
   // Faltam 1 Big Koala, que sai num pacote, e 2 Des Koala, que não sai em nenhum (GXP-154).
   const recipe = {
     deck_id: 7,
@@ -167,9 +162,7 @@ test("duelar abre o modal do deck e começa o duelo com o deck escolhido", async
     body = route.request().postDataJSON();
     return route.fulfill({ status: 201, json: { data: { match_id: 77 } } });
   });
-  await page.route("**/api/matches/77", (route) =>
-    route.fulfill({ status: 404, json: { error: { status: 404, message: "Não encontrado." } } }),
-  );
+  await page.route("**/api/matches/77", (route) => route.fulfill(apiError(404, "Não encontrado.")));
   await page.goto("/personagens");
 
   await page.getByRole("button", { name: "Duelar contra Syrus" }).click();
@@ -296,9 +289,7 @@ test("com uma sala aberta, duelar pergunta antes do modal do deck e manda trocar
     body = route.request().postDataJSON();
     return route.fulfill({ status: 201, json: { data: { match_id: 77 } } });
   });
-  await page.route("**/api/matches/77", (route) =>
-    route.fulfill({ status: 404, json: { error: { status: 404, message: "Não encontrado." } } }),
-  );
+  await page.route("**/api/matches/77", (route) => route.fulfill(apiError(404, "Não encontrado.")));
   await page.goto("/personagens");
 
   await page.getByRole("button", { name: "Duelar contra Syrus" }).click();

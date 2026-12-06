@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { expectAccessible, mockSession } from "./support.ts";
+import { expectAccessible, mockSession, apiError, mockCatalog } from "./support.ts";
 
 const cards = [
   { id: 1, name: "Dark Magician", name_pt: "Mago Negro", card_type: "Monster", image: 46986414 },
@@ -79,8 +79,7 @@ async function mockShop(page: Page, images: string[] = [], failFirst = false) {
     return route.fulfill({ contentType: "image/png", body: PIXEL });
   });
   await mockSession(page, { loggedIn: true });
-  await page.route("**/api/cards", (route) => route.fulfill({ json: { data: cards } }));
-  await page.route("**/api/packs", (route) => route.fulfill({ json: { data: packs } }));
+  await mockCatalog(page, { cards, packs });
   await page.route("**/api/shop", (route) => route.fulfill({ json: { data: shop } }));
   await page.route("**/api/shop/seen", (route) => route.fulfill({ status: 204 }));
   const sent: unknown[] = [];
@@ -374,10 +373,7 @@ test("o código secreto se monta nos botões e libera o pacote", async ({ page }
     if (body.code === "↑↓") {
       return route.fulfill({ status: 201, json: { data: { packs: ["Midday Constellation"] } } });
     }
-    return route.fulfill({
-      status: 422,
-      json: { error: { status: 422, message: "Esse código não libera nada." } },
-    });
+    return route.fulfill(apiError(422, "Esse código não libera nada."));
   });
   await page.goto("/loja");
 

@@ -1,5 +1,11 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
-import { expectAccessible, mockSession } from "./support.ts";
+import {
+  expectAccessible,
+  mockSession,
+  apiError,
+  mockCatalog,
+  withoutRealtime,
+} from "./support.ts";
 
 const CARDS = [
   {
@@ -80,15 +86,8 @@ const STATE = {
 // Partida falsa, sem tempo real (o token responde 503): a tela consulta a mesa.
 async function mockMatch(page: Page) {
   let current = structuredClone(STATE);
-  await page.route("**/api/realtime/token", (route) =>
-    route.fulfill({
-      status: 503,
-      json: { error: { status: 503, message: "O tempo real está desligado." } },
-    }),
-  );
-  await page.route("**/api/cards", (route) => route.fulfill({ json: { data: CARDS } }));
-  await page.route("**/api/packs", (route) => route.fulfill({ json: { data: [] } }));
-  await page.route("**/api/cards/details", (route) => route.fulfill({ json: { data: DETAILS } }));
+  await withoutRealtime(page);
+  await mockCatalog(page, { cards: CARDS, details: DETAILS });
   await page.route("**/api/matches/5", (route) => route.fulfill({ json: { data: current } }));
   return { set: (next: unknown) => (current = next as typeof STATE) };
 }
@@ -343,10 +342,7 @@ test("revanche: um clique deixa pronto com o mesmo deck e volta para a sala", as
   await page.route("**/api/rooms/ABC234/ready", (route) => {
     sent.push(route.request().postDataJSON());
     if (closed) {
-      return route.fulfill({
-        status: 404,
-        json: { error: { status: 404, message: "Não encontrado." } },
-      });
+      return route.fulfill(apiError(404, "Não encontrado."));
     }
     return route.fulfill({ json: { data: room } });
   });
@@ -674,10 +670,7 @@ test("o resultado leva ao replay; antes do fim, o replay avisa que não está pr
   const match = await mockMatch(page);
   match.set({ ...STATE, status: "finished", winner_team: 0, finish_reason: "surrender" });
   await page.route(/\/api\/matches\/5\/replay/, (route) =>
-    route.fulfill({
-      status: 409,
-      json: { error: { status: 409, message: "O replay fica pronto quando o duelo acaba." } },
-    }),
+    route.fulfill(apiError(409, "O replay fica pronto quando o duelo acaba.")),
   );
   await page.goto("/duelo/5");
   await page.getByRole("link", { name: "Ver o replay" }).click();
@@ -938,10 +931,7 @@ async function mockPrompt(
   await page.route("**/api/matches/5/responses", (route) => {
     sent.push(route.request().postDataJSON());
     if (reply.status !== 200) {
-      return route.fulfill({
-        status: reply.status,
-        json: { error: { status: reply.status, message: "Essa jogada não vale agora." } },
-      });
+      return route.fulfill(apiError(reply.status, "Essa jogada não vale agora."));
     }
     return route.fulfill({ json: { data: { ...STATE, seq: 4 } } });
   });
@@ -1362,10 +1352,7 @@ test("toque duplo rápido manda uma resposta só, sem aviso de jogada recusada",
     const body = route.request().postDataJSON();
     sent.push(body);
     if (body.seq !== current.seq) {
-      return route.fulfill({
-        status: 409,
-        json: { error: { status: 409, message: "Essa jogada não vale agora." } },
-      });
+      return route.fulfill(apiError(409, "Essa jogada não vale agora."));
     }
     current = asking(4, "Atacar diretamente?");
     return route.fulfill({ json: { data: current } });
@@ -1404,10 +1391,7 @@ test("com a mesa em duas abas, a resposta da aba atrasada avisa e mostra a mesa 
     await tab.route("**/api/matches/5", (route) => route.fulfill({ json: { data: current } }));
     await tab.route("**/api/matches/5/responses", (route) => {
       if (route.request().postDataJSON().seq !== current.seq) {
-        return route.fulfill({
-          status: 409,
-          json: { error: { status: 409, message: "A mesa mudou: confira e jogue de novo." } },
-        });
+        return route.fulfill(apiError(409, "A mesa mudou: confira e jogue de novo."));
       }
       current = asking(4, "Atacar diretamente?");
       return route.fulfill({ json: { data: current } });

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { expectAccessible, mockSession } from "./support.ts";
+import { expectAccessible, mockSession, apiError, mockCatalog } from "./support.ts";
 
 const cards = [
   {
@@ -56,10 +56,7 @@ const collection = {
 
 async function mockDeckApi(page: Page) {
   await mockSession(page, { loggedIn: true });
-  await page.route("**/api/cards", (route) =>
-    route.fulfill({ json: { data: cards, meta: { total: 3 } } }),
-  );
-  await page.route("**/api/packs", (route) => route.fulfill({ json: { data: [] } }));
+  await mockCatalog(page, { cards });
   await page.route("**/api/collection", (route) => route.fulfill({ json: collection }));
   await page.route("**/api/decks/7", (route) => {
     if (route.request().method() === "GET") return route.fulfill({ json: { data: deck } });
@@ -97,9 +94,7 @@ async function mockDeckApi(page: Page) {
       },
     }),
   );
-  await page.route("**/api/decks/99", (route) =>
-    route.fulfill({ status: 404, json: { error: { status: 404, message: "Não encontrado." } } }),
-  );
+  await page.route("**/api/decks/99", (route) => route.fulfill(apiError(404, "Não encontrado.")));
 }
 
 test.beforeEach(async ({ page }) => mockDeckApi(page));

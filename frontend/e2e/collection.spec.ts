@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectAccessible, mockSession } from "./support.ts";
+import { expectAccessible, mockSession, mockCatalog } from "./support.ts";
 
 const cards = [
   {
@@ -51,9 +51,7 @@ test("vindo da loja, a coleção abre no pacote e em Todas, com as que faltam ap
   page,
 }) => {
   await mockSession(page, { loggedIn: true });
-  await page.route("**/api/cards", (route) =>
-    route.fulfill({ json: { data: cards, meta: { total: 3 } } }),
-  );
+  await mockCatalog(page, { cards, packs: [{ id: 10, name: "Pack A" }] });
   // As cartas do Pack A: o Mago Negro, que o jogador tem, e o Pote da Ganância, que falta.
   await page.route(/\/api\/cards\?pack=10$/, (route) =>
     route.fulfill({
@@ -64,9 +62,6 @@ test("vindo da loja, a coleção abre no pacote e em Todas, com as que faltam ap
         ],
       },
     }),
-  );
-  await page.route("**/api/packs", (route) =>
-    route.fulfill({ json: { data: [{ id: 10, name: "Pack A" }] } }),
   );
   await page.route("**/api/collection", (route) => route.fulfill({ json: collection }));
   await page.goto("/colecao?pacote=10&ver=todas");
@@ -81,19 +76,13 @@ test("vindo da loja, a coleção abre no pacote e em Todas, com as que faltam ap
 
 test("mostra só as cartas do jogador, com as cópias e o progresso", async ({ page }) => {
   await mockSession(page, { loggedIn: true });
-  await page.route("**/api/cards", (route) =>
-    route.fulfill({ json: { data: cards, meta: { total: 3 } } }),
-  );
-  await page.route("**/api/packs", (route) =>
-    route.fulfill({
-      json: {
-        data: [
-          { id: 10, name: "Pack A" },
-          { id: 11, name: "Pack B" },
-        ],
-      },
-    }),
-  );
+  await mockCatalog(page, {
+    cards,
+    packs: [
+      { id: 10, name: "Pack A" },
+      { id: 11, name: "Pack B" },
+    ],
+  });
   await page.route("**/api/collection", (route) => route.fulfill({ json: collection }));
   await page.goto("/");
   await page

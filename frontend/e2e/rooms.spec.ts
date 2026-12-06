@@ -1,5 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
-import { expectAccessible, mockSession, PLAYER } from "./support.ts";
+import {
+  expectAccessible,
+  mockSession,
+  PLAYER,
+  apiError,
+  mockCatalog,
+  withoutRealtime,
+} from "./support.ts";
 
 type Room = {
   code: string;
@@ -56,12 +63,7 @@ const DECKS = [
 // API falsa das salas, sem tempo real (o token responde 503): a tela consulta a sala.
 async function mockRoom(page: Page, room: Room = ROOM) {
   let current: Room = structuredClone(room);
-  await page.route("**/api/realtime/token", (route) =>
-    route.fulfill({
-      status: 503,
-      json: { error: { status: 503, message: "O tempo real está desligado." } },
-    }),
-  );
+  await withoutRealtime(page);
   await page.route("**/api/decks", (route) => route.fulfill({ json: { data: DECKS } }));
   await page.route("**/api/rooms/ABC234", (route) => route.fulfill({ json: { data: current } }));
   await page.route("**/api/rooms/ABC234/join", (route) => {
@@ -98,8 +100,7 @@ test("mostra os lugares e as opções, e fica pronto com um deck", async ({ page
   await mockRoom(page);
   // Enquanto a sala espera, o catálogo do duelo já vem.
   const catalog = page.waitForRequest("**/api/cards");
-  await page.route("**/api/cards", (route) => route.fulfill({ json: { data: [] } }));
-  await page.route("**/api/packs", (route) => route.fulfill({ json: { data: [] } }));
+  await mockCatalog(page);
   await page.goto("/salas/abc234");
   await catalog;
 
@@ -237,7 +238,7 @@ test("quem abre o link de uma sala entra nela", async ({ page }) => {
 test("sala que não existe avisa", async ({ page }) => {
   await mockRoom(page);
   await page.route("**/api/rooms/ZZZ999", (route) =>
-    route.fulfill({ status: 404, json: { error: { status: 404, message: "Não encontrado." } } }),
+    route.fulfill(apiError(404, "Não encontrado.")),
   );
   await page.goto("/salas/ZZZ999");
 
@@ -501,10 +502,7 @@ test("com a sala aberta em outra aba, o servidor recusa, a tela pergunta e tenta
     joins.push(body);
     if (body?.replace) return route.fallback();
     session.setRoom({ code: "XYZ789", owner: true, status: "waiting" });
-    return route.fulfill({
-      status: 409,
-      json: { error: { status: 409, message: "Você já está na sala XYZ789." } },
-    });
+    return route.fulfill(apiError(409, "Você já está na sala XYZ789."));
   });
   await page.goto("/salas/ABC234");
 
@@ -564,7 +562,7 @@ test("a sala mostra quando fecha sozinha, e quem fica na sala que sumiu volta pa
 
   await expect(page.getByText("Se ninguém mexer nela, a sala fecha sozinha em")).toBeVisible();
   await page.route("**/api/rooms/ABC234", (route) =>
-    route.fulfill({ status: 404, json: { error: { status: 404, message: "Não encontrado." } } }),
+    route.fulfill(apiError(404, "Não encontrado.")),
   );
   await expect(page).toHaveURL("/salas", { timeout: 10_000 });
   await expect(page.getByText("A sala fechou.")).toBeVisible();
