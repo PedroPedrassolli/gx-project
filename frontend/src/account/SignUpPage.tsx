@@ -3,7 +3,8 @@ import { MaintenanceNotice, useMaintenance } from "../Maintenance.tsx";
 import { Link } from "react-router";
 import { ApiError } from "../api.ts";
 import { useSignUp } from "./session.ts";
-import { sentence, TextField, useFirstErrorFocus } from "./TextField.tsx";
+import { TextField, useFirstErrorFocus } from "./TextField.tsx";
+import { sentence } from "../format.ts";
 import { SPAM_HINT } from "./spamHint.ts";
 
 const EMPTY = { email: "", password: "", nickname: "", birth_date: "" };

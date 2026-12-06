@@ -1,5 +1,5 @@
 import { CHAIN_MODES, type ChainMode } from "./chainSetting.ts";
-import { MOTIONS, type Motion } from "./motion.ts";
+import { MOTIONS, type Motion } from "./motionSetting.ts";
 
 export function DuelSettings(props: {
   motion: Motion;

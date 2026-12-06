@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import type { Frame, MatchState } from "./api.ts";
-import { lastId, type Motion } from "./motion.ts";
+import { lastId } from "./motion.ts";
+import type { Motion } from "./motionSetting.ts";
 import { SEEN_STEP } from "../browserData.ts";
 
 const STEP_MS: Record<Motion, number> = { normal: 700, fast: 350, off: 0 };
