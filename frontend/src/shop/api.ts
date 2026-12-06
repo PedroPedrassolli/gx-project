@@ -42,7 +42,7 @@ export async function redeemCode(code: string) {
 export type Converter = {
   min: number;
   max: number;
-  cards: { card_id: number; quantity: number }[];
+  cards: { card_id: number; quantity: number; kept: number }[];
 };
 
 export function useConverter(enabled: boolean) {

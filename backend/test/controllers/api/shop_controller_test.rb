@@ -132,7 +132,8 @@ class Api::ShopControllerTest < ActionDispatch::IntegrationTest
 
       data = response.parsed_body["data"]
       assert_equal [ 10, 99 ], data.values_at("min", "max")
-      assert_equal [ { "card_id" => trap_hole.id, "quantity" => 7 }, { "card_id" => assailant.id, "quantity" => 5 } ], data["cards"].sort_by { |card| -card["quantity"] }
+      assert_equal [ { "card_id" => trap_hole.id, "quantity" => 7, "kept" => 1 }, { "card_id" => assailant.id, "quantity" => 5, "kept" => 1 } ],
+                   data["cards"].sort_by { |card| -card["quantity"] }
 
       get converter_group_api_shop_path(10)
       assert_equal Card.where(name: [ "Trap Hole", "Ancient Gear" ]).order(:id).ids, response.parsed_body.dig("data", "cards")

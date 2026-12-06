@@ -10,8 +10,8 @@ const cards = [
 async function mockConverter(
   page: Page,
   spare = [
-    { card_id: 1, quantity: 7 },
-    { card_id: 2, quantity: 5 },
+    { card_id: 1, quantity: 7, kept: 1 },
+    { card_id: 2, quantity: 5, kept: 1 },
   ],
 ) {
   await mockSession(page, { loggedIn: true });
@@ -120,8 +120,8 @@ test("sem repetidas, manda para a loja; a loja leva ao conversor", async ({ page
 
 test("não passa do máximo: Todas completa até 99 e o + desativa", async ({ page }) => {
   await mockConverter(page, [
-    { card_id: 1, quantity: 70 },
-    { card_id: 2, quantity: 40 },
+    { card_id: 1, quantity: 70, kept: 1 },
+    { card_id: 2, quantity: 40, kept: 1 },
   ]);
   await page.goto("/loja/conversor");
 
@@ -132,4 +132,75 @@ test("não passa do máximo: Todas completa até 99 e o + desativa", async ({ pa
   );
   await expect(page.getByRole("button", { name: "Uma a mais de Pote da Ganância" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Converter 99 cartas" })).toBeEnabled();
+});
+
+test("escolher sozinho junta N repetidas, começando pelas que mais sobram, e converte", async ({
+  page,
+}) => {
+  const sent = await mockConverter(page);
+  await page.goto("/loja/conversor");
+
+  await page.getByRole("spinbutton", { name: "Escolher sozinho" }).fill("10");
+  await page.getByRole("button", { name: "Escolher", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "escolhidas" })).toHaveText(
+    "10 cartas escolhidas.",
+  );
+  await page.getByRole("button", { name: "Converter 10 cartas" }).click();
+  await expect(page.getByRole("heading", { name: "Você trocou 10 cartas por:" })).toBeVisible();
+  expect(sent[0]).toMatchObject({
+    cards: [
+      { id: 1, quantity: 7 },
+      { id: 2, quantity: 3 },
+    ],
+  });
+});
+
+test("filtros: guardar 3 cópias, buscar pelo nome, tipo e tocar na carta para somar uma", async ({
+  page,
+}) => {
+  await mockConverter(page, [
+    { card_id: 1, quantity: 7, kept: 1 },
+    { card_id: 2, quantity: 2, kept: 1 },
+    { card_id: 3, quantity: 4, kept: 2 },
+  ]);
+  await page.goto("/loja/conversor");
+  const items = page.locator("ul.converter-cards").getByRole("listitem");
+
+  await page.getByRole("button", { name: "Todas as 7 repetidas de Mago Negro" }).click();
+  await page.getByRole("combobox", { name: "Guardar" }).selectOption("3");
+  await expect(items).toHaveText([/Mago Negro5 repetidas/, /Buraco Armadilha3 repetidas/]);
+  await expect(page.getByRole("status").filter({ hasText: "escolhidas" })).toHaveText(
+    "5 cartas escolhidas. Faltam 5.",
+  );
+
+  await page.getByRole("combobox", { name: "Tipo" }).selectOption("Trap");
+  await expect(items).toHaveCount(1);
+  await page.getByRole("button", { name: /^Buraco Armadilha/ }).click();
+  await expect(page.getByRole("group", { name: "Cópias de Buraco Armadilha" })).toContainText("1");
+
+  await page.getByRole("combobox", { name: "Tipo" }).selectOption("");
+  await page.getByRole("searchbox", { name: "Buscar" }).fill("mago");
+  await expect(items).toHaveText([/Mago Negro/]);
+  await page.getByRole("searchbox", { name: "Buscar" }).fill("xyz");
+  await expect(page.getByText("Nenhuma repetida com esses filtros.")).toBeVisible();
+  await expectAccessible(page);
+});
+
+test.describe("no celular", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("escolher sozinho avisa quando há menos repetidas que o pedido", async ({ page }) => {
+    await mockConverter(page);
+    await page.goto("/loja/conversor");
+
+    await page.getByRole("spinbutton", { name: "Escolher sozinho" }).fill("50");
+    await page.getByRole("button", { name: "Escolher", exact: true }).tap();
+    await expect(page.getByText("Só há 12 repetidas com esses filtros.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Converter 12 cartas" })).toBeEnabled();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    await expectAccessible(page);
+  });
 });

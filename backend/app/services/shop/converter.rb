@@ -3,13 +3,15 @@ module Shop
     class Invalid < StandardError; end
     RANGE = 10..99
 
-    def self.spare(user)
+    def self.stock(user)
       owned = user.collection_cards.pluck(:card_id, :quantity)
       kept = Hash.new(1)
       DeckCard.joins(:deck).where(decks: { user_id: user.id }).group(:deck_id, :card_id).sum(:quantity)
               .each { |(_deck, card_id), quantity| kept[card_id] = [ kept[card_id], quantity ].max }
-      owned.filter_map { |card_id, quantity| [ card_id, quantity - kept[card_id] ] if quantity > kept[card_id] }.to_h
+      owned.filter_map { |card_id, quantity| { card_id:, quantity: quantity - kept[card_id], kept: kept[card_id] } if quantity > kept[card_id] }
     end
+
+    def self.spare(user) = stock(user).to_h { |card| card.values_at(:card_id, :quantity) }
 
     def initialize(user, cards, key:)
       @user = user
