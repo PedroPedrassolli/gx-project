@@ -52,7 +52,7 @@ O que cada um faz, quando roda e do que precisa (antes nos comentários deles; A
 
 - **CI** (`ci.yml`): todo push na `main` e todo PR. Testes, lint e segurança do backend, da
   engine, do container e do front, em jobs paralelos: o backend, o duelo de ponta a ponta, o
-  container, o front (lint, tipos, unitários, build e orçamento) e o e2e do front em duas
+  container, o front (lint, tipos, unitários, build e orçamento) e o e2e do front em três
   partes (`--shard`). A engine compilada e o Chromium do Playwright ficam no cache do Actions
   pela versão (`.github/actions/engine` e `.github/actions/playwright`): só compila ou baixa
   quando a versão muda. Todo job tem timeout e só lê o código; um push novo cancela a execução
