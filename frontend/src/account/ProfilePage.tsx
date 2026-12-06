@@ -20,13 +20,12 @@ import {
 import { SESSION_KEY, useForgetAccount, useLogOut, useSession } from "./session.ts";
 import { TextField, useFirstErrorFocus } from "./TextField.tsx";
 import { InstallApp } from "../install/InstallApp.tsx";
+import { formatNumber } from "../format.ts";
 
 const AGE_GROUPS = { "13-17": "13 a 17 anos", "18+": "18 anos ou mais" };
 
-const number = (value: number) => value.toLocaleString("pt-BR");
-
 const count = (value: number, one: string, many: string) =>
-  `${number(value)} ${value === 1 ? one : many}`;
+  `${formatNumber(value)} ${value === 1 ? one : many}`;
 
 const results = (side: Profile["record"]["player"]) =>
   `${count(side.wins, "vitória", "vitórias")}, ${count(side.losses, "derrota", "derrotas")} e ${count(side.draws, "empate", "empates")}`;
@@ -175,7 +174,7 @@ function ProfileHead(props: { user: User; profile: Profile | undefined }) {
       <p className="profile-name">{user.nickname}</p>
       <p className="profile-chips">
         <span className="level-chip">Nível {user.level}</span>
-        <span className="wallet-chip">{number(user.dp)} DP</span>
+        <span className="wallet-chip">{formatNumber(user.dp)} DP</span>
       </p>
       {profile && (
         <div className="profile-more">
@@ -184,7 +183,7 @@ function ProfileHead(props: { user: User; profile: Profile | undefined }) {
             <p className="profile-level">
               <progress value={progress.done} max={progress.span} aria-hidden="true" />
               <span>
-                {number(progress.missing)} DP de duelos para o nível {user.level + 1}
+                {formatNumber(progress.missing)} DP de duelos para o nível {user.level + 1}
               </span>
             </p>
           ) : (
@@ -268,7 +267,7 @@ function DuelRecord({ profile }: { profile: Profile }) {
           <dl className="profile-stats">
             <div>
               <dt>Duelos</dt>
-              <dd>{number(totals.duels)}</dd>
+              <dd>{formatNumber(totals.duels)}</dd>
             </div>
             <div>
               <dt>Vitórias</dt>
@@ -276,15 +275,15 @@ function DuelRecord({ profile }: { profile: Profile }) {
             </div>
             <div>
               <dt>Sequência de vitórias</dt>
-              <dd>{number(record.streak)}</dd>
+              <dd>{formatNumber(record.streak)}</dd>
             </div>
             <div>
               <dt>Melhor sequência</dt>
-              <dd>{number(record.best_streak)}</dd>
+              <dd>{formatNumber(record.best_streak)}</dd>
             </div>
             <div>
               <dt>Desistências</dt>
-              <dd>{number(record.surrenders)}</dd>
+              <dd>{formatNumber(record.surrenders)}</dd>
             </div>
           </dl>
           <ul className="profile-results">
@@ -327,8 +326,8 @@ function Progress({ profile }: { profile: Profile }) {
           <Link to="/desafios">Desafios</Link>: {challenges.done} de {challenges.total}
         </li>
         <li>
-          <Link to="/colecao">Coleção</Link>: {number(collection.owned)} de{" "}
-          {number(collection.cards)} cartas ({collection.percent.toLocaleString("pt-BR")}%)
+          <Link to="/colecao">Coleção</Link>: {formatNumber(collection.owned)} de{" "}
+          {formatNumber(collection.cards)} cartas ({collection.percent.toLocaleString("pt-BR")}%)
         </li>
         <li>
           <Link to="/decks">Decks</Link>: {profile.decks}
@@ -354,13 +353,13 @@ function DpHistory() {
             <span>
               <strong>
                 {row.amount > 0 ? "+" : ""}
-                {number(row.amount)} DP
+                {formatNumber(row.amount)} DP
               </strong>
               : {LEDGER[row.reason] ?? row.reason}
               {row.note && ` (${row.note})`}
             </span>
             <span className="hint">
-              Saldo {number(row.balance_after)} DP, em {moment(row.created_at)}
+              Saldo {formatNumber(row.balance_after)} DP, em {moment(row.created_at)}
             </span>
           </li>
         ))}
