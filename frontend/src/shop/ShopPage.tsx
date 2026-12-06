@@ -101,6 +101,13 @@ export function ShopPage() {
             <p className="pack-price">
               {formatNumber(pack.price)} DP, {pack.cards_per_pack} cartas
             </p>
+            {pack.ultra_left ? (
+              <p className="pack-pity">
+                {pack.ultra_left === 1
+                  ? "Ultra rara garantida no próximo pacote"
+                  : `Ultra rara garantida em até ${pack.ultra_left} pacotes`}
+              </p>
+            ) : null}
             {pack.card_count > 0 && (
               <p className="pack-missing">
                 <Link to={`/colecao?pacote=${pack.id}&ver=todas`}>

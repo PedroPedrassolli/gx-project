@@ -63,4 +63,13 @@ class Shop::DrawTest < ActiveSupport::TestCase
 
     assert_equal drawn.pluck(:id).to_set, owned
   end
+
+  it "sem ultra rara há muitos pacotes, a última carta vira ultra rara cada vez mais, até ser garantida no 20º" do
+    lasts = ->(pity, by_rarity = BY_RARITY) { Array.new(4_000) { |seed| Shop::Draw.call(by_rarity, 5, Random.new(seed), pity:).last[:rarity] } }
+
+    assert_equal [ "ultra_rare" ], lasts.call(20).uniq
+    assert_in_delta 0.08 + (0.92 * 5 / 9), lasts.call(16).count("ultra_rare") / 4_000.0, 0.03
+    assert_in_delta 0.08, lasts.call(11).count("ultra_rare") / 4_000.0, 0.02
+    assert_not_includes lasts.call(20, BY_RARITY.except("ultra_rare")), "ultra_rare"
+  end
 end

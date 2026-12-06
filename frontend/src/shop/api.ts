@@ -14,6 +14,7 @@ export type ShopPack = {
   new: boolean;
   card_count: number;
   missing: number;
+  ultra_left: number | null;
 };
 
 export type Shop = { balance: number; level: number; packs: ShopPack[] };
