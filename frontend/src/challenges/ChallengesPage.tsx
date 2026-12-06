@@ -42,7 +42,7 @@ export function ChallengesPage() {
   const list = data?.challenges.filter((challenge) => !onlyMissing || !challenge.done) ?? [];
 
   return (
-    <main className="page narrow">
+    <main className="page challenges-page">
       <h1>Missões e desafios</h1>
       {missions.isError && (
         <LoadError
