@@ -85,11 +85,14 @@ grande, campo simples) e os Tag Force.
   salas abertas; os personagens viram uma escada com a carta do prêmio; a sala aberta e o
   lugar na sala de espera mostram o avatar que cada um escolheu no perfil (GXP-207), com o anel
   holográfico de quem está pronto.
-- **Computador (GXP-213, 06/12/2026):** telas de lista e grade usam a largura do computador
-  (Jogar, Decks e Replays até 64rem; Perfil, Desafios e Conversor até 72rem), com grades que se
-  ajustam: o perfil vira duas colunas a partir de 64rem, os desafios ficam em duas colunas, as
-  salas abertas lado a lado e o "Ver replay" na mesma linha do duelo. Texto corrido continua
-  com no máximo ~44rem de largura. O celular não muda.
+- **Computador (GXP-213 e GXP-216, 06/12/2026):** telas de lista e grade usam a largura do
+  computador (Jogar, Decks, Replays, Perfil e Desafios até 64rem; Conversor até 72rem). Perfil
+  e Desafios são blocos com o fundo e a borda do tema, alinhados em grade, sem coluna solta:
+  no perfil, o cabeçalho, os Duelos (as 5 contagens numa linha), Progresso e Extrato lado a
+  lado com a mesma altura e a Conta em três partes; nos desafios, as missões ocupam a linha
+  toda e a lista fica num bloco com o progresso e o filtro, em duas colunas. Salas abertas lado
+  a lado e o "Ver replay" na mesma linha do duelo. Texto corrido continua com no máximo ~44rem.
+  O início não mostra mais o andamento das fases (pedido do Pedro).
 - Na mesa (GXP-135), os seus PV ficam grandes e com brilho e a sua mão, maior que a do outro.
   No computador, a mesa usa a largura toda da tela e a faixa das fases (com os botões da vez e
   a corrente) vai para a coluna da direita, acima do histórico; no celular, continua no meio
