@@ -1,6 +1,5 @@
 import type { Prompt } from "./api.ts";
 
-// Os textos do próprio jogo para a dica do que escolher (HINTMSG_* do constant.lua).
 const HINTS: Record<number, string> = {
   500: "Escolha a carta para oferecer como Tributo",
   501: "Escolha a carta para descartar",
@@ -63,14 +62,9 @@ const HINTS: Record<number, string> = {
   579: "Escolha a carta para voltar ao Cemitério",
 };
 
-// A dica da pergunta: o texto da carta (vem do servidor, em inglês) ou o texto do jogo.
 export const hintText = (prompt: Prompt) =>
   (prompt.hint_text as string | null | undefined) ?? HINTS[Number(prompt.hint)];
 
-// Os textos do próprio jogo (strings.conf da engine) que a engine e os scripts do pool usam
-// nas perguntas de sim ou não e nas opções. Sem eles a tela mostrava "Confirmar?" ou "Opção
-// 1", e quem jogava não sabia o que estava aceitando. "%ls" é o nome da carta; o segundo,
-// onde ela está.
 const SYSTEM: Record<number, string> = {
   30: "Houve um replay. Continuar o ataque?",
   31: "Atacar diretamente?",
@@ -102,8 +96,6 @@ const SYSTEM: Record<number, string> = {
   1214: "Não",
 };
 
-// Texto do jogo de uma descrição sem carta (o número do texto, abaixo de 2^20), com o nome
-// e o lugar da carta no lugar do "%ls". As descrições de carta vêm prontas do servidor.
 export function systemText(description: unknown, name = "esta carta", place?: string) {
   const text = SYSTEM[Number(description)];
   if (!text) return undefined;

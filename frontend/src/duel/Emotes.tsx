@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { PlainDialog } from "../PlainDialog.tsx";
 import { EMOTES, EMOTE_MS, visibleEmotes, type EmotePlayer } from "./emotes.ts";
 
-// As frases que aparecem agora. O relógio só anda quando uma frase precisa sumir.
 export function useEmoteBubbles(players: EmotePlayer[]) {
   const [now, setNow] = useState(() => Date.now());
   const latest = Math.max(0, ...players.map((player) => Date.parse(player.emote_at ?? "") || 0));
@@ -15,7 +14,6 @@ export function useEmoteBubbles(players: EmotePlayer[]) {
   return visibleEmotes(players, Math.max(now, latest));
 }
 
-// As frases fixas: o botão "Frases" da barra abre um modal, que fecha depois de mandar.
 export function EmotePicker(props: {
   pending: boolean;
   error?: string;

@@ -1,7 +1,3 @@
-// Cliente da API (ADR 0007 e 0008): JSON no mesmo domínio, com o cookie de login. Todo
-// pedido que muda algo leva o token CSRF no cabeçalho; se a página ficou velha (403),
-// busca um token novo e tenta mais uma vez.
-
 import { noteFailedRequest } from "./report/journal.ts";
 
 export type Avatar = { key: string; image?: number };
@@ -14,12 +10,10 @@ export type User = {
   age_group: "13-17" | "18+";
   role: string;
   level: number;
-  dp: number; // o saldo de DP (razão, ADR 0005)
+  dp: number;
   avatar?: Avatar | null;
 };
 
-// duel: o duelo em andamento (para a volta à mesa de qualquer página), ou null. Contra
-// personagem, sem sala.
 export type Session = {
   user: User | null;
   csrf_token: string;
@@ -30,7 +24,6 @@ export type Session = {
 
 export type Switch = "shop" | "characters" | "rooms" | "sign_up";
 
-// Erro da API: a mensagem para mostrar e, em formulário, as mensagens de cada campo.
 export class ApiError extends Error {
   status: number;
   fields: Record<string, string[]>;
@@ -59,8 +52,6 @@ export const isConflict = (error: unknown) => error instanceof ApiError && error
 
 const GENERIC_ERROR = "Algo deu errado. Tente de novo em instantes.";
 
-// Pedido que passa disso desiste, e a tela mostra o erro em vez de esperar para sempre. O
-// Rails na Vercel leva uns 5 s para acordar, e mandar um e-mail, mais alguns.
 const TIMEOUT_MS = 30_000;
 
 let csrfToken: string | null = null;
@@ -69,7 +60,6 @@ export function forgetCsrfToken() {
   csrfToken = null;
 }
 
-// Quem está logado (ou null) e o token CSRF, que fica guardado para os próximos pedidos.
 export async function getSession(): Promise<Session> {
   const session = await request<Session>("GET", "/api/session");
   csrfToken = session.csrf_token;

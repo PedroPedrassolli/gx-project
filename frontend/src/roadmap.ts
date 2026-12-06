@@ -1,4 +1,3 @@
-// Fases do projeto (escopo, seção 8). "done" muda à mão quando a fase fecha.
 export type Phase = { code: string; name: string; done: boolean };
 
 export const PHASES: Phase[] = [
@@ -12,7 +11,6 @@ export const PHASES: Phase[] = [
   { code: "F7", name: "Social e acabamento", done: false },
 ];
 
-// Primeira fase ainda aberta; undefined quando todas terminaram.
 export function currentPhase(phases: Phase[]): Phase | undefined {
   return phases.find((phase) => !phase.done);
 }

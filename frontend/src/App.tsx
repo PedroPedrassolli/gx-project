@@ -11,16 +11,12 @@ import { InstallApp } from "./install/InstallApp.tsx";
 import { useChallenges } from "./challenges/api.ts";
 
 type Duel = { match_id: number; room_code: string | null };
-// Início (ADR 0015). Com conta, a próxima ação vem primeiro (o duelo em andamento ou o próximo
-// personagem) e depois o progresso: coleção, desafios e a loja. Sem conta, o que é o jogo e
-// como começar.
 export function App() {
   const session = useSession();
   const user = session.data?.user;
 
   if (user) return <PlayerHome nickname={user.nickname} duel={session.data?.duel ?? null} />;
   if (session.isSuccess) return <VisitorHome />;
-  // A sessão ainda não chegou: só o título, para a página não mostrar o que não é dela.
   return (
     <main className="page home">
       <h1>GX Project</h1>
@@ -99,7 +95,6 @@ function PlayerHome({ nickname, duel }: { nickname: string; duel: Duel | null })
   );
 }
 
-// O duelo que ficou aberto: o prazo da resposta continua correndo no servidor.
 function DuelHero({ matchId }: { matchId: number }) {
   return (
     <section className="home-hero duel" aria-labelledby="hero-title">
@@ -116,7 +111,6 @@ function DuelHero({ matchId }: { matchId: number }) {
   );
 }
 
-// Algumas cartas da era GX, em leque: só enfeite (a imagem não diz nada que o texto não diga).
 const SHOWCASE: CardSummary[] = [
   { id: 1, name: "Winged Kuriboh", image: 57116033 },
   { id: 2, name: "Elemental HERO Flame Wingman", image: 35809262 },
@@ -172,7 +166,6 @@ function VisitorHome() {
   );
 }
 
-// O andamento do projeto como as fases de um turno.
 function Roadmap() {
   const phase = currentPhase(PHASES);
   return (

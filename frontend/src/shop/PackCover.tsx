@@ -1,8 +1,6 @@
 import { CardImage } from "../catalog/CardImage.tsx";
 import { IMAGE_WIDTHS } from "../catalog/cards.ts";
 
-// A capa do pacote (GXP-133): a carta mais rara dele, inclinada sobre a embalagem, e o
-// cadeado no bloqueado. É enfeite: o nome do pacote está no título logo embaixo.
 export function PackCover({
   image,
   locked,

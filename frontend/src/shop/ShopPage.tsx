@@ -14,9 +14,6 @@ import { queryKeys } from "../queryKeys.ts";
 
 const FIRST_COVERS = 2;
 
-// A loja (escopo 3.4 e 4; GXP-86 e GXP-133): a prateleira na ordem do jogo, cada pacote com a
-// capa, o preço em DP e, nos bloqueados, a dica e o quanto falta. Comprar abre os pacotes ali
-// mesmo, carta por carta.
 export function ShopPage() {
   const session = useSession();
   const user = session.data?.user;
@@ -24,8 +21,6 @@ export function ShopPage() {
   const shop = useShop(Boolean(user));
   const packs = useQuery(packsQuery);
   const client = useQueryClient();
-  // A capa de cada pacote vem com a lista dos pacotes, sem o catálogo inteiro; o catálogo
-  // (nome e imagem de cada carta da abertura) vem depois, com a loja já na tela.
   const covers = new Map(packs.data?.map((pack) => [pack.id, pack.cover_image]));
   const shopReady = shop.isSuccess;
   useEffect(() => {
@@ -33,8 +28,6 @@ export function ShopPage() {
     const timer = setTimeout(() => void client.prefetchQuery(catalogQuery), 1500);
     return () => clearTimeout(timer);
   }, [client, shopReady]);
-  // A compra aberta: os pacotes, o saldo depois dela e um número que muda a cada compra
-  // ("Abrir outro" recomeça a abertura do zero).
   const [opened, setOpened] = useState<Opened | null>(null);
   const purchaseKey = useRetryKey();
   const buy = useMutation({
@@ -49,20 +42,15 @@ export function ShopPage() {
         balance: data.balance,
         number: (old?.number ?? 0) + 1,
       }));
-      // O saldo mudou (topo e loja) e a coleção ganhou cartas.
       for (const key of [queryKeys.shop, queryKeys.session, queryKeys.collection]) {
         client.invalidateQueries({ queryKey: key });
       }
     },
   });
 
-  // Quanto DP falta para comprar: com saldo curto, o botão desativa e a prateleira diz quanto
-  // falta (GXP-117). Antes de o saldo chegar, nada falta.
   const missing = (pack: ShopPack, count: number) =>
     shop.data ? pack.price * count - shop.data.balance : 0;
 
-  // Pacote novo na prateleira: o servidor guarda que o jogador já viu, e o destaque some na
-  // próxima visita.
   const hasNew = shop.data?.packs.some((pack) => pack.new) ?? false;
   useEffect(() => {
     if (hasNew) markPacksSeen().catch(() => undefined);
@@ -110,8 +98,6 @@ export function ShopPage() {
             <p className="pack-price">
               {formatNumber(pack.price)} DP, {pack.cards_per_pack} cartas
             </p>
-            {/* Quanto do pacote falta na coleção (GXP-152): o link abre a coleção em "Todas",
-                só com as cartas dele, e as que faltam aparecem apagadas. */}
             {pack.card_count > 0 && (
               <p className="pack-missing">
                 <Link to={`/colecao?pacote=${pack.id}&ver=todas`}>

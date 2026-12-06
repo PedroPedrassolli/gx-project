@@ -23,17 +23,12 @@ function progressText({ owned, cards, percent: value }: Progress) {
   return `${owned.toLocaleString("pt-BR")} de ${cards.toLocaleString("pt-BR")} (${percent.format(value)}%)`;
 }
 
-// Coleção do jogador (escopo 3.2 e 4; ADR 0015): o que ele tem, quantas cópias e quanto falta
-// do pool e de cada pacote (essa porcentagem libera pacotes na loja). "Todas" mostra o pool
-// inteiro, com as que ele ainda não tem apagadas. A carta nova (da loja ou de uma missão) fica
-// marcada até o jogador abrir o detalhe dela, como no baú (GXP-42).
 export function CollectionPage() {
   const session = useSession();
   const user = session.data?.user;
   const catalog = useCatalog();
   const collection = useCollection(Boolean(user));
   const [filters, setFilters] = useState<Filters>(() => filtersFromQuery(currentQuery()));
-  // A loja abre a coleção já num pacote e em "Todas" (?pacote=10&ver=todas; GXP-152).
   const [pack, setPack] = useState(() => currentQuery().get("pacote") ?? "");
   const [language, setLanguage] = useCardLanguage();
   const [shown, setShown] = useState(PAGE);
@@ -51,8 +46,6 @@ export function CollectionPage() {
     () => new Set(collection.data?.data.filter((row) => row.new).map((row) => row.card_id)),
     [collection.data],
   );
-  // A lista filtra com o valor "atrasado" dos filtros: o campo responde na hora a cada tecla e
-  // a lista vem logo atrás, sem travar a digitação no celular.
   const deferred = useDeferredValue(filters);
   const results = useMemo(
     () =>
@@ -108,7 +101,6 @@ export function CollectionPage() {
               {meta.packs.map((item) => (
                 <li key={item.id}>
                   <span>{packNames.get(item.id)}</span> <span>{progressText(item)}</span>
-                  {/* A barra repete o texto ao lado: o leitor de tela pula. */}
                   <progress value={item.owned} max={item.cards} aria-hidden="true" />
                 </li>
               ))}
@@ -210,7 +202,6 @@ export function CollectionPage() {
               );
             })}
           </ul>
-          {/* Em transição: o toque responde na hora e as próximas cartas vêm logo atrás. */}
           {results.length > shown && (
             <button
               type="button"

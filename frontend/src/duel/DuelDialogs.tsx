@@ -10,10 +10,6 @@ import { ChainStack } from "./DuelSide.tsx";
 import { PromptBody, promptTitle } from "./PromptPanel.tsx";
 import type { Answer } from "./promptParts.tsx";
 
-// Os modais do duelo (GXP-99): a pergunta da engine, as ações da carta tocada e a lista de
-// todas as ações. O <dialog> nativo cuida do foco, do Esc, do botão voltar do celular e do
-// fundo; ao fechar, o foco volta sozinho para quem abriu.
-
 type Base = {
   you: number;
   cards: Map<number, CardSummary>;
@@ -24,9 +20,6 @@ type Base = {
   onCard: (code: number) => void;
 };
 
-// Abre o modal quando "open" fica verdadeiro e fecha quando fica falso.
-// O texto da carta dentro do modal: a escolhida na lista ou a tocada na mesa. Fica no próprio
-// modal, para o jogador ler e continuar escolhendo sem fechar nada.
 function CardText(props: {
   code: number | null;
   cards: Map<number, CardSummary>;
@@ -64,8 +57,6 @@ function ErrorLine({ error }: { error?: string }) {
   );
 }
 
-// A pergunta da vez (corrente, sim ou não, posição, escolher cartas...). "Ver a mesa" e o Esc
-// minimizam: o modal fecha e a faixa das fases mostra "Responder" para abrir de novo.
 export function PromptDialog(
   props: Base & {
     prompt: Prompt;
@@ -77,8 +68,6 @@ export function PromptDialog(
 ) {
   const dialog = useModal(!props.minimized);
   const title = promptTitle(props.prompt, props);
-  // A carta marcada na lista mostra o texto aqui embaixo (GXP-79), sem sair do modal; a
-  // pergunta sobre uma carta só (efeito, posição) já abre com o texto dela (GXP-163).
   const [preview, setPreview] = useState(() => singleCardCode(props.prompt));
   return (
     <dialog
@@ -93,7 +82,6 @@ export function PromptDialog(
           Ver a mesa
         </button>
       </header>
-      {/* Na corrente, quem decide precisa ver o que já foi ativado. */}
       {props.chain.length > 0 && (
         <ChainStack
           chain={props.chain}
@@ -110,8 +98,6 @@ export function PromptDialog(
   );
 }
 
-// A carta tocada na mesa e o que dá para fazer com ela agora: os verbos (Invocar, Baixar,
-// Ativar...), embaixo de cada um o texto do efeito quando a engine manda, e o texto da carta.
 export function CardActionsDialog(
   props: Base & { code: number | null; actions: Command[]; onClose: () => void },
 ) {
@@ -162,8 +148,6 @@ export function CardActionsDialog(
   );
 }
 
-// Todas as ações da fase principal ou da batalha, numa lista (inclusive as de cartas que não
-// estão à vista, como no deck).
 export function CommandsDialog(
   props: Base & { prompt: Prompt; open: boolean; onClose: () => void },
 ) {

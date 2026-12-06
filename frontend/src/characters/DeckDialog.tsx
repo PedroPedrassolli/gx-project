@@ -7,18 +7,9 @@ import { type DeckSummary } from "../decks/api.ts";
 import { deckSizeProblem } from "../decks/deck.ts";
 import { startDuel, type Character } from "./api.ts";
 import { PERSONAL } from "../browserData.ts";
+import { readPreference, savePreference } from "../preferences.ts";
 import { queryKeys } from "../queryKeys.ts";
 
-function savedDeck() {
-  try {
-    return localStorage.getItem(PERSONAL.charactersDeck) ?? "";
-  } catch {
-    return "";
-  }
-}
-
-// O modal do deck: escolhe com qual deck duelar e começa. Lembra o último deck usado neste
-// navegador.
 export function DeckDialog(props: {
   character: Character;
   decks: DeckSummary[] | undefined;
@@ -28,24 +19,18 @@ export function DeckDialog(props: {
   const dialog = useRef<HTMLDialogElement>(null);
   const navigate = useNavigate();
   const client = useQueryClient();
-  const [deckId, setDeckId] = useState(savedDeck);
+  const [deckId, setDeckId] = useState(() => readPreference(PERSONAL.charactersDeck) ?? "");
   const decks = props.decks ?? [];
   const chosen = decks.some((deck) => String(deck.id) === deckId)
     ? deckId
     : String(decks[0]?.id ?? "");
-  // Com outro duelo em andamento ou com um deck que já não vale pela contagem, o duelo não
-  // começa; o modal diz o porquê e leva aonde resolver (GXP-117).
   const duel = useSession().data?.duel;
   const chosenDeck = decks.find((deck) => String(deck.id) === chosen);
   const problem = chosenDeck && deckSizeProblem(chosenDeck.counts);
   const start = useMutation({
     mutationFn: () => startDuel(props.character.id, chosen, props.replace),
     onSuccess: (matchId) => {
-      try {
-        localStorage.setItem(PERSONAL.charactersDeck, chosen);
-      } catch {
-        // Sem armazenamento (aba anônima, por exemplo): na próxima, o primeiro deck.
-      }
+      savePreference(PERSONAL.charactersDeck, chosen);
       client.invalidateQueries({ queryKey: queryKeys.characters });
       client.invalidateQueries({ queryKey: queryKeys.session });
       navigate(`/duelo/${matchId}`);

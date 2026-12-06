@@ -2,8 +2,6 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { redeemCode } from "./api.ts";
 
-// Os símbolos do código secreto (escopo 3.4): os botões montam o código, para dar para
-// digitar no celular.
 const SYMBOLS = ["↑", "↓", "←", "→", "×", "○"];
 
 const SYMBOL_NAMES: Record<string, string> = {

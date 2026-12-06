@@ -1,9 +1,6 @@
 import type { DragEvent } from "react";
 import type { Section } from "./deck.ts";
 
-// Arrastar e soltar no desktop (escopo 3.3): do baú para uma seção do deck, e de uma linha
-// do deck de volta para o baú (tira uma cópia). Os botões continuam fazendo o mesmo, no
-// teclado e no celular.
 const CARD = "application/x-gx-carta";
 const ROW = "application/x-gx-linha-do-deck";
 
@@ -17,7 +14,6 @@ export function dragRow(event: DragEvent, cardId: number, section: Section) {
   event.dataTransfer.effectAllowed = "move";
 }
 
-// Para onDragOver: aceita o que vem do baú (into = "deck") ou do deck (into = "baú").
 export function allowDrop(event: DragEvent, into: "deck" | "baú") {
   if (event.dataTransfer.types.includes(into === "deck" ? CARD : ROW)) event.preventDefault();
 }

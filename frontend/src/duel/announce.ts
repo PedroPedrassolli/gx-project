@@ -3,22 +3,16 @@ import { ATTRIBUTES, RACES } from "../catalog/labels.ts";
 import type { Prompt } from "./api.ts";
 import { zoneName } from "./zones.ts";
 
-// O que os anúncios da engine precisam: as zonas livres, os bits de tipo e de atributo e a
-// busca do nome de uma carta.
-
 export type Zone = { player: number; location: number; sequence: number; label: string };
 
 const MZONE = 0x04;
 const SZONE = 0x08;
 
-// O mesmo nome que a zona tem nas escolhas de carta (zones.ts), com letra maiúscula.
 function zoneLabel(location: number, sequence: number, mine: boolean) {
   const name = zoneName(location, sequence, mine);
   return `${name[0]?.toUpperCase()}${name.slice(1)}`;
 }
 
-// No "flag", bit ligado é zona que não vale. Do lado de quem escolhe: monstros nos bits 0 a
-// 4, magias e armadilhas de 8 a 12 e o campo no 13; do outro lado, 16 bits acima.
 export function freeZones(prompt: Prompt): Zone[] {
   const flag = Number(prompt.flag);
   const zones: Zone[] = [];
@@ -43,8 +37,6 @@ export function freeZones(prompt: Prompt): Zone[] {
   return zones;
 }
 
-// Bits de tipo (RACE_* do constant.lua) com o nome em inglês do catálogo. Os quatro últimos
-// não existem no jogo de referência, mas a engine pode oferecer.
 const RACE_BITS: [number, string][] = [
   [0x1, "Warrior"],
   [0x2, "Spellcaster"],
@@ -80,7 +72,6 @@ const OTHER_RACES: Record<string, string> = {
   Illusion: "Ilusão",
 };
 
-// Bits de atributo (ATTRIBUTE_* do constant.lua).
 const ATTRIBUTE_BITS: [number, string][] = [
   [0x1, "EARTH"],
   [0x2, "WATER"],
@@ -93,7 +84,6 @@ const ATTRIBUTE_BITS: [number, string][] = [
 
 export type Option = { bit: number; label: string };
 
-// Só os bits que a engine deixa declarar ("available").
 export function announceOptions(prompt: Prompt): Option[] {
   const available = Number(prompt.available);
   const race = prompt.type === "announce_race";
@@ -103,8 +93,6 @@ export function announceOptions(prompt: Prompt): Option[] {
     .map(([bit, name]) => ({ bit, label: labels[name] ?? name }));
 }
 
-// Busca para declarar um nome: sem acento e sem caixa, no nome em português e no inglês.
-// Primeiro o nome (no idioma escolhido) que começa com o que foi digitado.
 export function searchCards(
   cards: Iterable<CardSummary>,
   query: string,

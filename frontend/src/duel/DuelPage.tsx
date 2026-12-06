@@ -29,12 +29,6 @@ import { useChainSettings, useDuelActions, useDuelMatch, useTableAnimations } fr
 
 const SIDE_COLUMN_LAYOUT = "(width >= 72rem), (orientation: landscape) and (height < 30rem)";
 
-// Mesa de duelo (escopo 4): a mesa vista pelo jogador, a vez de quem é e o detalhe da carta
-// escolhida. A mesa nova chega pelo tempo real (duel.updated) ou pela consulta de reserva.
-//
-// Desde o GXP-99 a mesa cabe na tela e nada fica embaixo dela: a carta que dá para usar
-// brilha e, tocada, abre as ações dela num modal; as outras perguntas abrem num modal que dá
-// para minimizar; ir de fase e encerrar o turno ficam na faixa das fases.
 export function DuelPage() {
   const id = useParams().id ?? "";
   const session = useSession();
@@ -49,9 +43,6 @@ export function DuelPage() {
   const catalog = useCatalog();
   const [language] = useCardLanguage();
   const [selected, setSelected] = useState<number | null>(null);
-  // A carta tocada que tem ações, a lista de todas as ações e a pergunta minimizada valem só
-  // para a pergunta em que foram abertas (pelo número dela): a próxima começa do zero. E o
-  // "Mais" do celular e o resultado.
   const [acting, setActing] = useState<{ place: string; code: number; seq: number } | null>(null);
   const [allCommandsSeq, setAllCommandsSeq] = useState<number | null>(null);
   const [minimizedSeq, setMinimizedSeq] = useState<number | null>(null);
@@ -107,7 +98,6 @@ export function DuelPage() {
     you: state.you,
     cards,
     language,
-    // O que abriu a janela de corrente (GXP-147).
     reason:
       prompt?.type === "select_chain"
         ? chainReason(Number(prompt.hint_timing ?? 0), state.view.events ?? [], chain, {
@@ -145,8 +135,6 @@ export function DuelPage() {
       <ReportLink label="Reportar problema" />
     </>
   );
-  // A mesa e a faixa das fases usam as mesmas informações: no computador, a faixa vai para
-  // a coluna da direita (GXP-135).
   const boardProps = {
     view: state.view,
     names,
@@ -198,7 +186,6 @@ export function DuelPage() {
           )
         }
       >
-        {/* Contra o computador, não há quem leia as frases. */}
         {!state.character && (
           <EmotePicker
             pending={say.isPending}

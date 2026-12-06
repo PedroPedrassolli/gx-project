@@ -1,5 +1,3 @@
-// As frases da mesa (escopo 3.7: sem chat livre, só emotes; GXP-83). As chaves são as do
-// backend (MatchPlayer::EMOTES).
 export const EMOTES = [
   { key: "hello", text: "Olá!" },
   { key: "luck", text: "Boa sorte!" },
@@ -9,12 +7,10 @@ export const EMOTES = [
   { key: "gg", text: "Bom duelo!" },
 ];
 
-// Por quanto tempo a frase fica no nome de quem mandou.
 export const EMOTE_MS = 6000;
 
 export type EmotePlayer = { team: number; emote?: string; emote_at?: string };
 
-// A frase que chegou (do tempo real ou da resposta de quem mandou) entra no jogador dela.
 export function withEmote<T extends { players: EmotePlayer[] }>(
   state: T,
   emote: Required<EmotePlayer>,
@@ -27,7 +23,6 @@ export function withEmote<T extends { players: EmotePlayer[] }>(
   return { ...state, players };
 }
 
-// As frases que ainda aparecem agora, por time.
 export function visibleEmotes(players: EmotePlayer[], now: number) {
   const shown = new Map<number, string>();
   for (const player of players) {

@@ -4,7 +4,6 @@ import { Link, useSearchParams } from "react-router";
 import { ApiError, request } from "../api.ts";
 import { queryKeys } from "../queryKeys.ts";
 
-// Confirmação do e-mail pelo link (/verificar-email?token=...): confirma assim que abre.
 export function VerifyEmailPage() {
   const [params] = useSearchParams();
   const client = useQueryClient();

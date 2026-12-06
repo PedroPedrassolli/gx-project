@@ -1,8 +1,6 @@
 import { CHAIN_MODES, type ChainMode } from "./chainSetting.ts";
 import { MOTIONS, type Motion } from "./motion.ts";
 
-// As configurações da mesa, embaixo do histórico: a velocidade das animações e a pergunta
-// da corrente. Rótulos à esquerda, escolhas à direita, alinhados.
 export function DuelSettings(props: {
   motion: Motion;
   onMotion: (value: Motion) => void;

@@ -6,21 +6,15 @@ import { readStored, writeStored } from "./stored.ts";
 import { noteCatalogVersion } from "../report/journal.ts";
 import { queryKeys } from "../queryKeys.ts";
 
-// Dados do catálogo pela API (ADR 0007), guardados pelo TanStack Query: o catálogo, a
-// coleção e o Deck Edit usam as mesmas cartas sem buscar de novo.
 const HOUR = 60 * 60 * 1000;
 
 async function data<T>(path: string, priority?: RequestPriority): Promise<T> {
   return (await request<{ data: T }>("GET", path, undefined, { priority })).data;
 }
 
-// As cópias guardadas no navegador (GXP-122).
 const STORED_CATALOG = "/dados/catalogo.json";
 const STORED_DETAILS = "/dados/detalhes.json";
 
-// Os índices saem uma vez por carga, não a cada tela: a carta pelo id (coleção e decks), a
-// carta pelo código da engine (a mesa só sabe o código) e o nome de cada pacote (o detalhe
-// da carta mostra onde ela sai). A sala busca o catálogo antes de o duelo abrir.
 function buildCatalog(cards: CardSummary[], packs: Pack[]) {
   const byId = new Map(cards.map((card) => [card.id, card]));
   const byCode = new Map<number, CardSummary>();
@@ -29,7 +23,6 @@ function buildCatalog(cards: CardSummary[], packs: Pack[]) {
   return { cards, packs, byId, byCode, packNames };
 }
 
-// gcTime infinito: o catálogo fica na memória a visita inteira, mesmo nas telas que não o usam.
 export const catalogQuery = queryOptions({
   queryKey: queryKeys.catalog,
   queryFn: async () => {
@@ -58,8 +51,6 @@ export function useCatalog({ prefetchDetails = true } = {}) {
     void restoreCatalog(client);
   }, [client]);
   const catalog = useQuery(catalogQuery);
-  // Com o catálogo na tela, o detalhe de todas as cartas vem logo depois, sem disputar a rede
-  // com ele (GXP-121): quando o jogador tocar numa carta, o texto já está aqui.
   const ready = prefetchDetails && catalog.isSuccess;
   useEffect(() => {
     if (!ready) return;
@@ -69,11 +60,9 @@ export function useCatalog({ prefetchDetails = true } = {}) {
   return catalog;
 }
 
-// Enquanto o catálogo carrega: índices vazios, sempre os mesmos.
 export const NO_CARDS = new Map<number, CardSummary>();
 export const NO_PACKS = new Map<number, string>();
 
-// Raridade de cada carta no pacote escolhido ("" = nenhum pacote).
 export function usePackRarities(pack: string) {
   return useQuery({
     queryKey: queryKeys.pack(pack),
@@ -86,15 +75,12 @@ export function usePackRarities(pack: string) {
   });
 }
 
-// O que só o detalhe traz (textos, pacotes, fonte); com o resumo do catálogo, vira a carta
-// inteira.
 type CardExtra = Omit<CardDetail, keyof CardSummary>;
 
 function buildDetails(extras: Record<string, CardExtra>) {
   return new Map(Object.entries(extras).map(([id, extra]) => [Number(id), extra]));
 }
 
-// O detalhe de todas as cartas num pedido só (GXP-121), com cache na CDN como o catálogo.
 const detailsQuery = queryOptions({
   queryKey: queryKeys.cardDetails,
   queryFn: async () => {
@@ -107,9 +93,6 @@ const detailsQuery = queryOptions({
   retry: 3,
 });
 
-// Na primeira tela da visita que usa o catálogo (ou os textos), a cópia guardada vira os
-// dados dela, marcados como velhos (updatedAt 0): quem usa já busca a versão nova, em segundo
-// plano. Se a resposta do servidor chegar antes da cópia, a cópia fica de fora.
 let catalogRestore: Promise<void> | undefined;
 let detailsRestore: Promise<void> | undefined;
 
@@ -134,7 +117,6 @@ function restoreDetails(client: QueryClient) {
   return detailsRestore;
 }
 
-// A carta sozinha: o plano B enquanto o pedido de todas não chegou (a primeira visita).
 const cardDetailQuery = (id: number) =>
   queryOptions({
     queryKey: queryKeys.card(id),
@@ -143,8 +125,6 @@ const cardDetailQuery = (id: number) =>
     staleTime: HOUR,
   });
 
-// A carta inteira: o resumo do catálogo com o detalhe de todas; sem ele, o pedido da carta
-// sozinha. Só falha quando os dois falharam.
 export function useCardDetail(id: number) {
   const client = useQueryClient();
   useEffect(() => {

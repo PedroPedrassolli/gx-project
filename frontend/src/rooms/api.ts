@@ -3,7 +3,6 @@ import { request } from "../api.ts";
 import { POLL_MS, type RealtimeMode } from "../realtime/useRealtime.ts";
 import { queryKeys } from "../queryKeys.ts";
 
-// Uma sala pública da lista de salas abertas.
 export type RoomSummary = {
   code: string;
   owner: string;
@@ -27,7 +26,6 @@ export function useOpenRooms(enabled: boolean) {
   });
 }
 
-// Salas pela API (ADR 0010). O deck escolhido só vem para o dono dele (deck_id).
 export type RoomPlayer = {
   seat: number;
   user_id: number;
@@ -39,8 +37,6 @@ export type RoomPlayer = {
 
 export type Hand = "rock" | "paper" | "scissors";
 
-// Com todos prontos, o pedra, papel e tesoura de quem começa (GXP-81). A mão do outro só vem
-// quando todos escolheram (last).
 export type Opening = {
   hand: Hand | null;
   chosen: number[];
@@ -54,13 +50,13 @@ export type Room = {
   mode: string;
   banlist: boolean;
   destiny_draw: boolean;
-  decision_seconds: number | null; // null: sem limite
+  decision_seconds: number | null;
   duel_minutes: number | null;
   status: "waiting" | "dueling";
   owner_id: number;
   seats: number;
   players: RoomPlayer[];
-  match_id?: number; // em duelo: a partida
+  match_id?: number;
   opening?: Opening;
   expires_at?: string;
 };
@@ -69,8 +65,6 @@ export type RoomFlags = { public: boolean; banlist: boolean; destiny_draw: boole
 
 export type RoomOptions = RoomFlags & Pick<Room, "decision_seconds" | "duel_minutes">;
 
-// Ao vivo, a sala muda pelos avisos (room.updated) e só confere de vez em quando; sem
-// tempo real, consulta a cada POLL_MS.
 export function useRoom(code: string, mode: RealtimeMode, enabled: boolean) {
   return useQuery({
     queryKey: queryKeys.room(code),

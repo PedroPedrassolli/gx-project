@@ -11,8 +11,6 @@ import { formatNumber } from "../format.ts";
 
 export type Opened = { pack: ShopPack; openings: DrawnCard[][]; balance: number; number: number };
 
-// A abertura em tela cheia (GXP-138), num <dialog>: o Esc e o "×" fecham e o foco fica dentro.
-// O que muda a cada compra fica no Packs, que recomeça quando chega uma compra nova.
 export function Opening(props: {
   opened: Opened;
   buying: boolean;
@@ -38,8 +36,6 @@ export function Opening(props: {
   );
 }
 
-// A carta que vai para o meio: a mais rara do pacote; no empate, a última (a de raridade
-// aumentada, que fecha o pacote).
 function featuredIndex(cards: DrawnCard[]) {
   let best = 0;
   let bestRank = -1;
@@ -53,10 +49,6 @@ function featuredIndex(cards: DrawnCard[]) {
   return best;
 }
 
-// Os pacotes da compra, um por vez: todas as cartas começam viradas, a mais rara no meio e
-// grande. Toque em cada uma para ver, ou "Virar todas"; depois, o mesmo lugar abre o próximo
-// pacote ou, no último, "Abrir outro" compra mais um do mesmo pacote. Na compra de vários,
-// "Ver tudo" pula as aberturas e mostra o resumo (GXP-151).
 function Packs(props: { opened: Opened; buying: boolean; error?: string; onBuyAgain: () => void }) {
   const { pack, openings, balance } = props.opened;
   const catalog = useCatalog({ prefetchDetails: false });
@@ -66,8 +58,6 @@ function Packs(props: { opened: Opened; buying: boolean; error?: string; onBuyAg
   const [summary, setSummary] = useState(false);
   const list = useRef<HTMLOListElement>(null);
   const action = useRef<HTMLButtonElement>(null);
-  // O botão da carta que virou some: depois de cada virada, o foco vai para a próxima carta
-  // ainda virada ou, no fim, para o botão principal. Dá para abrir tudo no Enter.
   const moveFocus = useRef(true);
   useEffect(() => {
     if (!moveFocus.current) return;
@@ -76,8 +66,6 @@ function Packs(props: { opened: Opened; buying: boolean; error?: string; onBuyAg
   });
   const cards = openings[packIndex] ?? [];
   const byId = catalog.data?.byId;
-  // As imagens do pacote aberto baixam já, antes de virar, e as do próximo, com prioridade
-  // baixa: a carta aparece pronta, sem quadro vazio no meio da virada.
   useEffect(() => {
     if (!byId) return;
     const images = (drawn: DrawnCard[] | undefined) =>
@@ -90,7 +78,6 @@ function Packs(props: { opened: Opened; buying: boolean; error?: string; onBuyAg
     moveFocus.current = true;
     setFlipped((old) => new Set([...old, ...indexes]));
   };
-  // Abre um pacote da compra: o próximo, fechado; o que o resumo escolheu, já virado.
   const openPack = (index: number, open: boolean) => {
     moveFocus.current = true;
     setSummary(false);
@@ -163,8 +150,6 @@ function Packs(props: { opened: Opened; buying: boolean; error?: string; onBuyAg
             const card = byId?.get(drawn.id);
             const name = card ? displayName(card, language) : "Carta";
             const classes = ["drawn", index === featured && "featured", `rarity-${drawn.rarity}`];
-            // Sem o catálogo ainda (a primeira visita, a rede lenta), a carta espera fechada:
-            // virada antes, seria uma face sem nome (GXP-142).
             if (!flipped.has(index) || !byId) {
               return (
                 <li key={`${packIndex}-${index}`} className={classes.filter(Boolean).join(" ")}>
@@ -244,8 +229,6 @@ function Packs(props: { opened: Opened; buying: boolean; error?: string; onBuyAg
   );
 }
 
-// O resumo da compra (GXP-151): todas as cartas numa lista só e o caminho de volta para a
-// abertura de cada pacote, já com as cartas viradas.
 function PurchaseSummary(props: {
   openings: DrawnCard[][];
   byId: Map<number, CardSummary> | undefined;

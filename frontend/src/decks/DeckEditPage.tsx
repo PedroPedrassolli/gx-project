@@ -30,7 +30,6 @@ import {
 import { PlainDialog } from "../PlainDialog.tsx";
 import { queryKeys } from "../queryKeys.ts";
 
-// Deck Edit (escopo 3.3 e 4): o deck em grade, o baú, a validação ao vivo e salvar.
 export function DeckEditPage() {
   const id = Number(useParams().id);
   const user = useSession().data?.user;
@@ -84,7 +83,6 @@ type EditorProps = {
 function Editor({ deck, cards, packs, owned, language, onLanguage }: EditorProps) {
   const [rows, setRows] = useState<DeckRow[]>(deck.cards);
   const [selected, setSelected] = useState(0);
-  // No celular, o deck e o baú são abas; no computador, ficam lado a lado e a aba some.
   const [tab, setTab] = useState<"deck" | "chest">("deck");
   const packNames = new Map(packs.map((item) => [item.id, item.name]));
   const cardList = [...cards.values()];
@@ -129,7 +127,6 @@ function Editor({ deck, cards, packs, owned, language, onLanguage }: EditorProps
   };
   const undoneCard = undo ? cards.get(undo.cardId) : undefined;
   const undoneName = undoneCard ? displayName(undoneCard, language) : "";
-  // A carta que cai no deck vai para a seção dela: Fusão e Sincro no Extra, o resto no Main.
   const drop = (cardId: number) => {
     const card = cards.get(cardId);
     if (card) edit({ type: "add", cardId, section: goesToExtra(card) ? "extra" : "main" });
@@ -139,7 +136,6 @@ function Editor({ deck, cards, packs, owned, language, onLanguage }: EditorProps
   return (
     <main className="page deck-page">
       <h1>{deck.name}</h1>
-      {/* Presa no topo enquanto a página rola: a troca de aba (no celular) e o Salvar. */}
       <div className="deck-bar">
         <div className="segmented deck-tabs" role="group" aria-label="Deck ou baú">
           <button type="button" aria-pressed={tab === "deck"} onClick={() => setTab("deck")}>
@@ -297,7 +293,6 @@ function Editor({ deck, cards, packs, owned, language, onLanguage }: EditorProps
         />
       </div>
 
-      {/* O detalhe abre por cima, em qualquer tela, com os botões do deck para a carta. */}
       {selected > 0 && (
         <CardPanel
           cardId={selected}

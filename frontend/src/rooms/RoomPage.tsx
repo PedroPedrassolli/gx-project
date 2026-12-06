@@ -16,8 +16,6 @@ import { decisionChip, duelChip, expiryText } from "./times.ts";
 import { preloadDuelPage } from "../duel/preload.ts";
 import { queryKeys } from "../queryKeys.ts";
 
-// Sala de espera (escopo 4, "Salas"): os lugares frente a frente, quem já está pronto e o
-// deck de cada um. O duelo começa quando todos estão prontos (GXP-48).
 export function RoomPage() {
   const code = (useParams().code ?? "").toUpperCase();
   return <WaitingRoom key={code} code={code} />;
@@ -27,8 +25,6 @@ function WaitingRoom({ code }: { code: string }) {
   const session = useSession();
   const user = session.data?.user;
   const client = useQueryClient();
-  // Enquanto a sala espera, chega o que o duelo vai usar: o catálogo (nome e imagem das
-  // cartas da mesa) e o código da tela do duelo. Quando o duelo começa, a mesa abre pronta.
   useEffect(() => {
     void client.prefetchQuery(catalogQuery);
     void preloadDuelPage();
@@ -40,7 +36,6 @@ function WaitingRoom({ code }: { code: string }) {
     navigate("/salas", { state: { notice } });
   };
   const mode = useRealtime(user?.id, (event, data) => {
-    // O canal é do jogador: o aviso pode ser de outra sala.
     if ((data as { code?: string } | null)?.code !== code) return;
     if (event === "room.updated") client.setQueryData(queryKeys.room(code), data as Room);
     if (event === "match.started") navigate(`/duelo/${(data as { match_id: number }).match_id}`);
@@ -124,9 +119,6 @@ function WaitingRoom({ code }: { code: string }) {
   }
 
   const data = room.data;
-  // Em duelo (o aviso pode não ter chegado, sem tempo real): vai para a mesa. Só com a sala
-  // lida agora: a guardada de antes do duelo levaria de volta à mesa quem acabou de sair do
-  // resultado para a revanche.
   if (data.status === "dueling" && data.match_id) {
     if (!room.isFetchedAfterMount) {
       return (
@@ -140,8 +132,6 @@ function WaitingRoom({ code }: { code: string }) {
   const me = data.players.find((player) => player.user_id === user.id);
   const owner = data.owner_id === user.id;
   const chosenDeck = deckId || String(me?.deck_id ?? "");
-  // Por que "Estou pronto" não faz sentido agora (GXP-117): sem deck ou com deck que já não
-  // vale pela contagem. O resto o servidor confere e responde com o que falta.
   const deck = decks.data?.find((item) => String(item.id) === chosenDeck);
   const notReady =
     me && !me.ready
@@ -291,9 +281,6 @@ function WaitingRoom({ code }: { code: string }) {
   );
 }
 
-// Um lugar ocupado: o apelido, se criou a sala e se já está pronto.
-// Quem começa (GXP-81): cada um escolhe a mão sem ver a do outro; quem ganha escolhe se
-// começa. Quem deixa de estar pronto (ou sai) faz a escolha recomeçar.
 function OpeningPanel(props: {
   code: string;
   opening: Opening;
@@ -378,7 +365,6 @@ function Seat(props: { player: RoomPlayer; ownerId: number; onKick?: () => void 
       : "Escolhendo o deck";
   return (
     <li className={player.ready ? "seat ready" : "seat"}>
-      {/* A inicial com o anel holográfico de quem está pronto (GXP-134). */}
       <span className="avatar-initial" aria-hidden="true">
         {player.nickname.slice(0, 1).toUpperCase()}
       </span>

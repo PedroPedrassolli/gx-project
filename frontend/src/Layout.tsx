@@ -19,23 +19,15 @@ import { FloatingReportButton } from "./report/ReportButtons.tsx";
 import { ReportRoot } from "./report/ReportDialog.tsx";
 import { ExternalLink } from "./ExternalLink.tsx";
 
-// Moldura de todas as páginas (ADR 0015): a barra do topo (a marca, o menu e a conta), os
-// avisos (e-mail por confirmar, duelo em andamento) e o rodapé. No celular, o menu vira a
-// barra de abas fixa embaixo, perto do polegar; na mesa do duelo ela some.
 export function Layout() {
   const session = useSession();
   const user = session.data?.user;
-  // Enquanto a sessão não chega, o menu já é o de quem tem conta (a maioria): sem conta, ele
-  // troca quando a resposta chega.
   const visitor = session.isSuccess && !user;
-  // Fechou a aba ou o celular apagou no meio do duelo: de qualquer página, um toque volta
-  // para a mesa (o prazo da resposta continua correndo no servidor).
   const duel = user ? session.data?.duel : null;
   const room = user && !duel ? session.data?.room : null;
   const { pathname } = useLocation();
   const matches = useMatches();
   const [firstPath] = useState(pathname);
-  // Na mesa do duelo, nada além da barra do topo: a mesa ocupa o resto da tela (GXP-99).
   const inDuel = /^\/duelo\/\d+$/.test(pathname);
   const topbar = useHeaderHeight();
   if (pathname !== firstPath) markNavigation();
@@ -83,7 +75,6 @@ export function Layout() {
         )}
       </header>
       {user && !user.email_verified && !inDuel && <ConfirmEmailNotice user={user} />}
-      {/* No início, o duelo aberto já é o destaque da página. */}
       {duel && pathname !== "/" && pathname !== `/duelo/${duel.match_id}` && (
         <p className="notice" role="status">
           Você tem um duelo em andamento.{" "}
@@ -113,7 +104,6 @@ export function Layout() {
 
 type MenuItem = { to: string; label: string; icon: ReactNode; match: RegExp };
 
-// Ícones do menu: traços simples, desenho próprio.
 function Icon({ children }: { children: ReactNode }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -133,8 +123,6 @@ const HOME_ITEM: MenuItem = {
   ),
 };
 
-// Com conta, as cinco áreas do jogo. "Jogar" junta personagens, salas e a mesa; a coleção
-// inclui o catálogo de todas as cartas.
 const PLAYER_MENU: MenuItem[] = [
   HOME_ITEM,
   {
@@ -184,7 +172,6 @@ const PLAYER_MENU: MenuItem[] = [
   },
 ];
 
-// Sem conta: o começo, o catálogo, entrar e criar conta.
 const ADMIN_MENU: MenuItem[] = [
   ...PLAYER_MENU,
   {
@@ -237,8 +224,6 @@ const VISITOR_MENU: MenuItem[] = [
   },
 ];
 
-// A altura da barra do topo em --header-h, para a mesa do duelo saber quanto sobra da tela
-// (a barra tem duas linhas no celular e uma no computador).
 function useHeaderHeight() {
   const ref = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -254,7 +239,6 @@ function useHeaderHeight() {
   return ref;
 }
 
-// A marca do site: três cartas em leque, nas cores dos três dormitórios (desenho próprio).
 function BrandMark() {
   return (
     <svg className="brand-mark" viewBox="0 0 34 28" aria-hidden="true">
@@ -281,7 +265,6 @@ function BrandMark() {
   );
 }
 
-// Cada página é um arquivo JS baixado na primeira visita (main.tsx): enquanto chega, isto.
 const SESSION_WAIT_MS = 1000;
 
 function Loading() {
@@ -292,14 +275,11 @@ function Loading() {
   );
 }
 
-// Teclado: pula a barra do topo e vai direto ao conteúdo da página (sem pôr #conteudo
-// no endereço).
 function skipToContent(event: MouseEvent<HTMLAnchorElement>) {
   event.preventDefault();
   document.getElementById("conteudo")?.focus();
 }
 
-// Aviso de fã, créditos, textos legais e o código-fonte (escopo, telas: "Legais").
 function SiteFooter() {
   return (
     <footer className="site-footer">
@@ -324,7 +304,6 @@ function SiteFooter() {
   );
 }
 
-// Aviso para quem ainda não confirmou o e-mail, com o botão para mandar o link de novo.
 function ConfirmEmailNotice({ user }: { user: User }) {
   const resend = useMutation({ mutationFn: () => request("POST", "/api/email_verification") });
 

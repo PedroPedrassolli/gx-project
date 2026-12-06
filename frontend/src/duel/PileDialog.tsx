@@ -5,7 +5,6 @@ import type { HandCard } from "./api.ts";
 import { targetPlaces } from "./actionable.ts";
 import type { Pile, Props } from "./boardTypes.ts";
 
-// A lista de uma pilha num diálogo (o <dialog> nativo cuida do foco, do Esc e do fundo).
 export function PileDialog(props: Props & { pile: Pile | null; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {

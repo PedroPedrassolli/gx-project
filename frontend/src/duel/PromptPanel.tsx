@@ -21,9 +21,6 @@ import {
 } from "./promptParts.tsx";
 import { placeLabel } from "./zones.ts";
 
-// As perguntas da engine para o jogador (escopo 4, "Prompts do duelo"): cada tipo vira um
-// formulário com botões, que manda a escolha em JSON (o servidor monta os bytes). Desde o
-// GXP-99 o formulário abre num modal (DuelDialogs.tsx), por cima da mesa.
 type Props = PromptProps;
 
 const POSITIONS: [number, string][] = [
@@ -33,7 +30,6 @@ const POSITIONS: [number, string][] = [
   [0x8, "Defesa, com a face para baixo"],
 ];
 
-// O formulário da pergunta, sem o título (o modal mostra o título).
 export function PromptBody(props: Props) {
   return (
     <fieldset disabled={props.pending}>
@@ -78,7 +74,6 @@ export function promptTitle(prompt: Prompt, props: Omit<Props, "prompt">) {
     case "select_disfield":
       return hintText(prompt) ?? "Escolha a zona";
     case "select_counter":
-      // A engine usa esta pergunta para tirar marcadores (remove_counter).
       return `Tire ${Number(prompt.count)} marcadores`;
     case "announce_race":
       return hintText(prompt) ?? "Declare um Tipo";
@@ -180,9 +175,6 @@ function body(props: Props): ReactNode {
   }
 }
 
-// Todas as ações da fase principal ou da batalha numa lista ("Todas as ações"): serve para
-// a carta que não está à vista na mesa (no deck, por exemplo), para o teclado e para o leitor
-// de tela. Tocar na carta que brilha abre só as ações dela.
 function CommandList(props: Props) {
   return (
     <>
