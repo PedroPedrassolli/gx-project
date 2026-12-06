@@ -35,13 +35,6 @@ const missions = [
   },
 ];
 
-test("sem login, pede para entrar", async ({ page }) => {
-  await mockSession(page);
-  await page.goto("/desafios");
-
-  await expect(page.getByRole("link", { name: "Entre na sua conta" })).toBeVisible();
-});
-
 test("a lista mostra o progresso, os concluídos e os que ainda não dá para concluir", async ({
   page,
 }) => {
@@ -103,9 +96,10 @@ test("sem conexão, missões e desafios dizem o que houve e tentam de novo", asy
   await expectAccessible(page);
 
   offline = false;
-  for (const retry of await page.getByRole("button", { name: "Tentar de novo" }).all()) {
-    await retry.click();
-  }
+  const retry = page.getByRole("button", { name: "Tentar de novo" });
+  await retry.first().click();
+  await expect(retry).toHaveCount(1);
+  await retry.click();
   await expect(alerts).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: "Você concluiu 1 de 104 desafios" }),

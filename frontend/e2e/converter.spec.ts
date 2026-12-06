@@ -30,13 +30,6 @@ async function mockConverter(
   return sent;
 }
 
-test("sem login, pede para entrar", async ({ page }) => {
-  await mockSession(page);
-  await page.goto("/loja/conversor");
-
-  await expect(page.getByRole("link", { name: "Entre na sua conta" })).toBeVisible();
-});
-
 test("escolhe as repetidas, vê o grupo da quantidade e converte", async ({ page }) => {
   const sent = await mockConverter(page);
   await page.goto("/loja/conversor");

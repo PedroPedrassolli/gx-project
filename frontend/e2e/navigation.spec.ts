@@ -3,6 +3,31 @@ import { expectAccessible, mockSession } from "./support.ts";
 
 test.beforeEach(async ({ page }) => mockSession(page));
 
+const NEEDS_ACCOUNT = [
+  "/colecao",
+  "/loja",
+  "/loja/conversor",
+  "/desafios",
+  "/personagens",
+  "/decks",
+  "/salas",
+  "/salas/ABC234",
+  "/duelo/5",
+  "/duelo/5/replay",
+  "/replays",
+  "/perfil",
+  "/admin",
+];
+
+for (const path of NEEDS_ACCOUNT) {
+  test(`sem login, ${path} pede para entrar`, async ({ page }) => {
+    await page.goto(path);
+    const signIn = page.getByRole("link", { name: "Entre na sua conta" });
+    await expect(signIn).toBeVisible();
+    await expect(signIn).toHaveAttribute("href", "/entrar");
+  });
+}
+
 test("cada página tem o próprio título na aba", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveTitle("GX Project");

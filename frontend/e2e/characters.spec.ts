@@ -119,13 +119,6 @@ test("sem conexão, os personagens dizem o que houve e tentam de novo", async ({
   await expect(page.locator("ol.characters > li").first()).toBeVisible();
 });
 
-test("sem login, pede para entrar", async ({ page }) => {
-  await mockSession(page);
-  await page.goto("/personagens");
-
-  await expect(page.getByRole("link", { name: "Entre na sua conta" })).toBeVisible();
-});
-
 test("a lista em grupos, na ordem: vencido, liberado e bloqueado com a dica", async ({ page }) => {
   await mockSession(page, { loggedIn: true });
   await mockCharacters(page);
