@@ -67,7 +67,8 @@ class Api::RoomsControllerTest < ActionDispatch::IntegrationTest
     session.get api_rooms_path
 
     assert_equal [ [ second.code, first.code ], nil ], [ session.response.parsed_body["data"].pluck("code"), session.response.parsed_body["mine"] ]
-    assert_equal({ "code" => first.code, "owner" => "Jaden", "players" => 1, "seats" => 2, "banlist" => true, "destiny_draw" => true,
+    assert_equal({ "code" => first.code, "owner" => "Jaden", "owner_avatar" => nil, "players" => 1, "seats" => 2, "banlist" => true,
+                   "destiny_draw" => true,
                    "decision_seconds" => 90, "duel_minutes" => 60 },
                  session.response.parsed_body["data"].last)
   end
@@ -324,6 +325,21 @@ class Api::RoomsControllerTest < ActionDispatch::IntegrationTest
       assert_equal 201, owner.response.status
     end
     assert_equal [ "finished", "timeout", 1 - match.prompt_team ], match.reload.values_at(:status, :finish_reason, :winner_team)
+  end
+
+  it "a sala, a lista e o aviso em tempo real mostram o avatar que cada jogador escolheu" do
+    jaden.update!(avatar: "yellow")
+    syrus.update!(avatar: "blue")
+    room = room_for(jaden)
+    session = session_for(syrus)
+    session.get api_rooms_path
+    assert_equal({ "key" => "yellow" }, session.response.parsed_body["data"].sole["owner_avatar"])
+
+    session.post join_api_room_path(room.code), as: :json
+    session.get api_room_path(room.code)
+
+    assert_equal [ { "key" => "yellow" }, { "key" => "blue" } ], session.response.parsed_body.dig("data", "players").pluck("avatar")
+    assert_equal [ { "key" => "yellow" }, { "key" => "blue" } ], events(jaden).last.data[:players].pluck(:avatar)
   end
 
   it "mostra a sala pelo código, em maiúsculas ou minúsculas" do

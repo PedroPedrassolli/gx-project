@@ -13,7 +13,8 @@ class Api::RoomsController < Api::BaseController
     mine = Room.alive.with_player(current_user).includes(players: :user).take
     rooms = Room.listed.where.not(id: mine&.id).includes(:owner).order(created_at: :desc).limit(50).to_a
     counts = RoomPlayer.where(room_id: rooms.map(&:id)).group(:room_id).count
-    render json: { data: rooms.map { |room| Rooms::View.summary(room, counts.fetch(room.id, 0)) },
+    avatars = Accounts::Avatars.for_users(rooms.map(&:owner).uniq)
+    render json: { data: rooms.map { |room| Rooms::View.summary(room, counts.fetch(room.id, 0), avatars[room.owner_id]) },
                    mine: (Rooms::View.seen_by(mine, current_user.id) if mine) }
   end
 

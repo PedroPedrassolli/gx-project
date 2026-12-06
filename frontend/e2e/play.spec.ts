@@ -21,6 +21,7 @@ const CHARACTERS = [
 const room = (code: string, owner: string) => ({
   code,
   owner,
+  owner_avatar: owner === "Syrus" ? { key: "yellow" } : null,
   players: 1,
   seats: 2,
   banlist: true,
@@ -55,6 +56,7 @@ test("Jogar mostra o próximo personagem e as salas abertas para entrar direto",
     "/salas/ABC234",
   );
   await expect(open.getByRole("listitem").first()).toContainText("1 de 2");
+  await expect(open.locator(".room-card").first().locator(".avatar-yellow")).toHaveText("S");
   await expect(open.getByRole("link", { name: "Ver as 4 salas" })).toHaveAttribute(
     "href",
     "/salas",

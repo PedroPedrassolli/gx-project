@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { request } from "../api.ts";
+import { request, type Avatar } from "../api.ts";
 import { POLL_MS, type RealtimeMode } from "../realtime/useRealtime.ts";
 import { queryKeys } from "../queryKeys.ts";
 
 export type RoomSummary = {
   code: string;
   owner: string;
+  owner_avatar: Avatar | null;
   players: number;
   seats: number;
   banlist: boolean;
@@ -30,6 +31,7 @@ export type RoomPlayer = {
   seat: number;
   user_id: number;
   nickname: string;
+  avatar?: Avatar | null;
   ready: boolean;
   deck_chosen: boolean;
   deck_id?: number;

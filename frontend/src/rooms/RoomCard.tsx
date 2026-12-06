@@ -1,13 +1,12 @@
 import { Link } from "react-router";
+import { AvatarBadge } from "../account/AvatarBadge.tsx";
 import type { RoomSummary } from "./api.ts";
 import { decisionChip, duelChip } from "./times.ts";
 
 export function RoomCard({ room }: { room: RoomSummary }) {
   return (
     <li className="room-card">
-      <span className="avatar-initial" aria-hidden="true">
-        {room.owner.slice(0, 1).toUpperCase()}
-      </span>
+      <AvatarBadge nickname={room.owner} avatar={room.owner_avatar} />
       <h3>
         <Link to={`/salas/${room.code}`}>Sala de {room.owner}</Link>
       </h3>

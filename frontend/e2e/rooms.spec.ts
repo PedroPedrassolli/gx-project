@@ -162,6 +162,28 @@ test("sala cheia: quem chega pelo link não tem como entrar, e a sala diz por qu
   await expect(page.getByText("A sala está cheia.")).toBeVisible();
 });
 
+test("cada lugar da sala mostra o avatar que o jogador escolheu no perfil", async ({ page }) => {
+  await mockRoom(page, {
+    ...ROOM,
+    players: [
+      { ...ME, avatar: { key: "red" } },
+      {
+        ...ME,
+        seat: 1,
+        user_id: 2,
+        nickname: "Syrus",
+        avatar: { key: "character:chumley", image: 81866673 },
+      },
+    ],
+  });
+  await page.goto("/salas/ABC234");
+
+  const seats = page.locator(".seat");
+  await expect(seats.first().locator(".avatar-initial.avatar-red")).toHaveText("J");
+  await expect(seats.nth(1).locator("img.avatar-card")).toHaveAttribute("src", /81866673/);
+  await expectAccessible(page);
+});
+
 test("sem tempo real, quem chega aparece na próxima consulta", async ({ page }) => {
   const room = await mockRoom(page);
   await page.goto("/salas/ABC234");

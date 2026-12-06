@@ -11,7 +11,7 @@ const AGAINST_SYRUS = {
   dp: 12,
   team: 0,
   finished_at: "2026-11-28T15:00:00Z",
-  opponent: { nickname: "Syrus" },
+  opponent: { nickname: "Syrus", avatar: { key: "blue" } },
 };
 
 const AGAINST_CHUMLEY = {
@@ -52,6 +52,7 @@ test("a lista mostra os duelos dos últimos 7 dias, com o que importa de cada um
   await expect(page.getByRole("heading", { level: 1, name: "Replays" })).toBeVisible();
   await expect(page.getByText("Os replays ficam 7 dias e depois somem.")).toBeVisible();
   const first = page.getByRole("listitem").filter({ hasText: "Derrota contra Syrus" });
+  await expect(first.locator(".avatar-initial.avatar-blue")).toHaveText("S");
   await expect(first.getByText("Desistência", { exact: true })).toBeVisible();
   await expect(first.getByText("13 min", { exact: true })).toBeVisible();
   await expect(first.getByText("deck Herói Elemental", { exact: true })).toBeVisible();
