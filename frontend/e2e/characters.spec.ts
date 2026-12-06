@@ -69,7 +69,6 @@ test("o deck do personagem vencido vira receita: cria o deck e diz o que falta, 
       { id: 2, name: "Des Koala", card_type: "Monster" },
     ],
   });
-  // Faltam 1 Big Koala, que sai num pacote, e 2 Des Koala, que não sai em nenhum (GXP-154).
   const recipe = {
     deck_id: 7,
     name: "Deck de Chumley (Chumley)",
@@ -84,7 +83,6 @@ test("o deck do personagem vencido vira receita: cria o deck e diz o que falta, 
   );
   await page.goto("/personagens");
 
-  // Só o vencido tem a receita.
   await expect(page.getByRole("button", { name: /Usar como receita/ })).toHaveCount(1);
   await page.getByRole("button", { name: "Usar como receita o deck de Chumley" }).click();
   const dialog = page.getByRole("dialog", { name: "Receita: Deck de Chumley" });
@@ -142,14 +140,12 @@ test("a lista em grupos, na ordem: vencido, liberado e bloqueado com a dica", as
   await expect(items.nth(0)).toContainText("Vencido 2 vezes");
   await expect(items.nth(0)).toContainText("Primeira vitória: a carta Master of Oz.");
   await expect(items.nth(1)).toContainText("Toda vitória: +120 DP.");
-  // A escada destaca o próximo a vencer.
   await expect(items.nth(1)).toHaveClass(/next/);
   await expect(items.nth(1)).toContainText("Próximo desafio");
   await expect(items.nth(0)).not.toContainText("Próximo desafio");
   await expect(page.getByRole("button", { name: "Duelar contra Syrus" })).toBeVisible();
   await expect(items.nth(2)).toContainText("Vença Kaiba para liberar.");
   await expect(page.getByRole("button", { name: "Duelar contra Yugi" })).toHaveCount(0);
-  // O Yugi é o 14º da lista, mesmo no grupo dele.
   await expect(page.locator("ol.characters").nth(1)).toHaveAttribute("start", "14");
   await expectAccessible(page);
 });
@@ -175,7 +171,6 @@ test("duelar abre o modal do deck e começa o duelo com o deck escolhido", async
 
   await expect(page).toHaveURL(/\/duelo\/77$/);
   expect(body).toEqual({ deck_id: "4" });
-  // O deck fica lembrado para a próxima vez.
   expect(await page.evaluate(() => localStorage.getItem("gx-deck-contra-personagens"))).toBe("4");
 });
 
@@ -259,7 +254,6 @@ test("com um duelo em andamento, o modal não começa outro e leva de volta à m
   await mockSession(page, { loggedIn: true, duel: { match_id: 31, room_code: null } });
   await mockCharacters(page);
   await page.goto("/personagens");
-  // O aviso do topo (o mesmo de todas as páginas) aparece uma vez só.
   await expect(page.getByRole("link", { name: "Voltar para a mesa" })).toHaveAttribute(
     "href",
     "/duelo/31",

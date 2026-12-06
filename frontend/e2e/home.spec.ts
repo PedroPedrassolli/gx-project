@@ -3,7 +3,6 @@ import { expectAccessible, mockSession, apiError } from "./support.ts";
 
 test.beforeEach(async ({ page }) => mockSession(page));
 
-// A API do início de quem tem conta: os personagens, a coleção, os desafios e a loja.
 async function mockHomeApi(page: Page) {
   const data: Record<string, unknown> = {
     "/api/characters": {

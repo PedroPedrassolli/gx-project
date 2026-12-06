@@ -52,7 +52,6 @@ test("vindo da loja, a coleção abre no pacote e em Todas, com as que faltam ap
 }) => {
   await mockSession(page, { loggedIn: true });
   await mockCatalog(page, { cards, packs: [{ id: 10, name: "Pack A" }] });
-  // As cartas do Pack A: o Mago Negro, que o jogador tem, e o Pote da Ganância, que falta.
   await page.route(/\/api\/cards\?pack=10$/, (route) =>
     route.fulfill({
       json: {
@@ -102,7 +101,6 @@ test("mostra só as cartas do jogador, com as cópias e o progresso", async ({ p
   await expect(results.getByRole("button", { name: /Força Espelho/ })).toContainText("1 cópia");
   await expect(results.getByRole("button", { name: /Pote da Ganância/ })).toHaveCount(0);
 
-  // "Todas" mostra o pool inteiro, com a carta que falta apagada e sem o número de cópias.
   await page.getByRole("button", { name: "Todas" }).click();
   await expect(results.getByRole("status")).toHaveText("3 cartas");
   await expect(page).toHaveURL("/colecao?ver=todas");
@@ -119,8 +117,6 @@ test("mostra só as cartas do jogador, com as cópias e o progresso", async ({ p
   await expect(page.getByRole("listitem").filter({ hasText: "Pack A" })).toHaveText(
     "Pack A 1 de 2 (50%)",
   );
-  // Um pacote embaixo do outro, cada um com a barra na linha de baixo (a barra da loja usava a
-  // mesma classe e deixava tudo numa linha só).
   const packs = page.locator("details").getByRole("listitem");
   const first = await packs.nth(0).boundingBox();
   const second = await packs.nth(1).boundingBox();

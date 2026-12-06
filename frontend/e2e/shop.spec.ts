@@ -4,7 +4,6 @@ import { expectAccessible, mockSession, apiError, mockCatalog } from "./support.
 const cards = [
   { id: 1, name: "Dark Magician", name_pt: "Mago Negro", card_type: "Monster", image: 46986414 },
   { id: 2, name: "Pot of Greed", name_pt: "Pote da Ganância", card_type: "Spell", image: 55144522 },
-  // Carta do anime: a imagem é a da Yugipedia, publicada pelo código da engine (GXP-142).
   { id: 3, name: "Clear World", name_pt: "Mundo Claro", card_type: "Spell", image: 511000306 },
 ];
 const PIXEL = Buffer.from(
@@ -40,7 +39,6 @@ const shop = {
     },
   ],
 };
-// A capa de cada pacote vem do catálogo: a carta mais rara dele que tem imagem.
 const packs = [
   {
     id: 10,
@@ -60,7 +58,6 @@ const packs = [
   },
 ];
 const drawn = (id: number, rarity: string, isNew: boolean) => ({ id, rarity, new: isNew });
-// A última carta de cada pacote é a de raridade aumentada: rara ou melhor, e vem marcada.
 const opening = [
   drawn(1, "ultra_rare", true),
   drawn(2, "common", true),
@@ -69,8 +66,6 @@ const opening = [
   { ...drawn(1, "ultra_rare", false), rare_slot: true },
 ];
 
-// Os pedidos de imagem que a página fez (as imagens são simuladas). failFirst: o primeiro
-// pedido de cada imagem falha, e a nova tentativa (?tentativa=1) dá certo.
 async function mockShop(page: Page, images: string[] = [], failFirst = false) {
   await page.route(/\.pages\.dev\//, (route) => {
     const url = new URL(route.request().url());
@@ -111,7 +106,6 @@ test("a prateleira mostra a capa, o saldo, o preço, o selo de novo e o caminho 
   await seen;
   const open = page.getByRole("listitem").filter({ hasText: "Beginner Monsters" });
   await expect(open.locator(".pack-cover img")).toHaveAttribute("src", /46986414/);
-  // Quanto do pacote falta na coleção: o link abre a coleção nele, em "Todas" (GXP-152).
   await expect(open.getByRole("link", { name: "Faltam 1 de 3 cartas" })).toHaveAttribute(
     "href",
     "/colecao?pacote=10&ver=todas",
@@ -125,7 +119,6 @@ test("a prateleira mostra a capa, o saldo, o preço, o selo de novo e o caminho 
   await expect(locked).not.toContainText("Novo");
   await expect(locked).toContainText("Faltam 3 de 3 cartas");
   await expect(locked.getByRole("button")).toHaveCount(0);
-  // 10 pacotes custam 500: o saldo não dá, e a prateleira diz quanto falta.
   await expect(page.getByRole("button", { name: "Comprar 10 (500 DP)" })).toBeDisabled();
   await expect(page.getByText("Faltam 380 DP para comprar 10.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Comprar 1", exact: true })).toBeEnabled();
@@ -199,11 +192,9 @@ test("comprar abre o pacote em tela cheia: a mais rara no meio e as outras para 
   await expect(dialog).toBeVisible();
   const status = dialog.getByRole("status");
   await expect(status).toHaveText("0 de 5 cartas viradas.");
-  // As imagens do pacote baixam antes de virar: a carta aparece pronta.
   await expect
     .poll(() => images)
     .toEqual(expect.arrayContaining(["/cards/m/46986414.webp", "/cards/m/55144522.webp"]));
-  // A carta de raridade aumentada (a última) vai para o meio e já avisa, ainda virada.
   const featured = dialog.getByRole("listitem").last();
   await expect(featured).toHaveClass(/featured/);
   await expect(featured).toContainText("Rara ou melhor");
@@ -212,14 +203,12 @@ test("comprar abre o pacote em tela cheia: a mais rara no meio e as outras para 
   await expect(first.getByRole("img", { name: "Mago Negro" })).toBeVisible();
   await expect(first).toContainText("Ultra Rara");
   await expect(first).toContainText("Nova");
-  // O foco segue para a próxima carta virada: dá para abrir tudo no Enter.
   await expect(dialog.getByRole("button", { name: "Virar a carta 2" })).toBeFocused();
 
   await dialog.getByRole("button", { name: "Virar todas" }).click();
   await expect(status).toHaveText("5 de 5 cartas viradas.");
   await expect(featured).toContainText("Mago Negro");
   await expect(dialog.getByText("Nova")).toHaveCount(2);
-  // A carta do anime também vem com a imagem.
   await expect(dialog.getByRole("img", { name: "Mundo Claro" })).toHaveAttribute(
     "src",
     /511000306/,
@@ -228,7 +217,6 @@ test("comprar abre o pacote em tela cheia: a mais rara no meio e as outras para 
   await expect(dialog.getByRole("button", { name: "Abrir outro (50 DP)" })).toBeFocused();
   await expectAccessible(page);
 
-  // "Abrir outro" compra mais um do mesmo pacote, ali mesmo.
   await dialog.getByRole("button", { name: "Abrir outro (50 DP)" }).click();
   await expect(status).toHaveText("0 de 5 cartas viradas.");
   expect(sent).toHaveLength(2);
@@ -249,12 +237,10 @@ test("a imagem que falha dá lugar ao verso da carta na hora e volta na nova ten
   await dialog.getByRole("button", { name: "Virar a carta 2" }).click();
   const card = dialog.getByRole("listitem").nth(1);
 
-  // Sem esperar as novas tentativas: o verso aparece logo, com o nome para o leitor de tela.
   await expect(card.getByRole("img", { name: "Pote da Ganância" })).toHaveClass(
     /card-placeholder/,
     { timeout: 700 },
   );
-  // A nova tentativa dá certo e a imagem volta no lugar.
   await expect(card.locator("img")).toHaveAttribute("src", /tentativa=1/);
   await expect(card.locator(".card-placeholder")).toHaveCount(0);
 });
@@ -300,14 +286,12 @@ test("comprar 10 abre um pacote por vez, cada um com as 5 cartas dele", async ({
     await dialog.getByRole("button", { name: "Virar todas" }).click();
     await expect(status).toHaveText("5 de 5 cartas viradas.");
     if (number < 10) {
-      // O botão principal vira "abrir o próximo" no mesmo lugar: dá para seguir só no Enter.
       const next = dialog.getByRole("button", { name: "Abrir o próximo pacote" });
       await expect(next).toBeFocused();
       await next.click();
     }
   }
   await expect(dialog.getByRole("button", { name: "Abrir o próximo pacote" })).toHaveCount(0);
-  // No último, "Abrir outro" compra mais um (o saldo depois da compra é 70; o pacote, 50).
   await expect(dialog.getByRole("button", { name: "Abrir outro (50 DP)" })).toBeEnabled();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
@@ -330,7 +314,6 @@ test("na compra de 10, Ver tudo pula as aberturas e lista as cartas, as novas pr
     dialog.getByRole("heading", { name: "Beginner Monsters: 10 pacotes" }),
   ).toBeVisible();
   await expect(dialog.getByRole("status")).toHaveText("Todas as 50 cartas da compra.");
-  // Cada carta numa raridade é uma linha, com quantas vieram (GXP-151).
   await expect(
     dialog.getByRole("list", { name: "Cartas da compra" }).getByRole("listitem"),
   ).toHaveText([
@@ -341,7 +324,6 @@ test("na compra de 10, Ver tudo pula as aberturas e lista as cartas, as novas pr
   await expect(dialog.getByRole("button", { name: "Pacote 1", exact: true })).toBeFocused();
   await expectAccessible(page);
 
-  // Do resumo, volta para a abertura de qualquer pacote, já com as cartas viradas.
   await dialog.getByRole("button", { name: "Pacote 3", exact: true }).click();
   await expect(
     dialog.getByRole("heading", { name: "Pacote 3 de 10: Beginner Monsters" }),

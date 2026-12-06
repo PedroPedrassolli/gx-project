@@ -26,18 +26,22 @@ async function answerWhatIsAsked(page: Page) {
   return true;
 }
 
-// O computador pode abrir uma corrente na hora que quiser (um Tufão Espacial Místico no começo
-// do nosso turno, por exemplo) e a pergunta tampa a mesa. Repete o passo recusando cada pergunta
-// que aparecer, aberta ou minimizada, até ele dar certo.
 async function whileDeclining(page: Page, step: () => Promise<unknown>) {
   const reopen = page.getByRole("button", { name: /^Responder:/ });
   await expect(async () => {
-    // "Responder" fica na faixa das fases, atrás da pergunta aberta: só serve se ela foi minimizada.
     if (!(await answerWhatIsAsked(page)) && (await reopen.isVisible())) {
       await reopen.click({ timeout: 2_000 });
     }
     await step();
   }).toPass({ timeout: 30_000 });
+}
+
+async function surrenderDuelFromEarlierRun(page: Page) {
+  const backToTable = page.getByRole("link", { name: "Voltar para a mesa" }).first();
+  if (!(await backToTable.isVisible())) return;
+  await backToTable.click();
+  await surrender(page);
+  await page.goto("/personagens");
 }
 
 async function surrender(page: Page) {
@@ -50,8 +54,6 @@ async function surrender(page: Page) {
     .click();
 }
 
-// Contra o computador, no Rails de verdade: começar o duelo contra o Chumley, encerrar o turno
-// (o computador joga o dele na mesma resposta), desistir e voltar pelo resultado.
 test("duelo contra personagem: o computador joga o turno dele e o resultado leva de volta", async ({
   page,
 }) => {
@@ -59,13 +61,7 @@ test("duelo contra personagem: o computador joga o turno dele e o resultado leva
 
   await page.goto("/personagens");
   await expect(page.locator("ol.characters > li").first()).toContainText("Chumley");
-  // Duelo que sobrou de uma rodada anterior do teste (o e2e:preparar não apaga partidas).
-  const leftover = page.getByRole("link", { name: "Voltar para a mesa" }).first();
-  if (await leftover.isVisible()) {
-    await leftover.click();
-    await surrender(page);
-    await page.goto("/personagens");
-  }
+  await surrenderDuelFromEarlierRun(page);
   await page.getByRole("button", { name: "Duelar contra Chumley" }).click();
   await page
     .getByRole("dialog", { name: "Duelar contra Chumley" })
@@ -73,7 +69,6 @@ test("duelo contra personagem: o computador joga o turno dele e o resultado leva
     .click();
   await expect(page).toHaveURL(/\/duelo\/\d+$/, { timeout: 15_000 });
 
-  // Quem começa é sorteado; se foi o computador, o turno dele já veio jogado.
   const skip = page.getByRole("button", { name: "Pular a jogada de Chumley" });
   const untilVisible = (text: string | RegExp) =>
     whileDeclining(page, async () => {
@@ -93,7 +88,6 @@ test("duelo contra personagem: o computador joga o turno dele e o resultado leva
   await surrender(page);
   const result = page.getByRole("dialog", { name: "Chumley venceu." });
   await expect(result).toBeVisible();
-  // Desistir contra o computador paga como duelo curto.
   await expect(result.getByRole("table", { name: "DP do duelo" })).toContainText("+10 DP");
   await result.getByRole("link", { name: "Duelar de novo" }).click();
   await expect(page.getByRole("dialog", { name: "Duelar contra Chumley" })).toBeVisible();
@@ -121,12 +115,7 @@ test("duelo inteiro contra o computador, até alguém vencer, e o replay dele", 
   await page.goto("/personagens");
   await expect(page.locator("ol.characters > li").first()).toContainText("Chumley");
   await expect(page.getByRole("link", { name: "Bastion" })).toBeVisible();
-  const leftover = page.getByRole("link", { name: "Voltar para a mesa" }).first();
-  if (await leftover.isVisible()) {
-    await leftover.click();
-    await surrender(page);
-    await page.goto("/personagens");
-  }
+  await surrenderDuelFromEarlierRun(page);
   await page.getByRole("button", { name: "Duelar contra Chumley" }).click();
   await page
     .getByRole("dialog", { name: "Duelar contra Chumley" })

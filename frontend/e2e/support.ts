@@ -17,8 +17,6 @@ const TOKEN = "token-de-teste";
 type Duel = { match_id: number; room_code: string | null };
 export type SessionRoom = { code: string; owner: boolean; status: "waiting" | "dueling" };
 
-// API de sessão falsa: lembra quem está logado e confere o token CSRF, como o Rails. duel é
-// o duelo em andamento que o GET /api/session devolve.
 export async function mockSession(
   page: Page,
   {

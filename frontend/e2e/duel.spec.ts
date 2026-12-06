@@ -26,7 +26,6 @@ const CARDS = [
     image: 83764718,
   },
 ];
-// O detalhe de todas as cartas, pelo id (GXP-121).
 const DETAILS = {
   1: { text: "O mago supremo.", source: "https://yugipedia.com" },
   2: { text: "Um dragão lendário.", source: "https://yugipedia.com" },
@@ -83,7 +82,6 @@ const STATE = {
   },
 };
 
-// Partida falsa, sem tempo real (o token responde 503): a tela consulta a mesa.
 async function mockMatch(page: Page) {
   let current = structuredClone(STATE);
   await withoutRealtime(page);
@@ -103,7 +101,6 @@ test("de qualquer página, o aviso leva de volta ao duelo em andamento", async (
   await notice.getByRole("link", { name: "Voltar para a mesa" }).click();
   await expect(page).toHaveURL(/\/duelo\/5$/);
   await expect(page.getByText("Turno 3, vez de Syrus")).toBeVisible();
-  // Na própria mesa, o aviso some.
   await expect(notice).toHaveCount(0);
 });
 
@@ -118,7 +115,6 @@ test("mostra os dois lados da mesa, escondendo o que é do outro", async ({ page
   await expect(
     page.getByRole("list", { name: "Fases do turno" }).getByText("Batalha"),
   ).toHaveAttribute("aria-current", "step");
-  // No computador, as fases ficam na coluna da direita, fora da mesa (GXP-135).
   await expect(
     page.locator(".duel-side").getByRole("list", { name: "Fases do turno" }),
   ).toBeVisible();
@@ -157,7 +153,6 @@ test("clicar numa carta mostra o detalhe dela", async ({ page }) => {
 
 test("a ficha que o catálogo não tem aparece com o nome e abre o detalhe", async ({ page }) => {
   const match = await mockMatch(page);
-  // A mesa manda o resumo da carta que o catálogo não tem (GXP-141).
   const token = {
     code: 46173680,
     name: "Doomsday Token",
@@ -198,7 +193,6 @@ test("o texto de todas as cartas vem num pedido só, sem esperar o toque", async
   });
   await page.goto("/duelo/5");
 
-  // Ninguém tocou em nada: o detalhe de todas as cartas já chegou, num pedido só.
   await expect.poll(() => asked).toEqual(["/api/cards/details"]);
   await page
     .getByRole("list", { name: "Monstros de JadenYuki" })
@@ -211,7 +205,6 @@ test("o texto de todas as cartas vem num pedido só, sem esperar o toque", async
 
 test("enquanto o texto de todas não chega, a carta tocada pede o dela", async ({ page }) => {
   await mockMatch(page);
-  // O pedido de todas demora: a carta aparece antes, com o nome e os números.
   await page.route("**/api/cards/details", async (route) => {
     await new Promise((done) => setTimeout(done, 4000));
     await route.fulfill({ json: { data: DETAILS } });
@@ -307,7 +300,6 @@ test("do resultado, volta para a sala reaberta sem cair de novo na mesa", async 
       json: { data: [{ id: 7, name: "Heróis", updated_at: "2026-11-14T12:00:00Z" }] },
     }),
   );
-  // Sala em duelo leva à mesa.
   await page.goto("/salas/ABC234");
   await expect(page).toHaveURL(/\/duelo\/5$/);
 
@@ -353,7 +345,6 @@ test("revanche: um clique deixa pronto com o mesmo deck e volta para a sala", as
     }),
   );
 
-  // A sala que fechou avisa, e a tela fica no resultado.
   closed = true;
   await page.goto("/duelo/5");
   await page.getByRole("button", { name: "Revanche" }).click();
@@ -394,7 +385,6 @@ test("as frases: a sua aparece no seu nome, e a do outro chega na consulta", asy
   await expectAccessible(page);
 });
 
-// As configurações da corrente que a mesa recebeu (POST /settings), na ordem.
 type ChainSettings = { chain_mode: string; self_chain: boolean; choose_order: boolean };
 const CHAIN_DEFAULTS = { chain_mode: "auto", self_chain: false, choose_order: false };
 
@@ -415,12 +405,10 @@ test("o modo da corrente fica no navegador e vai para cada duelo", async ({ page
   const { modes } = await mockChainSettings(page, match);
   await page.goto("/duelo/5");
 
-  // O padrão é o Automático: pergunta só quando alguma carta tem motivo para responder.
   await expect(page.getByLabel("Perguntar na corrente")).toHaveValue("auto");
   await page.getByLabel("Perguntar na corrente").selectOption("Sempre");
   await expect.poll(modes).toEqual(["always"]);
 
-  // Duelo novo: a mesa ainda não sabe, e o navegador manda a escolha de novo.
   match.set({ ...STATE, ...CHAIN_DEFAULTS });
   await page.reload();
   await expect(page.getByLabel("Perguntar na corrente")).toHaveValue("always");
@@ -461,7 +449,6 @@ test("o botão da corrente troca o modo no toque e vale Sempre enquanto segura",
   await page.goto("/duelo/5");
   const button = page.getByRole("button", { name: /^Corrente:/ });
 
-  // Toque: Automático → Sempre → Nunca → Automático.
   await expect(button).toContainText("Corrente: Automático");
   await button.click();
   await expect(button).toContainText("Corrente: Sempre");
@@ -472,7 +459,6 @@ test("o botão da corrente troca o modo no toque e vale Sempre enquanto segura",
   await button.click();
   await expect.poll(modes).toEqual(["always", "never", "auto"]);
 
-  // Segurar: Sempre enquanto o botão fica apertado; ao soltar, volta ao Automático, sem trocar.
   await button.hover();
   await page.mouse.down();
   await expect(button).toContainText("Sempre (segurando)");
@@ -517,7 +503,6 @@ test("o resultado mostra o DP do duelo linha por linha, com os cortes e o saldo"
     "Total+432 DP",
   ]);
   await expect(page.getByText("Saldo: 1.666 DP. Nível 2.")).toBeVisible();
-  // O resultado abre sozinho num modal, à vista, sem procurar embaixo da mesa (GXP-99).
   const result = page.getByRole("dialog", { name: "Você venceu!" });
   await expect(result.getByRole("table", { name: "DP do duelo" })).toBeInViewport();
   await expect(
@@ -534,7 +519,6 @@ test("o resultado mostra o DP do duelo linha por linha, com os cortes e o saldo"
   await expect(page.getByText("Empatar um duelo")).toBeVisible();
   await expectAccessible(page);
 
-  // "Ver a mesa" fecha o modal, e a faixa das fases tem o caminho de volta.
   await result.getByRole("button", { name: "Ver a mesa" }).click();
   await expect(result).toBeHidden();
   await page.getByRole("button", { name: "Ver o resultado" }).click();
@@ -632,13 +616,11 @@ test("o replay passa lance a lance e turno a turno, e reproduz sozinho na veloci
 
   const theirs = page.getByRole("region", { name: "Lado de Syrus" });
   await expect(page.getByText("Turno 1 de 2")).toBeVisible();
-  // No computador, as fases do replay também vão para a coluna da direita.
   await expect(page.locator(".board").getByRole("list", { name: "Fases do turno" })).toHaveCount(0);
   await expect(page.getByText("Lance 1 de 2")).toBeVisible();
   await expect(page.getByRole("button", { name: "Anterior" })).toBeDisabled();
   await page.getByRole("button", { name: "Próximo" }).click();
   await expect(theirs.getByText("PV 7900")).toBeVisible();
-  // O histórico é o do turno até o lance.
   await expect(
     page.getByRole("region", { name: "Histórico" }).getByText("Syrus perdeu 100 PV."),
   ).toHaveCount(2);
@@ -648,7 +630,6 @@ test("o replay passa lance a lance e turno a turno, e reproduz sozinho na veloci
   await expect(theirs.getByText("PV 7800")).toBeVisible();
   await expect(page.getByRole("button", { name: "Próximo" })).toBeDisabled();
 
-  // Voltar do começo de um turno leva ao último lance do anterior.
   await page.getByRole("button", { name: "Anterior" }).click();
   await expect(page.getByText("Lance 2 de 2")).toBeVisible();
   await expect(page.getByText("Turno 1 de 2")).toBeVisible();
@@ -683,7 +664,6 @@ test("o resultado leva ao replay; antes do fim, o replay avisa que não está pr
 });
 
 test("animações: o que chega depois de abrir anima; desligadas, nada anima", async ({ page }) => {
-  // Anota onde cada animação do Web Animations API rodou (ataque, cemitério).
   await page.addInitScript(() => {
     const places: string[] = [];
     Object.assign(window, { animatedPlaces: places });
@@ -698,7 +678,6 @@ test("animações: o que chega depois de abrir anima; desligadas, nada anima", a
   match.set({ ...STATE, view: { ...STATE.view, events: old } });
   await page.goto("/duelo/5");
   await expect(page.getByText("Turno 3, vez de Syrus")).toBeVisible();
-  // O que já estava no histórico ao abrir fica parado.
   await expect(page.locator(".lp-change")).toHaveCount(0);
   await expect(page.locator("main")).toHaveAttribute("data-motion", "normal");
 
@@ -796,7 +775,6 @@ test("o histórico mostra o alvo do efeito e a carta alvo fica marcada na mesa",
 }) => {
   const match = await mockMatch(page);
   const spell = { code: 83764718, controller: 1, location: 8, sequence: 0, position: 1 };
-  // O Blue-Eyes da sua primeira zona de monstro é o alvo do elo 1 de Syrus (GXP-149).
   const blueEyes = { controller: 0, location: 4, sequence: 0, position: 1, code: 89631139 };
   const events = [
     { id: 10, type: "chain", ...spell, link: 1, description: 1 },
@@ -916,8 +894,6 @@ test("com a pergunta aberta, o tempo acabando fecha a pergunta e mostra a derrot
   await expect(dialog).toBeHidden();
 });
 
-// A vez é do jogador: a mesa traz a pergunta e o servidor responde com a mesa nova.
-// A resposta vai depois do clique, sem esperar por ela: os testes conferem com expect.poll.
 async function mockPrompt(
   page: Page,
   prompt: Record<string, unknown>,
@@ -966,15 +942,12 @@ test("na fase principal, a carta que brilha abre as ações dela, e a escolha va
   const sent = await mockPrompt(page, IDLE);
   await page.goto("/duelo/5");
 
-  // A carta que dá para usar brilha na mão; a mão do outro, não.
   const hand = page.getByRole("list", { name: "Sua mão" });
   await expect(hand.getByRole("listitem")).toHaveAttribute("data-actionable", "true");
   await expect(page.locator(".side.opponent [data-actionable]")).toHaveCount(0);
-  // Ir para a Batalha e encerrar o turno ficam na faixa das fases, à vista, sem rolar.
   await expect(page.getByRole("button", { name: "Ir para a Batalha" })).toBeInViewport();
   await expect(page.getByRole("button", { name: "Encerrar o turno" })).toBeInViewport();
 
-  // "Todas as ações" traz também a carta que não está à vista na mesa.
   await page.getByRole("button", { name: "Todas as ações" }).click();
   const all = page.getByRole("dialog", { name: "Fase principal: o que fazer?" });
   await expect(all.getByRole("button", { name: "Ativar Renascer do Monstro (mão)" })).toContainText(
@@ -1107,7 +1080,6 @@ test("a pergunta abre num modal que dá para minimizar e abrir de novo", async (
 
   await dialog.getByRole("button", { name: "Ver a mesa" }).click();
   await expect(dialog).toBeHidden();
-  // Com o modal minimizado, a mesa responde ao toque e a faixa das fases tem o caminho de volta.
   await page.getByRole("button", { name: "Responder: Ativar o efeito do Mago Negro?" }).click();
   await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
@@ -1447,7 +1419,6 @@ test("a pergunta de corrente diz o que abriu a janela e a carta que responde bri
 
   const dialog = page.getByRole("dialog", { name: "Encadear?" });
   await expect(dialog.getByText("Syrus invocou Mago Negro.")).toBeVisible();
-  // A carta que pode responder brilha na mesa, como as ações da fase principal.
   await expect(page.locator("[data-actionable]")).toHaveCount(1);
 });
 
@@ -1477,7 +1448,6 @@ test("cadeia, sim ou não e posição mandam a escolha certa", async ({ page }) 
     .click();
   await expect.poll(() => yesNo).toEqual([{ seq: 3, response: { yes: true } }]);
 
-  // Sem texto de carta, vale o texto do próprio jogo (antes aparecia "Confirmar?").
   const direct = await mockPrompt(page, { type: "select_yesno", player: 0, description: 31 });
   await page.goto("/duelo/5");
   await page
@@ -1486,7 +1456,6 @@ test("cadeia, sim ou não e posição mandam a escolha certa", async ({ page }) 
     .click();
   await expect.poll(() => direct).toEqual([{ seq: 3, response: { yes: false } }]);
 
-  // Opções que são textos do jogo: "Sim" e "Não", não "Opção 1" e "Opção 2".
   const option = await mockPrompt(page, {
     type: "select_option",
     player: 0,
@@ -1511,7 +1480,6 @@ test("cadeia, sim ou não e posição mandam a escolha certa", async ({ page }) 
 });
 
 test("escolher cartas: tocar mostra a carta e só o Confirmar responde", async ({ page }) => {
-  // Buscar no deck (GXP-79): marcar mostra o detalhe da carta; a resposta vai no Confirmar.
   const search = await mockPrompt(page, {
     type: "select_card",
     player: 0,
@@ -1676,7 +1644,6 @@ test("uma carta por vez e a ordem mandam a escolha certa", async ({ page }) => {
 test("zona, marcadores, número e pedra, papel e tesoura mandam a escolha certa", async ({
   page,
 }) => {
-  // Livres: a zona de monstro 3 de quem escolhe (bit 2) e a de campo do oponente (bit 29).
   const zone = await mockPrompt(page, {
     type: "select_disfield",
     player: 0,
@@ -1792,7 +1759,6 @@ test("no celular, as fases ficam no meio da mesa e o replay não se sobrepõe ao
   await page.goto("/duelo/5/replay");
   const board = await page.locator(".board").boundingBox();
   const controls = await page.locator(".replay-controls").boundingBox();
-  // A mesa tem altura de verdade e os botões vêm depois dela, sem cobrir nada.
   expect(board?.height ?? 0).toBeGreaterThan(300);
   expect((board?.y ?? 0) + (board?.height ?? 0)).toBeLessThanOrEqual(controls?.y ?? 0);
 });

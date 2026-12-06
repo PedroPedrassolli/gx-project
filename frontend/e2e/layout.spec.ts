@@ -1,9 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mockSession, apiError } from "./support.ts";
 
-// Todas as páginas, do celular de 320 ao computador: nada mais largo que a tela, o menu do
-// topo numa linha só, a marca e a conta sem se sobrepor e nenhum painel parado mais alto que
-// a tela sem rolar (pedido do Pedro: nada de quebra de layout de um aparelho para o outro).
 const WIDTHS = [320, 390, 768, 1024, 1280];
 
 const CARDS = [
@@ -24,7 +21,6 @@ const PACKS = Array.from({ length: 20 }, (_, index) => ({
   cover: 1,
   cover_image: 46986414,
 }));
-// A loja: um pacote liberado, sem DP para comprar 10, e um bloqueado com a barra.
 const SHOP = {
   balance: 120,
   level: 3,
@@ -42,7 +38,6 @@ const SHOP = {
     new: index === 0,
   })),
 };
-// Os três jeitos de um personagem aparecer, com nome e descrição longos.
 const CHARACTERS = (["beaten", "unlocked", "locked"] as const).map((status, index) => ({
   id: `personagem-${index}`,
   position: index + 1,
@@ -124,7 +119,6 @@ const ROOM = {
   seats: 2,
   players: [{ seat: 0, user_id: 1, nickname: "JadenYuki", ready: false, deck_chosen: false }],
 };
-// O deck com cartas no Main e no Extra: a grade, os botões e o Destiny em toda largura.
 const DECK = {
   id: 7,
   name: "Heróis",
@@ -164,7 +158,6 @@ const MATCH_LIST = [
   },
 ];
 
-// Uma resposta para cada rota da API que as páginas pedem.
 const ADMIN_USER = {
   id: 2,
   nickname: "WWWWWWWWWWWWWWWWWWWW",
@@ -332,7 +325,6 @@ async function mockApi(page: Page, delay = 0) {
   });
 }
 
-// O que o verificador acusa numa página, já aberta na largura certa.
 function problems(page: Page) {
   return page.evaluate(() => {
     const found: string[] = [];
@@ -345,8 +337,6 @@ function problems(page: Page) {
       if (tall && !["auto", "scroll"].includes(style.overflowY))
         found.push(`painel parado mais alto que a tela: ${element.className}`);
     }
-    // Um <dialog> fechado não aparece: uma classe com display (como a de outra tela com o
-    // mesmo nome) tirava o "display: none" do navegador e deixava uma caixa vazia na mesa.
     for (const dialog of document.querySelectorAll("dialog:not([open])")) {
       if (getComputedStyle(dialog).display !== "none")
         found.push(`diálogo fechado aparecendo: ${dialog.className}`);
