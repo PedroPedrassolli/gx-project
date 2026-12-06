@@ -4571,6 +4571,23 @@ button.pile-card {
   margin-top: 1.75rem;
 }
 
+.admin-vitals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.5rem 1.25rem;
+  margin: 0.5rem 0 0;
+
+  dt {
+    color: var(--color-muted);
+    font-size: 0.875rem;
+  }
+
+  dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
 .admin-filters {
   display: flex;
   flex-wrap: wrap;

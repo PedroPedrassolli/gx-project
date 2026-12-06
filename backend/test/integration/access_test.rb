@@ -7,7 +7,8 @@ class AccessTest < ActionDispatch::IntegrationTest
 
   PUBLIC = [ "GET /api/cards/details", "GET /api/cards", "GET /api/cards/:id", "GET /api/packs", "GET /api/banlists", "GET /api/session",
              "POST /api/session", "DELETE /api/session", "POST /api/registrations", "PATCH /api/email_verification",
-             "PUT /api/email_verification", "PATCH /api/password", "PUT /api/password", "POST /api/password", "POST /api/bug_reports" ].freeze
+             "PUT /api/email_verification", "PATCH /api/password", "PUT /api/password", "POST /api/password", "POST /api/bug_reports",
+             "POST /api/vitals" ].freeze
 
   OWNER_ONLY = {
     "GET /api/decks/:id" => 404, "PATCH /api/decks/:id" => 404, "PUT /api/decks/:id" => 404, "DELETE /api/decks/:id" => 404,

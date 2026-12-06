@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { ExternalLink } from "../ExternalLink.tsx";
 const SOURCE_URL = "https://github.com/PedroPedrassolli/gx-project";
 
-const LEGAL_VERSION = "29/11/2026";
+const LEGAL_VERSION = "06/12/2026";
 const CONTACT_EMAIL = "pedropedrassolli@outlook.com";
 
 const STORED_DATA = [
@@ -129,9 +129,18 @@ export function PrivacyPage() {
       <h2>Segurança</h2>
       <p>
         Para frear quem tenta adivinhar senhas ou encher o site de pedidos, contamos as tentativas
-        de login, cadastro e troca de senha por e-mail e por endereço IP, e os reports de problema
-        por endereço IP. Esses contadores somem em até 1 hora. A hospedagem também registra os
-        acessos (IP e navegador) por pouco tempo, para manter o site no ar. Todo o site usa HTTPS.
+        de login, cadastro e troca de senha por e-mail e por endereço IP, e os reports de problema e
+        as medidas de desempenho por endereço IP. Esses contadores somem em até 1 hora. A hospedagem
+        também registra os acessos (IP e navegador) por pouco tempo, para manter o site no ar. Todo
+        o site usa HTTPS.
+      </p>
+
+      <h2>Desempenho</h2>
+      <p>
+        Para saber se o site está rápido, o navegador manda, quando você sai de uma página, quanto
+        tempo a tela levou para aparecer e responder (as métricas Web Vitals), com a tela sem os
+        números de duelo ou de sala e o tipo de aparelho (celular ou computador). Essas medidas não
+        ficam ligadas à sua conta nem ao IP e somem em 28 dias.
       </p>
 
       <h2>Cookies</h2>

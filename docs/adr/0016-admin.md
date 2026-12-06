@@ -52,6 +52,9 @@ admin é importante. Até aqui o papel existia na conta (`users.role`), sem rota
    as outras instâncias da Vercel com o valor velho; a tabela tem no máximo 6 linhas.
 10. **Banlists continuam no YAML** (`db/seeds/jogo`), mudadas por PR: o import do workflow do
     banco sobrescreveria uma edição feita no admin. O admin só mostra a lista e o link do arquivo.
+11. **Desempenho** (GXP-183, ADR 0023): o percentil 75 do LCP, INP, CLS, FCP e TTFB medido nas
+    visitas dos jogadores, por tela de entrada, nos últimos 7 ou 28 dias e por aparelho. Só
+    leitura.
 
 ## Consequências
 

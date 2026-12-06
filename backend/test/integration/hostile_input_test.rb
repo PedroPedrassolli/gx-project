@@ -96,6 +96,7 @@ class HostileInputTest < ActionDispatch::IntegrationTest
     when "POST /api/collection/seen" then { "card_ids" => [ card.id ] }
     when "PATCH /api/me/avatar" then { "avatar" => "red" }
     when "POST /api/bug_reports" then { "reason" => "screen", "note" => "Quebrou" }
+    when "POST /api/vitals" then { "route" => "/cartas", "device" => "mobile", "metrics" => { "LCP" => 900 } }
     when "POST /api/shop/conversions" then { "key" => "conversao-1", "cards" => [ { "id" => card.id, "quantity" => 10 } ] }
     when "POST /api/shop/purchases" then { "key" => "compra-1", "count" => 1 }
     when "POST /api/admin/users/:id/ban" then { "reason" => "Spam", "until" => 1.week.from_now.to_date.iso8601 }
