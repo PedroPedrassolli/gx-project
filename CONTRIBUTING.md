@@ -51,8 +51,12 @@ mudar o projeto sem quebrar nada.
 O que cada um faz, quando roda e do que precisa (antes nos comentários deles; ADR 0021):
 
 - **CI** (`ci.yml`): todo push na `main` e todo PR. Testes, lint e segurança do backend, da
-  engine, do container e do front. Todo job tem timeout e só lê o código; um push novo
-  cancela a execução anterior da mesma branch. Se falhar, o `auto-merge.yml` não mescla.
+  engine, do container e do front, em jobs paralelos: o backend, o duelo de ponta a ponta, o
+  container, o front (lint, tipos, unitários, build e orçamento) e o e2e do front em três
+  partes (`--shard`). A engine compilada e o Chromium do Playwright ficam no cache do Actions
+  pela versão (`.github/actions/engine` e `.github/actions/playwright`): só compila ou baixa
+  quando a versão muda. Todo job tem timeout e só lê o código; um push novo cancela a execução
+  anterior da mesma branch. Se falhar, o `auto-merge.yml` não mescla.
 - **Auto-merge** (`auto-merge.yml`): depois da CI. Mescla o PR que não é rascunho, não tem o
   rótulo `segurar`, vem deste repositório, passou na CI no commit atual e está em dia com a
   `main` (atrás dela, "Update branch"). Do Dependabot, só o grupo "actions" entra sozinho.

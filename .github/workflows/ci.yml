@@ -70,15 +70,7 @@ jobs:
           working-directory: backend
           bundler-cache: true
 
-      - name: Compilar a engine
-        run: |
-          pipx install meson==1.12.1
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends ninja-build
-          if ! bin/build-engine > build-engine.log 2>&1; then
-            tail -n 15 build-engine.log | while IFS= read -r line; do echo "::error title=bin/build-engine::$line"; done
-            exit 1
-          fi
+      - uses: ./.github/actions/engine
 
       - name: Versão do Ruby igual no Docker e no .ruby-version
         run: grep -q "ARG RUBY_VERSION=$(cat .ruby-version)$" Dockerfile.vercel
@@ -98,20 +90,53 @@ jobs:
       - name: Testes (cobertura mínima de 100%)
         run: bin/rails test
 
+  e2e-full:
+    name: Duelo de ponta a ponta
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      RAILS_ENV: test
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/gx_e2e
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+
+      - uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
+        with:
+          working-directory: backend
+          bundler-cache: true
+
+      - uses: ./.github/actions/engine
+
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: frontend/.nvmrc
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
+      - name: npm ci
+        working-directory: frontend
+        run: npm ci
+
+      - uses: ./.github/actions/playwright
+
       - name: Duelo de ponta a ponta (dois navegadores)
-        env:
-          DATABASE_URL: postgres://postgres:postgres@localhost:5432/gx_e2e
         run: |
           bin/rails db:prepare e2e:preparar
           cd ../frontend
-          npm ci
-          npx playwright install chromium
           npm run test:e2e:full
 
       - name: Relatório do duelo de ponta a ponta (se falhar)
@@ -179,7 +204,7 @@ jobs:
   frontend:
     name: Frontend (React)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: frontend
@@ -211,18 +236,46 @@ jobs:
       - name: npm audit
         run: npm audit --omit=dev --audit-level=high
 
-      - name: Playwright + axe
+      - name: Build e orçamento de tamanho
         run: |
-          npx playwright install chromium
-          npm run test:e2e
+          npm run build
+          npm run budget
 
-      - name: Orçamento de tamanho (build do e2e)
-        run: npm run budget
+  e2e:
+    name: Playwright + axe (${{ matrix.shard }}/3)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+
+      - uses: ./.github/actions/playwright
+
+      - name: Playwright + axe
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: npm run test:e2e -- --shard="$SHARD/3"
 
       - name: Relatório do Playwright (se falhar)
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: frontend/playwright-report
           retention-days: 7
