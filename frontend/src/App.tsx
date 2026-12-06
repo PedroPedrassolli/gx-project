@@ -6,7 +6,6 @@ import { useCharacters } from "./characters/api.ts";
 import { ChallengerHero } from "./play/ChallengerHero.tsx";
 import { useCollection } from "./collection/api.ts";
 import { useShop } from "./shop/api.ts";
-import { currentPhase, PHASES } from "./roadmap.ts";
 import { InstallApp } from "./install/InstallApp.tsx";
 import { useChallenges } from "./challenges/api.ts";
 
@@ -90,7 +89,6 @@ function PlayerHome({ nickname, duel }: { nickname: string; duel: Duel | null })
       </Link>
 
       <InstallApp />
-      <Roadmap />
     </main>
   );
 }
@@ -160,30 +158,7 @@ function VisitorHome() {
           <p>Ganhe DP nos duelos, abra pacotes e monte os seus decks.</p>
         </li>
       </ul>
-
-      <Roadmap />
     </main>
-  );
-}
-
-function Roadmap() {
-  const phase = currentPhase(PHASES);
-  return (
-    <section aria-labelledby="status-title" className="roadmap">
-      <h2 id="status-title">Andamento</h2>
-      <p>{phase ? `Fase atual: ${phase.code}, ${phase.name}.` : "Todas as fases terminaram."}</p>
-      <ol className="phases">
-        {PHASES.map((item) => (
-          <li
-            key={item.code}
-            className={item.done ? "done" : undefined}
-            aria-current={item === phase ? "step" : undefined}
-          >
-            <span className="code">{item.code}</span> {item.name}
-          </li>
-        ))}
-      </ol>
-    </section>
   );
 }
 

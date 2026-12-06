@@ -88,25 +88,25 @@ export function ChallengesPage() {
         </section>
       )}
       {data && (
-        <>
-          <section aria-labelledby="progress-title" className="progress">
+        <section aria-labelledby="progress-title" className="challenges-panel">
+          <div className="challenges-head">
             <h2 id="progress-title">
               Você concluiu {data.done} de {data.total} desafios
             </h2>
-            <progress value={data.done} max={data.total} aria-labelledby="progress-title" />
-            <p className="hint">
-              Cada desafio concluído paga 2 DP no fim de todo duelo. Os de vencer só contam quando o
-              duelo vai até o fim: desistência e tempo esgotado não valem.
+            <p className="choice">
+              <input
+                id="only-missing"
+                type="checkbox"
+                checked={onlyMissing}
+                onChange={(event) => setOnlyMissing(event.target.checked)}
+              />
+              <label htmlFor="only-missing">Só os que faltam</label>
             </p>
-          </section>
-          <p className="choice">
-            <input
-              id="only-missing"
-              type="checkbox"
-              checked={onlyMissing}
-              onChange={(event) => setOnlyMissing(event.target.checked)}
-            />
-            <label htmlFor="only-missing">Só os que faltam</label>
+          </div>
+          <progress value={data.done} max={data.total} aria-labelledby="progress-title" />
+          <p className="hint">
+            Cada desafio concluído paga 2 DP no fim de todo duelo. Os de vencer só contam quando o
+            duelo vai até o fim: desistência e tempo esgotado não valem.
           </p>
           <ol className="challenges">
             {list.map((challenge) => (
@@ -124,7 +124,7 @@ export function ChallengesPage() {
               </li>
             ))}
           </ol>
-        </>
+        </section>
       )}
     </main>
   );

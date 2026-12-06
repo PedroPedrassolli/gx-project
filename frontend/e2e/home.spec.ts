@@ -67,11 +67,11 @@ async function mockHomeApi(page: Page) {
   });
 }
 
-test("sem conta, o início convida a criar conta, mostra o jogo e o andamento", async ({ page }) => {
+test("sem conta, o início convida a criar conta e mostra o jogo", async ({ page }) => {
   await page.goto("/");
   const main = page.getByRole("main");
   await expect(main.getByRole("heading", { level: 1, name: "GX Project" })).toBeVisible();
-  await expect(main.getByText("Todas as fases terminaram.")).toBeVisible();
+  await expect(main.getByRole("heading", { name: "Andamento" })).toHaveCount(0);
   await expect(main.getByRole("link", { name: "Criar conta" })).toHaveAttribute(
     "href",
     "/cadastro",

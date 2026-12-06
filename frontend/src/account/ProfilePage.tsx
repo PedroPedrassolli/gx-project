@@ -90,58 +90,66 @@ export function ProfilePage() {
         </>
       )}
 
-      <section aria-labelledby="conta" className="profile-section">
+      <section aria-labelledby="conta" className="profile-section profile-account">
         <h2 id="conta">Conta</h2>
-        <dl className="account-data">
-          <dt>E-mail</dt>
-          <dd>
-            {user.email} ({user.email_verified ? "confirmado" : "ainda não confirmado"})
-          </dd>
-          <dt>Apelido</dt>
-          <dd>{user.nickname}</dd>
-          <dt>Faixa de idade</dt>
-          <dd>{AGE_GROUPS[user.age_group]}</dd>
-        </dl>
-        <LogOutButton />
-        <InstallApp />
-
-        <h3>Seus dados</h3>
-        <p>
-          Baixe tudo o que guardamos sobre você num arquivo JSON: conta, coleção, decks, duelos, DP,
-          reports e o resto.
-        </p>
-        <p>
-          <a className="cta" href="/api/me/export" download>
-            Baixar meus dados
-          </a>
-        </p>
-
-        <h3>Excluir conta</h3>
-        <p>
-          Apaga na hora a conta e tudo o que é dela; os duelos com outros jogadores ficam sem o seu
-          nome. Não dá para desfazer.
-        </p>
-        <form ref={form} className="form" onSubmit={submit} noValidate>
-          <TextField
-            label="Senha"
-            type="password"
-            autoComplete="current-password"
-            hint="Para confirmar que é você."
-            value={password}
-            onChange={setPassword}
-            errors={fields.password}
-          />
-          {destroy.error && !fields.password && (
-            <p role="alert" className="form-error">
-              {destroy.error instanceof ApiError
-                ? destroy.error.message
-                : "Sem conexão. Tente de novo."}
-            </p>
-          )}
-          <button type="submit" className="danger" disabled={destroy.isPending || password === ""}>
-            {confirming ? "Confirmar: excluir minha conta" : "Excluir minha conta"}
-          </button>
-        </form>
+        <div>
+          <dl className="account-data">
+            <dt>E-mail</dt>
+            <dd>
+              {user.email} ({user.email_verified ? "confirmado" : "ainda não confirmado"})
+            </dd>
+            <dt>Apelido</dt>
+            <dd>{user.nickname}</dd>
+            <dt>Faixa de idade</dt>
+            <dd>{AGE_GROUPS[user.age_group]}</dd>
+          </dl>
+          <LogOutButton />
+          <InstallApp />
+        </div>
+        <div>
+          <h3>Seus dados</h3>
+          <p>
+            Baixe tudo o que guardamos sobre você num arquivo JSON: conta, coleção, decks, duelos,
+            DP, reports e o resto.
+          </p>
+          <p>
+            <a className="cta" href="/api/me/export" download>
+              Baixar meus dados
+            </a>
+          </p>
+        </div>
+        <div>
+          <h3>Excluir conta</h3>
+          <p>
+            Apaga na hora a conta e tudo o que é dela; os duelos com outros jogadores ficam sem o
+            seu nome. Não dá para desfazer.
+          </p>
+          <form ref={form} className="form" onSubmit={submit} noValidate>
+            <TextField
+              label="Senha"
+              type="password"
+              autoComplete="current-password"
+              hint="Para confirmar que é você."
+              value={password}
+              onChange={setPassword}
+              errors={fields.password}
+            />
+            {destroy.error && !fields.password && (
+              <p role="alert" className="form-error">
+                {destroy.error instanceof ApiError
+                  ? destroy.error.message
+                  : "Sem conexão. Tente de novo."}
+              </p>
+            )}
+            <button
+              type="submit"
+              className="danger"
+              disabled={destroy.isPending || password === ""}
+            >
+              {confirming ? "Confirmar: excluir minha conta" : "Excluir minha conta"}
+            </button>
+          </form>
+        </div>
       </section>
     </main>
   );
@@ -302,7 +310,7 @@ function DuelRecord({ profile }: { profile: Profile }) {
 function Progress({ profile }: { profile: Profile }) {
   const { characters, challenges, collection } = profile;
   return (
-    <section aria-labelledby="perfil-progresso" className="profile-section">
+    <section aria-labelledby="perfil-progresso" className="profile-section profile-half">
       <h2 id="perfil-progresso">Progresso</h2>
       <ul className="profile-progress">
         <li>
@@ -341,7 +349,7 @@ function DpHistory() {
   const history = useDpHistory(true);
   const rows = history.data?.pages.flatMap((page) => page.data) ?? [];
   return (
-    <section aria-labelledby="perfil-dp" className="profile-section">
+    <section aria-labelledby="perfil-dp" className="profile-section profile-half">
       <h2 id="perfil-dp">Extrato de DP</h2>
       {history.isError && (
         <LoadError what="o extrato" error={history.error} onRetry={() => void history.refetch()} />
