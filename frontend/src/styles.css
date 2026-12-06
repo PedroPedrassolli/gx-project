@@ -133,10 +133,6 @@ h2 {
   }
 }
 
-.home-hero > div:only-child {
-  grid-column: 1 / -1;
-}
-
 .home-hero h2 {
   margin: 0 0 0.35rem;
   font-size: 1.375rem;

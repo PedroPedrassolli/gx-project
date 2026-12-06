@@ -23,6 +23,15 @@ export function nextCharacter(characters: Character[]) {
   return characters.find((character) => character.status === "unlocked");
 }
 
+export function rematchCharacter(characters: Character[]) {
+  return characters
+    .filter((character) => character.status === "beaten")
+    .reduce<Character | undefined>(
+      (best, character) => (best && best.bonus > character.bonus ? best : character),
+      undefined,
+    );
+}
+
 export function useCharacters(enabled: boolean) {
   return useQuery({
     queryKey: queryKeys.characters,

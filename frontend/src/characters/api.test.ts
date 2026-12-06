@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { byGroup, nextCharacter, type Character } from "./api.ts";
+import { byGroup, nextCharacter, rematchCharacter, type Character } from "./api.ts";
 
 const character = (id: string, group: string, position: number): Character => ({
   id,
@@ -40,4 +40,20 @@ test("o próximo desafiante é o primeiro liberado que ainda não foi vencido", 
 
   assert.equal(nextCharacter([beaten, open, locked])?.id, "syrus");
   assert.equal(nextCharacter([beaten]), undefined);
+});
+
+test("a revanche sugerida é o personagem vencido que dá mais DP, e o último no empate", () => {
+  const beaten = (id: string, position: number, bonus: number): Character => ({
+    ...character(id, "alunos", position),
+    status: "beaten",
+    bonus,
+  });
+  const open = { ...character("blair", "alunos", 4), status: "unlocked" as const, bonus: 900 };
+
+  assert.equal(rematchCharacter([beaten("chumley", 1, 60), beaten("zane", 2, 300)])?.id, "zane");
+  assert.equal(
+    rematchCharacter([beaten("zane", 2, 300), beaten("yugi", 3, 300), open])?.id,
+    "yugi",
+  );
+  assert.equal(rematchCharacter([open, character("syrus", "alunos", 5)]), undefined);
 });
