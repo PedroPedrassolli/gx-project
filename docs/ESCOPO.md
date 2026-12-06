@@ -22,7 +22,7 @@
 ### 1.1 Visão geral
 - Saiu para PSP em 2008. Classificação PEGI 7 / CERO A.
 - **3.501 cartas.** O pool vai até *Crossroads of Chaos*, inclui os dois primeiros sets de Duel Terminal e os Starter/Structure Decks anteriores a jul/2008. Tem Monstros Sincro e cartas originais do anime.
-- Regras: **Master Rule (MR1)** do OCG. Banlist padrão: versão alterada da lista de março de 2008.
+- Regras: **Master Rule (MR1)** do OCG. Banlist padrão: versão alterada da lista de março de 2008, com um ajuste nosso (GXP-217, 06/12/2026): cada carta permite pelo menos as cópias que o personagem que mais a usa tem no deck, para os decks dos personagens servirem de receita (20 cartas mudaram, como Breaker the Magical Warrior sem limite e Mirror Force semi-limitada).
 - Tipos de duelo: **Single, Tag e Match.** Existe duelo em rede local (com bônus próprio) e, segundo guias, troca de cartas entre jogadores.
 - Fora do duelo: história com parceiros, minigames, galeria, reconhecimento de UMD, cartas e receitas por DLC. **Nada disso entra no GX Project**, exceto o que está na seção 2.
 
