@@ -14,19 +14,14 @@ import { App } from "./App.tsx";
 import { Layout, NotFound } from "./Layout.tsx";
 import { catalogQuery, restoreCatalog } from "./catalog/data.ts";
 import { ApiError } from "./api.ts";
-import { SESSION_KEY } from "./account/session.ts";
 import { recordPageErrors } from "./report/collect.ts";
 import { watchInstall } from "./install/install.ts";
 import { ErrorBoundary } from "./report/ErrorBoundary.tsx";
-// Fontes do tema Holo (ADR 0015), servidas pelo próprio site (a CSP só aceita fontes daqui):
-// Hanken Grotesk no texto e Oxanium nos títulos, números e botões. As duas são variáveis (um
-// arquivo para todos os pesos) e o navegador só baixa o alfabeto latino, que cobre o português.
 import "@fontsource-variable/hanken-grotesk/wght.css";
 import "@fontsource-variable/oxanium/index.css";
 import "./styles.css";
+import { queryKeys } from "./queryKeys.ts";
 
-// Cada página vira um arquivo JS baixado só quando a pessoa abre: a página inicial não
-// carrega o código do catálogo nem do Deck Edit. O Layout mostra "Carregando…" enquanto isso.
 const Catalog = lazy(() => import("./catalog/Catalog.tsx").then((m) => ({ default: m.Catalog })));
 const PlayPage = lazy(() => import("./play/PlayPage.tsx").then((m) => ({ default: m.PlayPage })));
 const CollectionPage = lazy(() =>
@@ -102,20 +97,16 @@ const PrivacyPage = lazy(() =>
   import("./legal/LegalPages.tsx").then((m) => ({ default: m.PrivacyPage })),
 );
 
-// Dados da API pelo TanStack Query; as páginas pelo React Router (escopo 5.8). A Vercel
-// manda qualquer caminho para o index.html.
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
   mutationCache: new MutationCache({
     onError: (error) => {
       if (error instanceof ApiError && error.status === 503) {
-        void queryClient.invalidateQueries({ queryKey: SESSION_KEY });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.session });
       }
     },
   }),
 });
-// Nas telas que abrem mostrando cartas, o catálogo (e a cópia guardada da última visita)
-// começa a vir junto com o código da tela, sem esperar por ele.
 if (
   /^\/(cartas|colecao|decks\/\d+|duelo\/\d+|replays\/\d+|loja\/conversor)\/?$/.test(
     location.pathname,

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { expectAccessible, mockSession } from "./support.ts";
+import { expectAccessible, mockSession, apiError } from "./support.ts";
 
 const JADEN = {
   id: 2,
@@ -56,19 +56,13 @@ async function mockAdmin(page: Page, { stalePassword = false } = {}) {
     if (url.pathname === "/api/admin/users/2") return route.fulfill({ json: { data: detail } });
     if (url.pathname === "/api/admin/confirmation") {
       if (body.password !== "duelista123") {
-        return route.fulfill({
-          status: 422,
-          json: { error: { status: 422, message: "Senha incorreta." } },
-        });
+        return route.fulfill(apiError(422, "Senha incorreta."));
       }
       confirmed = true;
       return route.fulfill({ status: 204 });
     }
     if (!confirmed) {
-      return route.fulfill({
-        status: 428,
-        json: { error: { status: 428, message: "Confirme sua senha para continuar." } },
-      });
+      return route.fulfill(apiError(428, "Confirme sua senha para continuar."));
     }
     if (url.pathname === "/api/admin/users/2/ban") {
       detail = {
@@ -90,10 +84,7 @@ async function mockAdmin(page: Page, { stalePassword = false } = {}) {
     }
     if (url.pathname === "/api/admin/users/2/dp") {
       if (body.amount < -1234) {
-        return route.fulfill({
-          status: 422,
-          json: { error: { status: 422, message: "O saldo não pode ficar negativo." } },
-        });
+        return route.fulfill(apiError(422, "O saldo não pode ficar negativo."));
       }
       detail = { ...detail, user: { ...detail.user, dp: detail.user.dp + body.amount } };
       return route.fulfill({ json: { data: detail } });
@@ -109,10 +100,7 @@ async function mockAdmin(page: Page, { stalePassword = false } = {}) {
       };
       return route.fulfill({ status: 204 });
     }
-    return route.fulfill({
-      status: 404,
-      json: { error: { status: 404, message: "Não encontrado." } },
-    });
+    return route.fulfill(apiError(404, "Não encontrado."));
   });
   return sent;
 }
@@ -295,9 +283,7 @@ test("a conta suspensa vê o prazo e o motivo ao tentar entrar", async ({ page }
   await mockSession(page);
   const message = "Sua conta está suspensa até 30/12/2026. Motivo: Spam no chat.";
   await page.route("**/api/session", (route) =>
-    route.request().method() === "POST"
-      ? route.fulfill({ status: 403, json: { error: { status: 403, message } } })
-      : route.fallback(),
+    route.request().method() === "POST" ? route.fulfill(apiError(403, message)) : route.fallback(),
   );
   await page.goto("/entrar");
   await page.getByLabel("E-mail").fill("jaden@example.com");

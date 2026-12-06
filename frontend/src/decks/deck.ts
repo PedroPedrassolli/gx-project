@@ -1,9 +1,5 @@
 import { displayName, type CardSummary, type Language } from "../catalog/cards.ts";
 
-// O deck na tela do Deck Edit: as linhas como a API manda (ADR 0009), as edições e a
-// validação ao vivo, com as mesmas regras e mensagens do Decks::Validator do backend
-// (escopo 3.3). A validação que vale é a do backend, ao salvar.
-
 export type Section = "main" | "extra";
 export type DeckRow = { card_id: number; section: Section; quantity: number; destiny: boolean };
 
@@ -27,7 +23,6 @@ export function copies(rows: DeckRow[], cardId: number) {
   return rows.filter((row) => row.card_id === cardId).reduce((sum, row) => sum + row.quantity, 0);
 }
 
-// O resumo da seção que aparece no Deck Edit: quantos monstros, magias e armadilhas.
 export function typeCounts(rows: DeckRow[], cards: Map<number, CardSummary>, section: Section) {
   const counts = { Monster: 0, Spell: 0, Trap: 0 };
   for (const row of rows) {
@@ -37,8 +32,6 @@ export function typeCounts(rows: DeckRow[], cards: Map<number, CardSummary>, sec
   return counts;
 }
 
-// A ordem da grade do deck: monstros, magias e armadilhas, como no jogo, e cada grupo pelo
-// nome. A carta nova entra no lugar dela, não no fim.
 const TYPE_ORDER = ["Monster", "Spell", "Trap"];
 
 export function deckOrder(rows: DeckRow[], cards: Map<number, CardSummary>, language: Language) {
@@ -50,13 +43,10 @@ export function deckOrder(rows: DeckRow[], cards: Map<number, CardSummary>, lang
   return [...rows].sort((a, b) => type(a) - type(b) || name(a).localeCompare(name(b), "pt-BR"));
 }
 
-// A seção já tem o máximo de cartas (60 no Main e 15 no Extra).
 export function sectionFull(rows: DeckRow[], section: Section) {
   return sectionCount(rows, section) >= SECTIONS[section].max;
 }
 
-// O que já impede o deck de duelar pela contagem (GXP-117): o Main Deck fora de 40 a 60 e o
-// Extra com mais de 15. O resto (banlist, cartas que o jogador tem) o servidor confere.
 export function deckSizeProblem(counts: Record<Section, number>) {
   const { main, extra } = SECTIONS;
   if (counts.main < main.min || counts.main > main.max) {
@@ -68,9 +58,6 @@ export function deckSizeProblem(counts: Record<Section, number>) {
   return undefined;
 }
 
-// Por que não dá para pôr mais uma cópia da carta na seção (GXP-117): 3 cópias no deck todo
-// ou a seção cheia. O botão fica desativado e a tela mostra o motivo. A banlist não entra
-// aqui, porque depende da sala, nem o que o jogador tem: o deck pode ser um rascunho.
 export function addBlocked(rows: DeckRow[], cardId: number, section: Section) {
   if (copies(rows, cardId) >= MAX_COPIES) return `Já tem ${MAX_COPIES} no deck.`;
   if (sectionFull(rows, section)) return `${SECTIONS[section].title} cheio.`;
@@ -82,8 +69,6 @@ export type DeckEdit =
   | { type: "remove"; cardId: number; section: Section }
   | { type: "destiny"; cardId: number };
 
-// Aplica uma edição e devolve as linhas novas. Adicionar para em 3 cópias no deck todo e na
-// seção cheia.
 export function editDeck(rows: DeckRow[], edit: DeckEdit): DeckRow[] {
   switch (edit.type) {
     case "add":
@@ -112,7 +97,6 @@ function change(rows: DeckRow[], cardId: number, section: Section, amount: numbe
   return changed.filter((row) => row.quantity > 0);
 }
 
-// Os erros, na ordem do backend: tamanho das seções e, depois, cada carta pelo nome.
 export function deckErrors(
   rows: DeckRow[],
   cards: Map<number, CardSummary>,

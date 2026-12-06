@@ -1,8 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Duelo de ponta a ponta (GXP-57): o build de produção e o Rails de verdade, no banco de
-// teste preparado pelo "bin/rails e2e:preparar". Sem a chave do Ably, as telas consultam a
-// API a cada 2 s, como quando o tempo real cai.
 export default defineConfig({
   testDir: "e2e-full",
   timeout: 60_000,

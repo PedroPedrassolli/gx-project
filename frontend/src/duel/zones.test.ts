@@ -15,7 +15,6 @@ test("o lugar da carta diz a zona, se a sua está virada, e a pilha", () => {
     placeLabel({ controller: 0, location: 4, sequence: 1, position: 0x8 }, you),
     "sua zona de monstro, 2ª da esquerda, virada para baixo",
   );
-  // A do oponente virada já se chama "Carta virada": o lugar não repete.
   assert.equal(
     placeLabel({ controller: 1, location: 4, sequence: 1, position: 0x8 }, you),
     "zona de monstro do oponente, 4ª da esquerda",

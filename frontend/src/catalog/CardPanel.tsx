@@ -4,10 +4,8 @@ import { useCardDetail, useCatalog } from "./data.ts";
 import { Detail } from "./parts.tsx";
 import { ReportLink } from "../report/ReportButtons.tsx";
 
-// Tela larga o bastante para o detalhe ficar ao lado da lista.
 export const WIDE = "(width >= 60rem)";
 
-// A media query como valor do React, que muda quando a tela muda.
 export function useMediaQuery(query: string) {
   return useSyncExternalStore(
     (onChange) => {
@@ -21,20 +19,16 @@ export function useMediaQuery(query: string) {
 
 type Props = {
   cardId: number;
-  card?: CardDetail; // a carta que não está no catálogo (uma ficha do duelo), já com o texto
+  card?: CardDetail;
   language: Language;
   onLanguage?: (language: Language) => void;
   packs: Map<number, string>;
   wide: boolean;
   onClose: () => void;
   className?: string;
-  children?: ReactNode; // o que a página põe embaixo do detalhe (no Deck Edit, os botões do deck)
+  children?: ReactNode;
 };
 
-// O detalhe da carta escolhida, igual em todas as páginas. Na tela larga, um painel que a
-// página põe ao lado da lista; no celular, um diálogo por cima de tudo, que fecha e devolve
-// o lugar na lista. A carta aparece na hora com o que o catálogo já tem (nome, imagem e
-// números); só o texto espera o detalhe chegar (GXP-107).
 export function CardPanel(props: Props) {
   const detail = useCardDetail(props.cardId);
   const summary = useCatalog().data?.byId.get(props.cardId);
@@ -77,8 +71,6 @@ export function CardPanel(props: Props) {
   );
 }
 
-// O <dialog> nativo cuida do foco, do Esc e do fundo; clicar fora fecha onde o closedby existe.
-// O rodapé (o que a página pôs e o "Fechar") fica preso embaixo, à vista com o texto comprido.
 function CardDialog(props: { onClose: () => void; footer?: ReactNode; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {

@@ -1,0 +1,29 @@
+name: Engine
+description: Compila a engine de duelo ou traz do cache a da mesma versão.
+
+runs:
+  using: composite
+  steps:
+    - name: Versão da engine
+      id: version
+      shell: bash
+      run: echo "core=$(git rev-parse HEAD:backend/vendor/engine/ygopro-core)" >> "$GITHUB_OUTPUT"
+
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      id: cache
+      with:
+        path: backend/vendor/engine/build/libocgcore.so
+        key: engine-${{ runner.os }}-${{ steps.version.outputs.core }}-${{ hashFiles('backend/bin/build-engine') }}
+
+    - name: Compilar a engine
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      working-directory: backend
+      run: |
+        pipx install meson==1.12.1
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq --no-install-recommends ninja-build
+        if ! bin/build-engine > build-engine.log 2>&1; then
+          tail -n 15 build-engine.log | while IFS= read -r line; do echo "::error title=bin/build-engine::$line"; done
+          exit 1
+        fi

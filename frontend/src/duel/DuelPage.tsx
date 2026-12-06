@@ -1,115 +1,49 @@
-import { useEffect, useRef, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ApiError, request } from "../api.ts";
+import { useRef, useState } from "react";
+import { ApiError } from "../api.ts";
 import { Link, useParams } from "react-router";
-import { SESSION_KEY, useSession } from "../account/session.ts";
+import { useSession } from "../account/session.ts";
 import { useMediaQuery } from "../catalog/CardPanel.tsx";
 import { NO_CARDS, NO_PACKS, useCatalog } from "../catalog/data.ts";
 import { useCardLanguage } from "../catalog/language.ts";
 import { LoadError, PageNotice, SignInFirst } from "../PageNotice.tsx";
-import { useRealtime } from "../realtime/useRealtime.ts";
-import { matchKey, respond, surrender, useMatch, type MatchState } from "./api.ts";
 import { actionablePlaces } from "./actionable.ts";
-import { Board, PhaseTrack } from "./Board.tsx";
-import { commandsByPlace, isCommandPrompt, phaseCommands } from "./commands.ts";
+import { Board } from "./Board.tsx";
+import { PhaseTrack } from "./PhaseTrack.tsx";
+import { commandsByPlace, isCommandPrompt } from "./commands.ts";
 import { DuelDetail } from "./DuelDetail.tsx";
 import { CardActionsDialog, CommandsDialog, PromptDialog } from "./DuelDialogs.tsx";
 import { PlainDialog } from "../PlainDialog.tsx";
 import { ChainStack, DuelLog } from "./DuelSide.tsx";
 import { ChainModeButton } from "./ChainModeButton.tsx";
-import {
-  CHAIN_MODES,
-  useChainMode,
-  useChooseOrder,
-  useSelfChain,
-  type ChainMode,
-} from "./chainSetting.ts";
 import { withEngineCards } from "./engineCards.ts";
 import { shownState, usePlayback } from "./frames.ts";
-import { useDuelReportInfo } from "./reportInfo.ts";
 import { ReportLink } from "../report/ReportButtons.tsx";
 import { chainReason } from "./log.ts";
 import { DuelBar, ResultDialog } from "./DuelStatus.tsx";
 import { EmotePicker, useEmoteBubbles } from "./Emotes.tsx";
-import { withEmote, type EmotePlayer } from "./emotes.ts";
-import {
-  DURATION,
-  lastId,
-  lpChanges,
-  MOTIONS,
-  play,
-  useFreshEvents,
-  useMotion,
-  type Motion,
-} from "./motion.ts";
+import { lpChanges, useFreshEvents } from "./motion.ts";
+import { useMotion } from "./motionSetting.ts";
 import { promptTitle } from "./PromptPanel.tsx";
+import { DuelSettings } from "./DuelSettings.tsx";
+import { TurnActions } from "./TurnActions.tsx";
+import { useChainSettings, useDuelActions, useDuelMatch, useTableAnimations } from "./useDuel.ts";
 
 const SIDE_COLUMN_LAYOUT = "(width >= 72rem), (orientation: landscape) and (height < 30rem)";
 
-// Mesa de duelo (escopo 4): a mesa vista pelo jogador, a vez de quem é e o detalhe da carta
-// escolhida. A mesa nova chega pelo tempo real (duel.updated) ou pela consulta de reserva.
-//
-// Desde o GXP-99 a mesa cabe na tela e nada fica embaixo dela: a carta que dá para usar
-// brilha e, tocada, abre as ações dela num modal; as outras perguntas abrem num modal que dá
-// para minimizar; ir de fase e encerrar o turno ficam na faixa das fases.
 export function DuelPage() {
   const id = useParams().id ?? "";
   const session = useSession();
   const user = session.data?.user;
-  const client = useQueryClient();
-  // A frase (GXP-83) entra na mesa guardada: a de quem mandou volta na resposta, a do outro
-  // chega pelo tempo real (ou na próxima consulta).
-  const addEmote = (emote: Required<EmotePlayer>) =>
-    client.setQueryData(
-      matchKey(id),
-      (old: MatchState | undefined) => old && withEmote(old, emote),
-    );
-  const mode = useRealtime(user?.id, (event, data) => {
-    if (event === "duel.updated" && String((data as MatchState).id) === id) {
-      client.setQueryData(matchKey(id), data);
-    }
-    if (event === "duel.emote" && String((data as { id: number }).id) === id) {
-      addEmote(data as Required<EmotePlayer>);
-    }
-  });
-  const match = useMatch(id, mode, Boolean(user));
-  useDuelReportInfo(match.data);
-  // A sessão diz se há duelo em andamento (o aviso de volta à mesa): ela muda quando o duelo
-  // começa e quando acaba.
-  const status = match.data?.status;
-  useEffect(() => {
-    if (status) void client.invalidateQueries({ queryKey: SESSION_KEY });
-  }, [client, status]);
+  const { match, addEmote } = useDuelMatch(id, user?.id);
   const [motion, setMotion] = useMotion();
   const playback = usePlayback(match.data, motion);
   const shown = match.data && playback.frame ? shownState(match.data, playback.frame) : match.data;
   const fresh = useFreshEvents(shown?.view.events);
   const page = useRef<HTMLElement>(null);
-  // As animações de entrada (CSS, pelo data-motion) só valem a partir do quadro seguinte ao
-  // da primeira mesa: ao abrir a página, as cartas aparecem paradas.
-  const hasData = Boolean(match.data);
-  useEffect(() => {
-    const main = page.current;
-    if (!main) return;
-    const frame = requestAnimationFrame(() => (main.dataset.motion = motion));
-    return () => cancelAnimationFrame(frame);
-  }, [motion, hasData]);
-  const played = useRef(0);
-  const you = match.data?.you ?? 0;
-  useEffect(() => {
-    const latest = lastId(fresh);
-    if (!page.current || latest <= played.current) return;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const news = fresh.filter((event) => event.id > played.current);
-    if (motion !== "off" && !still) play(page.current, news, you, DURATION[motion]);
-    played.current = latest;
-  }, [fresh, motion, you]);
+  useTableAnimations(page, motion, Boolean(match.data), fresh, match.data?.you ?? 0);
   const catalog = useCatalog();
   const [language] = useCardLanguage();
   const [selected, setSelected] = useState<number | null>(null);
-  // A carta tocada que tem ações, a lista de todas as ações e a pergunta minimizada valem só
-  // para a pergunta em que foram abertas (pelo número dela): a próxima começa do zero. E o
-  // "Mais" do celular e o resultado.
   const [acting, setActing] = useState<{ place: string; code: number; seq: number } | null>(null);
   const [allCommandsSeq, setAllCommandsSeq] = useState<number | null>(null);
   const [minimizedSeq, setMinimizedSeq] = useState<number | null>(null);
@@ -121,57 +55,8 @@ export function DuelPage() {
   const cards = withEngineCards(catalog.data?.byCode ?? NO_CARDS, [engineCards, frameCards]);
   const packs = catalog.data?.packNames ?? NO_PACKS;
   const emotes = useEmoteBubbles(match.data?.players ?? []);
-  // O modo da corrente (GXP-145), o encadear nos próprios efeitos (GXP-146) e a ordem dos
-  // efeitos que ativam juntos (GXP-148): o navegador guarda; quando a mesa diz outra coisa
-  // (duelo novo, ou a escolha mudou), manda a do navegador. Segurando o botão da corrente,
-  // vale "Sempre".
-  const [chainMode, setChainMode] = useChainMode();
-  const [selfChain, setSelfChain] = useSelfChain();
-  const [chooseOrder, setChooseOrder] = useChooseOrder();
-  const [holding, setHolding] = useState(false);
-  const wanted: ChainMode = holding ? "always" : chainMode;
-  const { mutate: saveChain, isPending: savingChain } = useMutation({
-    mutationFn: (value: { chain_mode: ChainMode; self_chain: boolean; choose_order: boolean }) =>
-      request("POST", `/api/matches/${id}/settings`, value),
-    onSuccess: (_, value) =>
-      client.setQueryData(matchKey(id), (old: MatchState | undefined) =>
-        old ? { ...old, ...value } : old,
-      ),
-  });
-  const server = match.data;
-  const dueling = server?.status === "dueling";
-  useEffect(() => {
-    if (!dueling || server?.chain_mode === undefined || savingChain) return;
-    const differs =
-      server.chain_mode !== wanted ||
-      server.self_chain !== selfChain ||
-      server.choose_order !== chooseOrder;
-    if (differs)
-      saveChain({ chain_mode: wanted, self_chain: selfChain, choose_order: chooseOrder });
-  }, [dueling, server, wanted, selfChain, chooseOrder, savingChain, saveChain]);
-  const say = useMutation({
-    mutationFn: async (emote: string) =>
-      (
-        await request<{ data: Required<EmotePlayer> }>("POST", `/api/matches/${id}/emotes`, {
-          emote,
-        })
-      ).data,
-    onSuccess: addEmote,
-  });
-  const giveUp = useMutation({
-    mutationFn: () => surrender(id),
-    onSuccess: (data) => client.setQueryData(matchKey(id), data),
-  });
-  // A mesa nova volta na própria resposta. Se a mesa mudou antes (409), busca de novo.
-  const answerKey = ["resposta", id];
-  const answer = useMutation({
-    mutationKey: answerKey,
-    mutationFn: (response: Record<string, unknown>) => respond(id, match.data?.seq ?? 0, response),
-    onSuccess: (data) => client.setQueryData(matchKey(id), data),
-    onError: (error) => {
-      if (error instanceof ApiError && error.status === 409) match.refetch();
-    },
-  });
+  const chainSettings = useChainSettings(id, match.data);
+  const { say, giveUp, answer, send } = useDuelActions(id, match, addEmote);
 
   if (session.isSuccess && !user) {
     return <SignInFirst title="Duelo" reason="para jogar" />;
@@ -214,7 +99,6 @@ export function DuelPage() {
     you: state.you,
     cards,
     language,
-    // O que abriu a janela de corrente (GXP-147).
     reason:
       prompt?.type === "select_chain"
         ? chainReason(Number(prompt.hint_timing ?? 0), state.view.events ?? [], chain, {
@@ -226,9 +110,7 @@ export function DuelPage() {
         : undefined,
     pending: answer.isPending,
     error: answer.error?.message,
-    onAnswer: (response: Record<string, unknown>) => {
-      if (client.isMutating({ mutationKey: answerKey }) === 0) answer.mutate(response);
-    },
+    onAnswer: send,
     onCard: setSelected,
   };
   const side = (
@@ -244,18 +126,16 @@ export function DuelPage() {
       <DuelSettings
         motion={motion}
         onMotion={setMotion}
-        chainMode={chainMode}
-        onChainMode={setChainMode}
-        selfChain={selfChain}
-        onSelfChain={setSelfChain}
-        chooseOrder={chooseOrder}
-        onChooseOrder={setChooseOrder}
+        chainMode={chainSettings.chainMode}
+        onChainMode={chainSettings.setChainMode}
+        selfChain={chainSettings.selfChain}
+        onSelfChain={chainSettings.setSelfChain}
+        chooseOrder={chainSettings.chooseOrder}
+        onChooseOrder={chainSettings.setChooseOrder}
       />
       <ReportLink label="Reportar problema" />
     </>
   );
-  // A mesa e a faixa das fases usam as mesmas informações: no computador, a faixa vai para
-  // a coluna da direita (GXP-135).
   const boardProps = {
     view: state.view,
     names,
@@ -299,15 +179,14 @@ export function DuelPage() {
         chain={
           live && (
             <ChainModeButton
-              mode={chainMode}
-              holding={holding}
-              onMode={setChainMode}
-              onHold={setHolding}
+              mode={chainSettings.chainMode}
+              holding={chainSettings.holding}
+              onMode={chainSettings.setChainMode}
+              onHold={chainSettings.setHolding}
             />
           )
         }
       >
-        {/* Contra o computador, não há quem leia as frases. */}
         {!state.character && (
           <EmotePicker
             pending={say.isPending}
@@ -378,144 +257,5 @@ export function DuelPage() {
         />
       )}
     </main>
-  );
-}
-
-// O que fazer agora, na faixa das fases: na sua vez de agir, ir de fase, encerrar o turno e
-// a lista de todas as ações; com uma pergunta minimizada, "Responder"; no fim, "Ver o
-// resultado"; senão, de quem é a vez. A linha tem sempre a mesma altura: a mesa não pula.
-function TurnActions(props: {
-  state: MatchState;
-  names: string[];
-  pending: boolean;
-  error?: string;
-  title?: string;
-  onAnswer: (response: Record<string, unknown>) => void;
-  onAllCommands: () => void;
-  onRespond: () => void;
-  onResult: () => void;
-  onSkip?: () => void;
-}) {
-  const { state } = props;
-  const prompt = state.status === "dueling" ? state.view.prompt : undefined;
-  let content;
-  if (state.status === "finished") {
-    content = (
-      <button type="button" className="cta" onClick={props.onResult}>
-        Ver o resultado
-      </button>
-    );
-  } else if (prompt && isCommandPrompt(prompt)) {
-    content = (
-      <>
-        {phaseCommands(prompt).map((item) => (
-          <button
-            key={item.command}
-            type="button"
-            className={item.command === "end" ? "secondary" : "cta"}
-            disabled={props.pending}
-            onClick={() => props.onAnswer({ command: item.command })}
-          >
-            {item.label}
-          </button>
-        ))}
-        <button type="button" className="secondary" onClick={props.onAllCommands}>
-          Todas as ações
-        </button>
-      </>
-    );
-  } else if (prompt && props.title) {
-    content = (
-      <button type="button" className="cta" onClick={props.onRespond}>
-        Responder: {props.title}
-      </button>
-    );
-  } else {
-    const waiting = state.view.waiting_for ?? state.view.turn_team;
-    content = (
-      <>
-        <span className="turn-waiting">Esperando {props.names[waiting]}…</span>
-        {props.onSkip && (
-          <button
-            type="button"
-            className="secondary"
-            aria-label={`Pular a jogada de ${props.names[waiting]}`}
-            onClick={props.onSkip}
-          >
-            Pular
-          </button>
-        )}
-      </>
-    );
-  }
-  return (
-    <div className="turn-actions">
-      {content}
-      {props.error && (
-        <p role="alert" className="form-error duel-error">
-          {props.error}
-        </p>
-      )}
-    </div>
-  );
-}
-
-// As configurações da mesa, embaixo do histórico: a velocidade das animações e a pergunta
-// da corrente. Rótulos à esquerda, escolhas à direita, alinhados.
-function DuelSettings(props: {
-  motion: Motion;
-  onMotion: (value: Motion) => void;
-  chainMode: ChainMode;
-  onChainMode: (value: ChainMode) => void;
-  selfChain: boolean;
-  onSelfChain: (value: boolean) => void;
-  chooseOrder: boolean;
-  onChooseOrder: (value: boolean) => void;
-}) {
-  return (
-    <div className="duel-settings">
-      <label htmlFor="duel-motion">Animações</label>
-      <select
-        id="duel-motion"
-        value={props.motion}
-        onChange={(event) => props.onMotion(event.target.value as Motion)}
-      >
-        {MOTIONS.map(([value, label]) => (
-          <option key={value} value={value}>
-            {label}
-          </option>
-        ))}
-      </select>
-      <label htmlFor="duel-chain">Perguntar na corrente</label>
-      <select
-        id="duel-chain"
-        value={props.chainMode}
-        onChange={(event) => props.onChainMode(event.target.value as ChainMode)}
-      >
-        {CHAIN_MODES.map(([value, label]) => (
-          <option key={value} value={value}>
-            {label}
-          </option>
-        ))}
-      </select>
-      <label htmlFor="duel-self-chain">Encadear nos meus efeitos</label>
-      <select
-        id="duel-self-chain"
-        value={props.selfChain ? "ask" : "skip"}
-        onChange={(event) => props.onSelfChain(event.target.value === "ask")}
-      >
-        <option value="skip">Não perguntar</option>
-        <option value="ask">Perguntar</option>
-      </select>
-      <label htmlFor="duel-order">Ordem dos efeitos simultâneos</label>
-      <select
-        id="duel-order"
-        value={props.chooseOrder ? "choose" : "auto"}
-        onChange={(event) => props.onChooseOrder(event.target.value === "choose")}
-      >
-        <option value="auto">Automática</option>
-        <option value="choose">Eu escolho</option>
-      </select>
-    </div>
   );
 }

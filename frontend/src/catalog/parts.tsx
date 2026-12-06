@@ -13,10 +13,6 @@ import {
 import { ATTRIBUTES, BANLIST, RARITIES, label } from "./labels.ts";
 import { ExternalLink } from "../ExternalLink.tsx";
 
-// Peças da tela de cartas, usadas no catálogo, na coleção e no Deck Edit.
-
-// Atributo (com a bolinha da cor dele), nível e ATK/DEF. É um span: aparece também dentro
-// do botão da lista, onde parágrafo não pode entrar.
 export function Stats({ card }: { card: CardSummary }) {
   if (card.card_type !== "Monster") return null;
   return (
@@ -32,7 +28,6 @@ export function Stats({ card }: { card: CardSummary }) {
   );
 }
 
-// Miniatura da lista (o nome está do lado, então a imagem não tem texto alternativo).
 export function Thumb({ card }: { card: CardSummary }) {
   return (
     <span className="thumb">
@@ -46,8 +41,8 @@ type FieldProps = {
   title: string;
   value: string;
   onChange: (value: string) => void;
-  options?: Record<string, string>; // sem opções, é um campo de número (ATK e DEF)
-  all?: string; // primeira opção, que não filtra nada
+  options?: Record<string, string>;
+  all?: string;
 };
 
 export function Field({ id, title, value, onChange, options, all = "Todos" }: FieldProps) {
@@ -112,10 +107,10 @@ export function Detail({
   onLanguage,
 }: {
   card: CardDetail;
-  pending?: "loading" | "failed"; // o detalhe ainda não chegou (ou falhou): só falta o texto
+  pending?: "loading" | "failed";
   language: Language;
   packs: Map<number, string>;
-  onLanguage?: (language: Language) => void; // a troca de idioma fica junto do texto (ADR 0015)
+  onLanguage?: (language: Language) => void;
 }) {
   const other = language === "pt" ? card.name : card.name_pt;
   const { text, note } = pending
@@ -125,9 +120,6 @@ export function Detail({
     <article className={`detail frame-${frame(card)}`}>
       <h2 id="detail-title">{displayName(card, language)}</h2>
       {other && other !== displayName(card, language) && <p className="other-name">{other}</p>}
-      {/* A imagem que a grade já baixou aparece na hora por baixo; a do tamanho da tela (maior
-          na tela de alta densidade) cobre por cima quando chega (GXP-107). Sem imagem, fica a
-          face da carta. */}
       <div key={card.id} className="detail-image-box">
         <CardImage
           card={card}
@@ -184,11 +176,6 @@ export function Detail({
   );
 }
 
-// Um item da grade de cartas (catálogo, coleção, Deck Edit e conversor): a carta grande com o
-// nome embaixo e as marcas (banlist, raridade, cópias) por cima da imagem; o nome vem primeiro
-// no código, para o leitor de tela começar por ele. Com onSelect, a carta é um botão que abre o
-// detalhe; sem, só mostra. children traz o que a tela quiser a mais; missing apaga a carta que
-// o jogador não tem.
 export function CardTile({
   card,
   language,

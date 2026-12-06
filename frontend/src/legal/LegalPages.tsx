@@ -1,15 +1,10 @@
 import { Link } from "react-router";
 import { ExternalLink } from "../ExternalLink.tsx";
-// A AGPL pede que quem usa o site pela rede consiga baixar o código-fonte: o link fica só
-// aqui, na parte da licença (o Pedro pediu, em 22/11, nada no rodapé).
 const SOURCE_URL = "https://github.com/PedroPedrassolli/gx-project";
 
-// Termos de uso e política de privacidade (GXP-40), aprovados pelo Pedro em 08/11/2026.
-// Mudou o texto? Troque a data da versão e avise no site, como os próprios textos prometem.
 const LEGAL_VERSION = "29/11/2026";
 const CONTACT_EMAIL = "pedropedrassolli@outlook.com";
 
-// O que guardamos de cada jogador e para quê (precisa bater com o Accounts::DataExport).
 const STORED_DATA = [
   ["E-mail", "Entrar, confirmar a conta e trocar a senha"],
   ["Senha", "Entrar. Guardamos só um resumo criptográfico (bcrypt), nunca a senha"],

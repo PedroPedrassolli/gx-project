@@ -9,9 +9,6 @@ import {
   type PromptProps,
 } from "./promptParts.tsx";
 
-// Escolha de cartas (select_card, select_tribute, select_sum). Tocar marca a carta e mostra
-// o detalhe dela (GXP-79); o "Confirmar" é que responde, e só libera o que a engine aceita.
-// Antes, numa carta só, o toque já respondia, e não dava para ver o que cada uma fazia.
 export function CardChoice(props: PromptProps) {
   const { prompt, onAnswer } = props;
   const cards = list(prompt, "cards");
@@ -21,7 +18,6 @@ export function CardChoice(props: PromptProps) {
     <Choice label="Cancelar" onClick={() => onAnswer({ cancel: true })} />
   );
 
-  // Numa carta só, marcar troca a escolha; em várias, liga e desliga.
   const pick = (index: number) => {
     const marking = !chosen.includes(index);
     setChosen((current) =>
@@ -59,14 +55,10 @@ export function CardChoice(props: PromptProps) {
   );
 }
 
-// Uma carta por resposta (select_unselect_card): marca uma das que entram ou das que saem e
-// confirma; a engine pergunta de novo com as listas novas. O -1 conclui quando a escolha já
-// vale e desiste quando ainda não vale.
 export function UnselectChoice(props: PromptProps) {
   const { prompt, onAnswer } = props;
   const selectable = list(prompt, "selectable");
   const unselectable = list(prompt, "unselectable");
-  // Os índices da resposta: primeiro as que entram, depois as que saem.
   const cards = [...selectable, ...unselectable];
   const [chosen, setChosen] = useState<number | null>(null);
   const pick = (index: number) => {
@@ -115,8 +107,6 @@ export function UnselectChoice(props: PromptProps) {
   );
 }
 
-// A lista para marcar, com a miniatura de cada carta. "offset" soma ao índice quando a lista
-// é a segunda parte das respostas (as que saem, no select_unselect_card).
 function PickList(
   props: PromptProps & {
     items: PromptCard[];
@@ -150,12 +140,10 @@ function PickList(
   );
 }
 
-// O detalhe só existe para a carta que o jogador vê e que está no catálogo.
 function show(props: PromptProps, card: PromptCard | undefined) {
   if (card && card.code !== 0 && props.cards.has(card.code)) props.onCard?.(card.code);
 }
 
-// Ordem de cartas (sort_card) ou de efeitos na corrente (sort_chain): toque na ordem.
 export function SortChoice(props: PromptProps) {
   const { prompt, onAnswer } = props;
   const cards = list(prompt, "cards");

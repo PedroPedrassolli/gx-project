@@ -147,3 +147,50 @@ grande, campo simples) e os Tag Force.
   celular). Os formulários continuam com `onSubmit` e mutações do TanStack Query, e não com
   o `useActionState`: o `action` do formulário apaga os campos depois de cada envio, e o
   e-mail sumiria num login com senha errada.
+
+## Cuidados no código
+
+O código do front não tem comentários (ADR 0021). O que não cabe num nome fica aqui.
+
+- **O que copia o backend** (mudou lá, muda aqui; quem vale é o backend): a validação do
+  Deck Edit (`decks/deck.ts`, com as regras e as mensagens do `Decks::Validator`) e o limite
+  de decks (`Deck::LIMIT_PER_USER`); os tempos da sala (`rooms/times.ts`, `Matches::Clock`);
+  o pedra, papel e tesoura de quem começa (`rooms/opening.ts`, `Rooms::Opening`); as frases
+  da mesa (`duel/emotes.ts`, `MatchPlayer::EMOTES`); as listas da pergunta que apontam cartas
+  (`duel/actionable.ts`, `Duel::View::PROMPT_LISTS`); e a tabela do que guardamos de cada
+  jogador nos textos legais (`legal/LegalPages.tsx`, `Accounts::DataExport`).
+- **O que copia a engine:** as regras da escolha de cartas (`duel/choices.ts`, do
+  `playerop.cpp`), para o "Confirmar" só liberar o que a engine aceita: o `sum` de cada carta
+  traz o valor normal nos 16 bits de baixo e o outro valor que ela pode ter nos de cima, e um
+  monstro pode valer dois tributos (`release_param`). Na escolha de zona (`select_disfield`),
+  bit ligado é zona que não vale: monstros nos bits 0 a 4, magias e armadilhas de 8 a 12, a
+  zona de campo no 13 e o outro lado 16 bits acima. Os bits de tipo e de atributo são os
+  `RACE_*` e `ATTRIBUTE_*` do `constant.lua`; no pedra, papel e tesoura, 1 é tesoura, 2 é
+  pedra e 3 é papel. Os textos das perguntas vêm do `strings.conf` (`duel/hints.ts`):
+  descrição abaixo de 2^20 é texto do jogo, e o `%ls` vira o nome da carta.
+- **Rede:** todo pedido que muda algo leva o token CSRF; com 403 (página velha), o cliente
+  busca um token novo e tenta mais uma vez. O pedido desiste depois de 30 s (`TIMEOUT_MS`),
+  com folga para o Rails acordar na Vercel (uns 5 s) e mandar um e-mail. A compra e a
+  conversão mandam uma chave: o mesmo pedido repetido (clique duplo, rede que cai) vale uma
+  vez só. A imagem que falha tenta de novo com `?tentativa=N` no endereço, para o navegador
+  não reaproveitar o erro, e o verso da carta fica no lugar enquanto isso. O tempo real fecha
+  a conexão quando a aba fica escondida (o plano grátis do Ably tem 200 conexões ao mesmo
+  tempo) e, sem ele, a tela consulta a API. Na mesa, é a consulta com o prazo vencido que
+  encerra a partida no servidor.
+- **Leitor de tela:** o relógio do duelo fica fora da região `role="status"`, senão seria
+  lido a cada segundo; a vez e o resultado saem pela mesma região, que já estava na página (o
+  leitor só lê o que muda numa região que já existia). "Desistir" abre com "Continuar
+  jogando" em primeiro, que é o botão que o `<dialog>` foca: um Enter sem querer não encerra o
+  duelo.
+- **Desempenho:** a busca usa os nomes sem acento, feitos uma vez por carga, e a ordem em
+  português usa um `Intl.Collator` só (o `localeCompare` com a língua monta outro a cada
+  comparação, e ordenar as 3.500 cartas ficava lento no celular). O relatório de problemas
+  (`report/`) vai na primeira tela, e tudo o que ele importa vai junto: ele lê as escolhas do
+  duelo em `motionSetting.ts` e `chainSetting.ts`, e não no código da mesa, e o `sentence` mora
+  no `format.ts`, não no `TextField` (GXP-200: a primeira tela voltou a 127,0 KB, contra 127,1
+  KB antes do GXP-166 e 127,9 KB depois do React Compiler em todos os componentes).
+- **Privacidade:** "Esqueci a senha" responde igual com ou sem conta, como a API, e a data de
+  nascimento do cadastro só serve para a faixa de idade.
+- **Textos legais:** mudou o texto, muda a data da versão (`LEGAL_VERSION`) e avisa no site,
+  como os próprios textos prometem. O link do código-fonte que a AGPL pede fica na página da
+  licença, e não no rodapé (pedido do Pedro).

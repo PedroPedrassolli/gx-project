@@ -7,12 +7,10 @@ import { CardTile } from "../catalog/parts.tsx";
 import { useCatalog } from "../catalog/data.ts";
 import { useCardLanguage } from "../catalog/language.ts";
 import { LoadError, SignInFirst } from "../PageNotice.tsx";
-import { converterKey, convertCards, useConverter, useConverterGroup, useRetryKey } from "./api.ts";
+import { convertCards, useConverter, useConverterGroup, useRetryKey } from "./api.ts";
 import { FeaturedCard } from "./Featured.tsx";
+import { queryKeys } from "../queryKeys.ts";
 
-// O conversor de cartas (escopo 3.4; GXP-90): o jogador escolhe de 10 a 99 cópias repetidas
-// e troca por 1 carta sorteada do grupo dessa quantidade. Só aparecem as cópias que dá para
-// trocar: uma de cada carta e as que os decks usam ficam sempre (o servidor confere de novo).
 export function ConverterPage() {
   const session = useSession();
   const user = session.data?.user;
@@ -28,7 +26,7 @@ export function ConverterPage() {
     onSuccess: () => {
       conversionKey.done();
       setChosen({});
-      for (const key of [converterKey, ["collection"]]) {
+      for (const key of [queryKeys.converter, queryKeys.collection]) {
         client.invalidateQueries({ queryKey: key });
       }
     },
@@ -41,7 +39,6 @@ export function ConverterPage() {
   const data = converter.data;
   const total = Object.values(chosen).reduce((sum, quantity) => sum + quantity, 0);
   const ready = data !== undefined && total >= data.min && total <= data.max;
-  // Quanto ainda cabe até o máximo: no máximo, "+" e "Todas" desativam (GXP-117).
   const room = data ? data.max - total : 0;
   const rows = (data?.cards ?? [])
     .map((row) => ({ ...row, card: catalog.data?.byId.get(row.card_id) }))
@@ -123,8 +120,6 @@ export function ConverterPage() {
               {convert.error.message}
             </p>
           )}
-          {/* A mesma grade da coleção e do deck (GXP-133): a carta com as repetidas por cima e,
-              embaixo, quantas entram na troca. */}
           <ul className="card-grid converter-cards">
             {rows.map(({ card, quantity: spare }) => {
               const name = displayName(card, language);
@@ -174,7 +169,6 @@ export function ConverterPage() {
   );
 }
 
-// As cartas que podem sair com essa quantidade: só busca quando o jogador abre a lista.
 function Group({ amount, language }: { amount: number; language: "pt" | "en" }) {
   const [open, setOpen] = useState(false);
   const group = useConverterGroup(amount, open);

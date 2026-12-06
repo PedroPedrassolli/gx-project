@@ -5,11 +5,10 @@ import { ApiError, request } from "../api.ts";
 import { useSession } from "../account/session.ts";
 import { useDecks, type Deck } from "./api.ts";
 import { SignInFirst } from "../PageNotice.tsx";
+import { queryKeys } from "../queryKeys.ts";
 
 type Created = { data: Deck; meta?: { warnings: string[] } };
 
-// Os decks do jogador: abrir, criar um vazio ou importar de um arquivo (escopo 3.3).
-// O mesmo limite do servidor (Deck::LIMIT_PER_USER): no limite, criar e importar desativam.
 const DECK_LIMIT = 50;
 
 export function DecksPage() {
@@ -21,9 +20,8 @@ export function DecksPage() {
   const [kind, setKind] = useState("text");
   const [content, setContent] = useState("");
 
-  // Deck criado: abre no Deck Edit, levando os avisos da importação.
   const open = ({ data, meta }: Created) => {
-    client.invalidateQueries({ queryKey: ["decks"] });
+    client.invalidateQueries({ queryKey: queryKeys.decks });
     navigate(`/decks/${data.id}`, { state: { warnings: meta?.warnings ?? [] } });
   };
   const create = useMutation({

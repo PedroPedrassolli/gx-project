@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { request } from "../api.ts";
 import type { ReportContext } from "../report/journal.ts";
+import { queryKeys } from "../queryKeys.ts";
 
 type Ban = { at: string; until: string | null; reason: string };
 
@@ -60,11 +61,9 @@ export type AdminUserDetail = {
 
 export type ActionFilters = { kind?: string; user_id?: string; from?: string; to?: string };
 
-export const adminUserKey = (id: string) => ["admin", "user", id];
-
 export function useAdminUsers(query: string) {
   return useQuery({
-    queryKey: ["admin", "users", query],
+    queryKey: queryKeys.admin.users(query),
     queryFn: async () =>
       (
         await request<{ data: AdminUser[] }>(
@@ -77,7 +76,7 @@ export function useAdminUsers(query: string) {
 
 export function useAdminUser(id: string) {
   return useQuery({
-    queryKey: adminUserKey(id),
+    queryKey: queryKeys.admin.user(id),
     queryFn: async () =>
       (await request<{ data: AdminUserDetail }>("GET", `/api/admin/users/${id}`)).data,
     retry: false,
@@ -87,7 +86,7 @@ export function useAdminUser(id: string) {
 export function useAdminActions(filters: ActionFilters) {
   const params = Object.fromEntries(Object.entries(filters).filter(([, value]) => value));
   return useInfiniteQuery({
-    queryKey: ["admin", "actions", params],
+    queryKey: queryKeys.admin.actions(params),
     queryFn: ({ pageParam }) =>
       request<{ data: AdminAction[]; meta: { next: number | null } }>(
         "GET",
@@ -116,11 +115,9 @@ export type Setting = {
   changed_at: string | null;
 };
 
-export const SETTINGS_KEY = ["admin", "settings"];
-
 export function useSettings() {
   return useQuery({
-    queryKey: SETTINGS_KEY,
+    queryKey: queryKeys.admin.settings,
     queryFn: async () => (await request<{ data: Setting[] }>("GET", "/api/admin/settings")).data,
   });
 }
@@ -191,7 +188,7 @@ const reportsPath = (params: Record<string, string>) =>
 export function useBugReports(filters: ReportFilters) {
   const params = Object.fromEntries(Object.entries(filters).filter(([, value]) => value));
   return useInfiniteQuery({
-    queryKey: ["admin", "bug_reports", params],
+    queryKey: queryKeys.admin.reportList(params),
     queryFn: ({ pageParam }) =>
       request<ReportPage>(
         "GET",
@@ -204,18 +201,16 @@ export function useBugReports(filters: ReportFilters) {
 
 export function useNewReportCount() {
   return useQuery({
-    queryKey: ["admin", "bug_reports", "new"],
+    queryKey: queryKeys.admin.newReports,
     queryFn: async () =>
       (await request<ReportPage>("GET", reportsPath({ state: "new" }))).meta.counts.new,
     staleTime: 60_000,
   });
 }
 
-export const bugReportKey = (id: string) => ["admin", "bug_report", id];
-
 export function useBugReport(id: string) {
   return useQuery({
-    queryKey: bugReportKey(id),
+    queryKey: queryKeys.admin.report(id),
     queryFn: async () =>
       (await request<{ data: BugReportDetail }>("GET", `/api/admin/bug_reports/${id}`)).data,
     retry: false,
