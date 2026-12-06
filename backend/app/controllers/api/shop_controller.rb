@@ -48,7 +48,7 @@ class Api::ShopController < Api::BaseController
   end
 
   def converter
-    cards = Shop::Converter.spare(current_user).map { |card_id, quantity| { card_id:, quantity: } }
+    cards = Shop::Converter.stock(current_user)
     render json: { data: { min: Shop::Converter::RANGE.min, max: Shop::Converter::RANGE.max, cards: } }
   end
 

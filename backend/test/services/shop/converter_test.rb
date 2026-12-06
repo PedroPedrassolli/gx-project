@@ -23,6 +23,7 @@ class Shop::ConverterTest < ActiveSupport::TestCase
     two_decks.second.deck_cards.create!(card: trap_hole, section: "main", quantity: 2)
 
     assert_equal({ trap_hole.id => 5, assailant.id => 5 }, Shop::Converter.spare(user))
+    assert_equal [ 3, 1 ], [ trap_hole, assailant ].map { |card| Shop::Converter.stock(user).find { |row| row[:card_id] == card.id }[:kept] }
   end
 
   it "gasta as repetidas, sorteia uma carta do grupo e põe na coleção; a mesma chave não gasta de novo" do
