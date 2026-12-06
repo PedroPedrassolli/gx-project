@@ -1,0 +1,23 @@
+name: Playwright
+description: Instala o Chromium do Playwright ou traz do cache o da mesma versão.
+
+runs:
+  using: composite
+  steps:
+    - name: Versão do Playwright
+      id: version
+      shell: bash
+      working-directory: frontend
+      run: echo "version=$(jq -r '.packages["node_modules/playwright-core"].version' package-lock.json)" >> "$GITHUB_OUTPUT"
+
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      id: cache
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ steps.version.outputs.version }}
+
+    - name: Chromium
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      working-directory: frontend
+      run: npx playwright install chromium
