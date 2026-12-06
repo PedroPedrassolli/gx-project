@@ -29,7 +29,7 @@ module Economy
       progress = @challenges.complete(player, user, stats)
       challenges = progress[:new].map { |number| { number:, label: Challenges.label(number) } }
       lines = BonusCalculator.lines(stats.merge(challenges: progress[:total]))
-      farm = AntiFarm.apply(lines.sum { |line| line[:dp] }, short: short?, earned_today: earned_today(user))
+      farm = AntiFarm.apply(lines.sum { |line| line[:dp] }, short: short? && challenges.empty?, earned_today: earned_today(user))
       missions = missions(player, user, stats[:result] == :win && !short?)
       Ledger.post!(user, farm[:total], reason: "duel", key: "partida:#{@match.id}", ref: @match)
       level_ups = level_up(user.reload)

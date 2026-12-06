@@ -13,5 +13,6 @@ class Api::MissionsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 6, response.parsed_body["data"].size
     assert_equal({ "id" => "torneio_slifer_red", "name" => "Torneio Slifer Red", "goal" => "Vencer 10 duelos", "progress" => 0, "target" => 10,
                    "done" => false, "repeats" => false, "reward" => "Libera Test of Luck e Power of the Heroes na loja" }, first)
+    assert_equal({ "hint" => "Conta a vitória de todo duelo com pelo menos 3 turnos e 1 minuto." }, response.parsed_body["meta"])
   end
 end

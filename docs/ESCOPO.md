@@ -121,7 +121,7 @@
 - **Desafios:** os 104, avaliados no fim do duelo pelas estatísticas e pela composição do deck. O progresso fica visível no perfil.
 - **Missões:** liberam o que no jogo saía por minigame, torneio, história ou download: os 8 pacotes que não têm outra regra (quatro torneios) e as 18 cartas que não saem em pacote (carta da semana e visitante do abismo). Lista e números padrão em `backend/db/seeds/missoes.yml`, com os valores no admin.
 - **Razão de DP** (`dp_transactions`): todo crédito e débito tem motivo e saldo. O saldo nunca é editado direto.
-- **Anti-farm** (valores no admin): duelo com menos de 3 turnos ou menos de 2 min paga só 10 DP; teto diário de 15.000 DP vindo de duelos; limite de cadastros por IP. O corte por jogar de novo com a mesma pessoa no dia e a metade do teto nas contas novas saíram em 20/11/2026: o projeto é para jogar com a família e os amigos.
+- **Anti-farm** (valores no admin): duelo com menos de 3 turnos ou menos de 1 min paga só 10 DP, a não ser que conclua um desafio novo; teto diário de 50.000 DP vindo de duelos; limite de cadastros por IP. Até 06/12/2026 eram 2 min e 15.000 DP. O corte por jogar de novo com a mesma pessoa no dia e a metade do teto nas contas novas saíram em 20/11/2026: o projeto é para jogar com a família e os amigos.
 
 ### 3.6 Modos
 | Modo | Entrada | Formato |

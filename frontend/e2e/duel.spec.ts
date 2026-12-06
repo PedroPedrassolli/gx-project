@@ -1849,14 +1849,16 @@ test("contra o computador, a jogada dele aparece um passo por vez, e a sua pergu
   await expect(page.getByRole("button", { name: "Pular a jogada de Chumley" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Ir para a Batalha" })).toHaveCount(0);
 
-  await page.clock.runFor(700);
+  await page.clock.runFor(900);
+  await expect(history).toHaveText(["Chumley invocou Blue-Eyes White Dragon."]);
+  await page.clock.runFor(100);
   await expect(history).toHaveText([
     "Você perdeu 1.000 PV.",
     "Chumley invocou Blue-Eyes White Dragon.",
   ]);
   await expect(page.getByRole("button", { name: "Ir para a Batalha" })).toHaveCount(0);
 
-  await page.clock.runFor(700);
+  await page.clock.runFor(1000);
   await expect(history.first()).toHaveText("Novo turno: é a sua vez.");
   await expect(page.getByRole("button", { name: "Ir para a Batalha" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Pular/ })).toHaveCount(0);
@@ -1903,7 +1905,7 @@ test("se o computador vence na jogada, o resultado só abre depois do último pa
 
   await expect(page.getByText("Esperando Chumley…")).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page.clock.runFor(1400);
+  await page.clock.runFor(2000);
   await expect(page.getByRole("dialog", { name: "Chumley venceu." })).toBeVisible();
 });
 

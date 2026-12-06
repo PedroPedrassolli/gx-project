@@ -6,7 +6,7 @@ module GameSettings
   SWITCHES = %w[shop characters rooms sign_up].freeze
   DEFAULTS = {
     "rarity_weights" => { "common" => 75, "rare" => 18, "super_rare" => 5, "ultra_rare" => 2 }.freeze,
-    "anti_farm" => { "short_turns" => 3, "short_minutes" => 2, "short_dp" => 10, "daily_cap" => 15_000 }.freeze,
+    "anti_farm" => { "short_turns" => 3, "short_minutes" => 1, "short_dp" => 10, "daily_cap" => 50_000 }.freeze,
     **SWITCHES.index_with(SWITCH_ON)
   }.freeze
   LIMITS = { "short_turns" => 0..20, "short_minutes" => 0..30, "short_dp" => 0..1000, "daily_cap" => 100..1_000_000 }.freeze
@@ -38,6 +38,14 @@ module GameSettings
       { key:, value: row&.value || default, default:, version: row&.version || 0,
         changed_by: row&.updated_by&.nickname, changed_at: row&.updated_at }
     end
+  end
+
+  def adopt_new_defaults(key, old_defaults)
+    row = GameSetting.find_by(key:)
+    return unless row
+
+    value = row.value.to_h { |name, number| [ name, old_defaults[name] == number ? DEFAULTS.dig(key, name) : number ] }
+    row.update!(value:, version: row.version + 1) unless value == row.value
   end
 
   def update!(key, value, admin:, reason:, version:)

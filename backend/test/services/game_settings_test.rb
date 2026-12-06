@@ -7,8 +7,22 @@ class GameSettingsTest < ActiveSupport::TestCase
 
   it "sem nada mudado, vale o padrão do código, e a loja, os personagens, as salas e o cadastro ficam ligados" do
     assert_equal({ "common" => 75, "rare" => 18, "super_rare" => 5, "ultra_rare" => 2 }, GameSettings.rarity_weights)
-    assert_equal({ "short_turns" => 3, "short_minutes" => 2, "short_dp" => 10, "daily_cap" => 15_000 }, GameSettings.anti_farm)
+    assert_equal({ "short_turns" => 3, "short_minutes" => 1, "short_dp" => 10, "daily_cap" => 50_000 }, GameSettings.anti_farm)
     assert_equal({}, GameSettings.maintenance)
+  end
+
+  it "valor salvo que ainda está no padrão antigo passa para o novo; o que o admin mudou fica" do
+    GameSettings.adopt_new_defaults("anti_farm", { "short_minutes" => 2, "daily_cap" => 15_000 })
+    assert_nil GameSetting.find_by(key: "anti_farm")
+
+    change("anti_farm", { "short_turns" => 4, "short_minutes" => 2, "short_dp" => 10, "daily_cap" => 15_000 })
+    GameSettings.adopt_new_defaults("anti_farm", { "short_minutes" => 2, "daily_cap" => 15_000 })
+    row = GameSetting.find_by!(key: "anti_farm")
+    assert_equal [ { "short_turns" => 4, "short_minutes" => 1, "short_dp" => 10, "daily_cap" => 50_000 }, 2 ], [ row.value, row.version ]
+
+    change("anti_farm", { "short_turns" => 4, "short_minutes" => 5, "short_dp" => 10, "daily_cap" => 20_000 }, version: 2)
+    GameSettings.adopt_new_defaults("anti_farm", { "short_minutes" => 2, "daily_cap" => 15_000 })
+    assert_equal [ { "short_turns" => 4, "short_minutes" => 5, "short_dp" => 10, "daily_cap" => 20_000 }, 3 ], row.reload.values_at(:value, :version)
   end
 
   it "o valor mudado vale na hora, com quem mudou, e a mudança vai para a auditoria" do
