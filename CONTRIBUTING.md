@@ -10,6 +10,8 @@ mudar o projeto sem quebrar nada.
   container).
 - O código precisa continuar **simples, legível para um dev júnior**: POROs pequenos, nomes
   em inglês e documentação em português. Nada de abstração "para o futuro".
+- **Convenções de código** (ADR 0022): idioma, onde mora cada coisa no backend e no front, testes
+  e dependências.
 - **Código sem comentários** (ADR 0021), no backend e no front: o porquê vai para nomes
   claros, testes, o PR e as ADRs (os cuidados do front ficam na ADR 0015). Ficam só os avisos
   de licença e atribuição, a versão das Actions fixadas por SHA e as diretivas (`#!`,
@@ -33,6 +35,7 @@ mudar o projeto sem quebrar nada.
 | --- | --- | --- |
 | `backend` | `bin/build-engine` | Compila a engine de duelo (precisa de g++, ninja e meson ≥ 1.12, do PyPI) |
 | `backend` | `bin/rails test` | Testes (cobertura mínima de 100%) |
+| `backend` | `bin/ci` | Os passos do backend na CI, em sequência: `bin/setup`, RuboCop, bundler-audit, Brakeman, testes e as seeds de novo no banco de teste (`config/ci.rb`) |
 | `backend` | `bin/rubocop` / `bin/brakeman` / `bin/bundler-audit` | Estilo e segurança |
 | `backend` | `bin/rails duel:record_health_check` | Grava de novo o duelo do `/up/engine` (depois de atualizar a engine ou os scripts) |
 | `backend` | `bin/rails "duel:benchmark[200]"` | Mede aqui a ação fria e a quente, como o `/up/engine` |
@@ -44,6 +47,8 @@ mudar o projeto sem quebrar nada.
 | `backend` | `bin/rails banco:fechar_api` | Liga o RLS em toda tabela e tira os privilégios dos papéis da API de dados do Supabase; o workflow *Banco de produção* roda depois das migrações |
 | `frontend` | `npm test` / `npm run lint` / `npm run typecheck` / `npm run format:check` | Unitários, ESLint, tipos e Prettier |
 | `frontend` | `npm run test:e2e` | Playwright + axe contra o build de produção |
+| `frontend` | `npm run build && npm run budget` | Build de produção e o orçamento de tamanho (JS da primeira tela até 140 KB, CSS até 18 KB e o maior pedaço carregado depois até 40 KB, em gzip) |
+| `frontend` | `node scripts/icones.ts` | Desenha de novo os ícones do app instalado (`public/icones/`) com o Chromium do Playwright (ADR 0019) |
 | `backend` + `frontend` | `DATABASE_URL=postgres:///gx_e2e RAILS_ENV=test bin/rails db:prepare e2e:preparar`, depois `DATABASE_URL=postgres:///gx_e2e npm run test:e2e:full` | Duelo de ponta a ponta com dois navegadores e o Rails de verdade, num banco só dele (a porta 3000 precisa estar livre). Sem a chave do Ably, as telas consultam a API a cada 2 s, como quando o tempo real cai. O `e2e:preparar` não apaga partidas: o teste desiste do duelo que sobrou de uma rodada anterior |
 
 ## Workflows e scripts

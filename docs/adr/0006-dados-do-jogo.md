@@ -88,7 +88,7 @@ pela API do MediaWiki.
 - Regra de nível e chances por raridade não estão na Yugipedia: valem a regra provisória e
   os pesos do admin que o escopo já prevê, e as duas perguntas vão para o Anexo C.
 - O texto dos desafios fica em inglês, como na fonte. A versão em português e a regra que o
-  `ChallengeEvaluator` confere entram na F4.
+  `Economy::Challenges` confere entraram na F4.
 
 ## Alternativas descartadas
 

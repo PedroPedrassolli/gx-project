@@ -23,8 +23,8 @@ permite assinar esse canal, e escolheu o Ably (decisão 3).
 3. **Token:** o Rails assina um pedido de token (`Realtime::TokenRequest`, conforme a "REST
    API Token Request Spec" do Ably) com permissão só de `subscribe` em
    `private:user:{id}`, `clientId` igual ao id do jogador e validade de 1 hora. O navegador
-   troca o pedido por um token direto no Ably (o `authUrl` do ably-js). A chave nunca vai
-   para o navegador.
+   busca o pedido no Rails e troca por um token direto no Ably (o `authCallback` do
+   ably-js). A chave nunca vai para o navegador.
 4. **Sem a chave** (desenvolvimento e CI), os eventos ficam na memória
    (`Realtime::MemoryPublisher`), com o mesmo método `publish(user_id:, event:, data:)`.
    `Realtime::Publisher.current` escolhe pela presença da `ABLY_API_KEY`.

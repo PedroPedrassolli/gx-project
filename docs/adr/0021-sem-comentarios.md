@@ -6,7 +6,8 @@
 ## Contexto
 
 O backend tinha 1.818 comentários no Ruby, fora os dos workflows, do YAML de configuração e
-dos scripts. O front tinha 645 no TypeScript do app e 171 no CSS, fora os dos testes. Muitos repetiam o que o código já dizia, e alguns ficaram para trás quando o
+dos scripts. O front tinha 645 no TypeScript do app, 171 no CSS e 140 nos testes e nas
+configurações. Muitos repetiam o que o código já dizia, e alguns ficaram para trás quando o
 código mudou. O Pedro decidiu que o código fica sem comentários: o porquê de cada coisa vai
 para nomes claros, para o PR e para as ADRs.
 

@@ -7,8 +7,8 @@
 
 O escopo (3.4 e 3.5) define a economia: o jogador ganha DP no fim de cada duelo pela soma
 dos bônus do Anexo A, sobe de nível, cumpre desafios e gasta DP em pacotes. Os módulos e as
-tabelas já estão no escopo (5.2 e 5.7): `Economy::Ledger`, `BonusCalculator`,
-`LevelService`, `ChallengeEvaluator`, `AntiFarm`, `Shop::PackOpener`, `Shop::Converter`,
+tabelas estão no escopo (5.2 e 5.7): `Economy::Ledger`, `BonusCalculator`, `Level`,
+`Challenges`, `AntiFarm`, `Shop::Purchase`, `Shop::Draw`, `Shop::Converter`,
 `dp_transactions` e `pack_openings`.
 
 O que pode dar errado: pagar o mesmo duelo duas vezes (requisição repetida, clique duplo),
@@ -18,16 +18,17 @@ farm de DP entre contas combinadas.
 ## Decisão
 
 1. **Razão de DP imutável.** Toda mudança é uma linha nova em `dp_transactions`: jogador,
-   `motivo`, `valor` (inteiro; positivo é crédito, negativo é débito), `saldo_apos`, `ref`
-   polimórfica (partida, abertura de pacote, ajuste do admin), `chave` de idempotência e,
-   no ajuste do admin, uma nota. Nada de `UPDATE` ou `DELETE`; o model é só leitura depois
-   de criado. O saldo é o `saldo_apos` da última linha do jogador. A exclusão da conta
+   motivo (`reason`), valor (`amount`, inteiro: positivo é crédito, negativo é débito),
+   saldo depois do lançamento (`balance_after`), `ref` polimórfica (partida, abertura de
+   pacote, ajuste do admin), chave de idempotência (`key`) e, no ajuste do admin, uma nota
+   (`note`). Nada de `UPDATE` ou `DELETE`; o model é só leitura depois
+   de criado. O saldo é o `balance_after` da última linha do jogador. A exclusão da conta
    (LGPD) apaga as linhas junto com o jogador.
 2. **Lançamento atômico.** `Economy::Ledger` trava a linha do jogador (`SELECT … FOR
    UPDATE`), lê o último saldo, recusa débito que deixaria o saldo negativo
-   (`Economy::SaldoInsuficiente`) e grava a linha. Quem chama (compra, fim de duelo) faz o
+   (`Economy::Ledger::InsufficientBalance`) e grava a linha. Quem chama (compra, fim de duelo) faz o
    resto na mesma transação: tudo entra junto ou nada entra.
-3. **Idempotência pela chave.** Índice único em (jogador, `chave`). Repetir a chave devolve
+3. **Idempotência pela chave.** Índice único em (jogador, `key`). Repetir a chave devolve
    o lançamento que já existe, sem cobrar nem pagar de novo. Fim de duelo: `partida:{id}`.
    Compra e conversão: o front manda uma chave (UUID) no corpo do pedido. Desde o GXP-162, a
    mesma chave vale até a resposta chegar: se a rede cai no meio (o servidor pode ter feito a
@@ -50,9 +51,9 @@ farm de DP entre contas combinadas.
    (era 1.000 até 20/11/2026, quando o Pedro pediu tudo bem mais fácil: o nível 50 chega em
    uns 25 duelos). `dp_earned` soma os créditos, menos o do próprio nível, na mesma transação
    do lançamento; cada subida paga 100 DP (eram 400).
-7. **Sorteio só no servidor, com semente gravada.** `Shop::PackOpener` gera a semente com
-   `SecureRandom`, sorteia com `Random.new(semente)` e grava a semente e as cartas em
-   `pack_openings`. A mesma semente dá as mesmas cartas, o que permite testar e auditar. A
+7. **Sorteio só no servidor, com semente gravada.** `Shop::Purchase` gera a semente com
+   `SecureRandom`, o `Shop::Draw` sorteia com `Random.new(semente)`, e a semente e as cartas
+   ficam em `pack_openings`. A mesma semente dá as mesmas cartas, o que permite testar e auditar. A
    fonte não traz as chances do jogo, então cada carta do pacote sorteia primeiro a
    raridade, com os pesos comum 75, rara 18, super rara 5 e ultra rara 2 (padrão, no
    admin), só entre as raridades que o pacote tem, e depois uma carta dessa raridade.
