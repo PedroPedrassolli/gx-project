@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { mockSession } from "./support.ts";
+import { mockSession, apiError } from "./support.ts";
 
 const TOTAL = 3500;
 const CARDS = Array.from({ length: TOTAL }, (_, index) => ({
@@ -34,7 +34,7 @@ async function mockBigCatalog(page: Page) {
     }
     if (path === "/api/cards/details") return route.fulfill({ json: { data: DETAILS } });
     if (path === "/api/packs") return route.fulfill({ json: { data: [] } });
-    return route.fulfill({ status: 404, json: { error: { status: 404 } } });
+    return route.fulfill(apiError(404));
   });
 }
 

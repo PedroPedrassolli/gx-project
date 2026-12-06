@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { signIn } from "./support.ts";
 
 async function answerWhatIsAsked(page: Page) {
   const dialog = page
@@ -54,11 +55,7 @@ async function surrender(page: Page) {
 test("duelo contra personagem: o computador joga o turno dele e o resultado leva de volta", async ({
   page,
 }) => {
-  await page.goto("/entrar");
-  await page.getByLabel("E-mail").fill("bastion@example.com");
-  await page.getByLabel("Senha", { exact: true }).fill("duelista123");
-  await page.getByRole("main").getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("navigation", { name: "Principal" })).toContainText("Jogar");
+  await signIn(page, "bastion@example.com");
 
   await page.goto("/personagens");
   await expect(page.locator("ol.characters > li").first()).toContainText("Chumley");
@@ -119,11 +116,7 @@ async function playUntilTheEnd(page: Page) {
 
 test("duelo inteiro contra o computador, até alguém vencer, e o replay dele", async ({ page }) => {
   test.setTimeout(360_000);
-  await page.goto("/entrar");
-  await page.getByLabel("E-mail").fill("bastion@example.com");
-  await page.getByLabel("Senha", { exact: true }).fill("duelista123");
-  await page.getByRole("main").getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("navigation", { name: "Principal" })).toContainText("Jogar");
+  await signIn(page, "bastion@example.com");
 
   await page.goto("/personagens");
   await expect(page.locator("ol.characters > li").first()).toContainText("Chumley");

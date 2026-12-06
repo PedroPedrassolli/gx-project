@@ -1,14 +1,11 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { signIn } from "./support.ts";
 
 // Dois navegadores, cada um com a sua conta, no Rails de verdade: a sala, o pronto, o duelo
 // com a engine, a desistência, o resultado para os dois e o replay.
 async function player(browser: Browser, email: string) {
   const page = await (await browser.newContext()).newPage();
-  await page.goto("/entrar");
-  await page.getByLabel("E-mail").fill(email);
-  await page.getByLabel("Senha", { exact: true }).fill("duelista123");
-  await page.getByRole("main").getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("navigation", { name: "Principal" })).toContainText("Jogar");
+  await signIn(page, email);
   return page;
 }
 

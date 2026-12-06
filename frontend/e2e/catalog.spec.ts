@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { expectAccessible, mockSession } from "./support.ts";
+import { expectAccessible, mockSession, apiError } from "./support.ts";
 
 // A API é simulada: o "vite preview" só serve o front.
 const cards = [
@@ -52,7 +52,7 @@ async function mockApi(page: Page) {
       return route.fulfill({ json: { data: { 1: { text, text_pt, packs, source, passcode } } } });
     }
     if (url.pathname === "/api/cards/1") return route.fulfill({ json: { data: detail } });
-    return route.fulfill({ status: 404, json: { error: { status: 404 } } });
+    return route.fulfill(apiError(404));
   });
 }
 

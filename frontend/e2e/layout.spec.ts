@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { mockSession } from "./support.ts";
+import { mockSession, apiError } from "./support.ts";
 
 // Todas as páginas, do celular de 320 ao computador: nada mais largo que a tela, o menu do
 // topo numa linha só, a marca e a conta sem se sobrepor e nenhum painel parado mais alto que
@@ -328,7 +328,7 @@ async function mockApi(page: Page, delay = 0) {
       return route.fulfill({ json: { data: [ACTION], meta: { next: null } } });
     }
     if (path in data) return route.fulfill({ json: { data: data[path] } });
-    return route.fulfill({ status: 503, json: { error: { status: 503, message: "Desligado." } } });
+    return route.fulfill(apiError(503, "Desligado."));
   });
 }
 

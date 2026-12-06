@@ -1,18 +1,11 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { PERSONAL, SEEN_STEP } from "../src/browserData.ts";
-import { mockSession, PASSWORD, PLAYER } from "./support.ts";
-
-async function mockApi(page: Page) {
-  await page.route("**/api/**", (route) => {
-    if (new URL(route.request().url()).pathname === "/api/session") return route.fallback();
-    return route.fulfill({ status: 503, json: { error: { status: 503, message: "Desligado." } } });
-  });
-}
+import { mockSession, PASSWORD, PLAYER, mockApiDown } from "./support.ts";
 
 test("sair da conta esquece o rascunho do report, o deck e as preferências do duelo", async ({
   page,
 }) => {
-  await mockApi(page);
+  await mockApiDown(page);
   await mockSession(page, { loggedIn: true });
   await page.goto("/perfil");
   await expect(page.getByRole("heading", { level: 1, name: "Meu perfil" })).toBeVisible();
@@ -36,7 +29,7 @@ test("sair da conta esquece o rascunho do report, o deck e as preferências do d
 });
 
 test("sem login, entrar leva de volta para a tela de onde veio", async ({ page }) => {
-  await mockApi(page);
+  await mockApiDown(page);
   await mockSession(page);
   await page.goto("/replays?contra=player");
 

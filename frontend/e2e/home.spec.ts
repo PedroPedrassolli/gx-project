@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { expectAccessible, mockSession } from "./support.ts";
+import { expectAccessible, mockSession, apiError } from "./support.ts";
 
 test.beforeEach(async ({ page }) => mockSession(page));
 
@@ -64,7 +64,7 @@ async function mockHomeApi(page: Page) {
       });
     }
     if (path in data) return route.fulfill({ json: { data: data[path] } });
-    return route.fulfill({ status: 503, json: { error: { status: 503, message: "Desligado." } } });
+    return route.fulfill(apiError(503, "Desligado."));
   });
 }
 
