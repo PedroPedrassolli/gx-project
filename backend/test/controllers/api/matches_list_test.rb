@@ -42,6 +42,9 @@ class Api::MatchesListTest < ActionDispatch::IntegrationTest
                    "dp" => 45, "team" => 0, "finished_at" => won.finished_at.as_json,
                    "opponent" => { "nickname" => "Chumley", "character" => "chumley", "image" => oz.image_code } }, data.second)
     assert_equal [ "loss", "surrender", { "nickname" => "Syrus" } ], data.third.values_at("result", "finish_reason", "opponent")
+    syrus.update!(avatar: "red")
+    get api_matches_path, as: :json
+    assert_equal({ "nickname" => "Syrus", "avatar" => { "key" => "red" } }, data.third["opponent"])
     assert_equal [ "draw", "time_limit" ], data.first.values_at("result", "finish_reason")
     assert_equal({ "next" => nil, "keep_days" => 7 }, response.parsed_body["meta"])
   end

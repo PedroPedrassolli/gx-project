@@ -24,15 +24,17 @@ module Matches
     end
 
     def opponent(player)
-      return { nickname: nicknames[player.user_id] || "Duelista" } unless player.character
+      return { nickname: users[player.user_id]&.nickname || "Duelista", avatar: avatars[player.user_id] }.compact unless player.character
 
       character = Characters::Roster.find(player.character)
       { nickname: character&.name || "Duelista", character: player.character, image: images[character&.signature] }
     end
 
-    def nicknames
-      @nicknames ||= User.where(id: @matches.flat_map { |match| match.players.map(&:user_id) }).pluck(:id, :nickname).to_h
+    def users
+      @users ||= User.where(id: @matches.flat_map { |match| match.players.map(&:user_id) }).select(:id, :nickname, :avatar).index_by(&:id)
     end
+
+    def avatars = @avatars ||= Accounts::Avatars.for_users(users.values)
 
     def images
       @images ||= Card.where(name: Characters::Roster.all.map(&:signature)).pluck(:name, :image_code).to_h

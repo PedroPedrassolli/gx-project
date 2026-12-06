@@ -1,5 +1,5 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { request } from "../api.ts";
+import { request, type Avatar } from "../api.ts";
 import { queryKeys } from "../queryKeys.ts";
 
 export type Against = "" | "player" | "character";
@@ -14,7 +14,7 @@ export type MatchSummary = {
   dp: number | null;
   team: number;
   finished_at: string;
-  opponent: { nickname: string; character?: string; image?: number | null };
+  opponent: { nickname: string; avatar?: Avatar | null; character?: string; image?: number | null };
 };
 
 type Page = { data: MatchSummary[]; meta: { next: number | null; keep_days: number } };

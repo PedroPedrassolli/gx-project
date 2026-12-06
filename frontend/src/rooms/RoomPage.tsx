@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { ApiError, isConflict } from "../api.ts";
+import { AvatarBadge } from "../account/AvatarBadge.tsx";
 import { useSession } from "../account/session.ts";
 import { catalogQuery } from "../catalog/data.ts";
 import { useDecks } from "../decks/api.ts";
@@ -365,9 +366,7 @@ function Seat(props: { player: RoomPlayer; ownerId: number; onKick?: () => void 
       : "Escolhendo o deck";
   return (
     <li className={player.ready ? "seat ready" : "seat"}>
-      <span className="avatar-initial" aria-hidden="true">
-        {player.nickname.slice(0, 1).toUpperCase()}
-      </span>
+      <AvatarBadge nickname={player.nickname} avatar={player.avatar} />
       <strong>{player.nickname}</strong>
       {player.user_id === props.ownerId && <span className="badge">Criou a sala</span>}
       <span>{state}</span>

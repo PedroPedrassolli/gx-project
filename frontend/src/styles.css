@@ -1234,6 +1234,9 @@ button:disabled {
 }
 
 .avatar-initial {
+  --avatar-fill: linear-gradient(var(--color-surface-2), var(--color-surface-2));
+  --avatar-ring: var(--holo);
+
   display: grid;
   place-items: center;
   width: 2.25rem;
@@ -1241,8 +1244,8 @@ button:disabled {
   border: 2px solid transparent;
   border-radius: 50%;
   background:
-    linear-gradient(var(--color-surface-2), var(--color-surface-2)) padding-box,
-    var(--holo) border-box;
+    var(--avatar-fill) padding-box,
+    var(--avatar-ring) border-box;
   font-family: var(--font-title);
   font-weight: 700;
 }
@@ -2014,9 +2017,7 @@ html:has(.deck-bar) {
 }
 
 .seat:not(.ready) .avatar-initial {
-  background:
-    linear-gradient(var(--color-surface-2), var(--color-surface-2)) padding-box,
-    var(--color-field-border) border-box;
+  --avatar-ring: var(--color-field-border);
 }
 
 .seat strong {
@@ -4861,21 +4862,15 @@ button.pile-card {
 }
 
 .avatar-red {
-  background:
-    linear-gradient(#7a1f2b, #4d121b) padding-box,
-    var(--holo) border-box;
+  --avatar-fill: linear-gradient(#7a1f2b, #4d121b);
 }
 
 .avatar-yellow {
-  background:
-    linear-gradient(#8a6a12, #5a440a) padding-box,
-    var(--holo) border-box;
+  --avatar-fill: linear-gradient(#8a6a12, #5a440a);
 }
 
 .avatar-blue {
-  background:
-    linear-gradient(#1f4f8f, #12305a) padding-box,
-    var(--holo) border-box;
+  --avatar-fill: linear-gradient(#1f4f8f, #12305a);
 }
 
 .avatar-card {
