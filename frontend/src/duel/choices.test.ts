@@ -9,7 +9,6 @@ const card = (extra: Record<string, number> = {}) => ({
   sequence: 0,
   ...extra,
 });
-// O "sum" da engine: o valor normal nos 16 bits de baixo e o outro, se houver, nos de cima.
 const level = (normal: number, other = 0) => normal | (other << 16);
 
 test("soma exata: chega ao total com um dos dois valores de cada carta", () => {

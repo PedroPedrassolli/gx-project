@@ -48,7 +48,6 @@ test("Jogar mostra o próximo personagem e as salas abertas para entrar direto",
     "href",
     "/personagens?duelar=syrus",
   );
-  // As três primeiras salas e o caminho para o resto.
   const open = main.getByRole("region", { name: "Salas abertas" });
   await expect(open.getByRole("listitem").filter({ hasText: "Sala de" })).toHaveCount(3);
   await expect(open.getByRole("link", { name: "Sala de Syrus" })).toHaveAttribute(

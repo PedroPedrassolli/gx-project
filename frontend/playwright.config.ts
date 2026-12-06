@@ -1,7 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Testes de navegador (com axe para acessibilidade) contra o build de produção,
-// servido pelo "vite preview".
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,

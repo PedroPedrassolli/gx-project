@@ -80,7 +80,6 @@ test("a janela de corrente diz o que a abriu: o elo, o que aconteceu ou o moment
 
   assert.equal(chainReason(0, [summon], [link], ctx), "Elo 2: você ativou Mago Negro.");
   assert.equal(chainReason(0x40, [summon], [], ctx), "Syrus invocou Blue-Eyes White Dragon.");
-  // A troca de fase não vale como motivo: vale o momento que a engine manda.
   assert.equal(
     chainReason(0x8, [summon, { id: 8, type: "phase", phase: 0x08 }], [], ctx),
     "Começo da Fase de Batalha.",
