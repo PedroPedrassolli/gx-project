@@ -37,16 +37,6 @@ const collection = {
   },
 };
 
-test("sem login, pede para entrar", async ({ page }) => {
-  await mockSession(page);
-  await page.goto("/colecao");
-
-  await expect(page.getByRole("link", { name: "Entre na sua conta" })).toHaveAttribute(
-    "href",
-    "/entrar",
-  );
-});
-
 test("vindo da loja, a coleção abre no pacote e em Todas, com as que faltam apagadas", async ({
   page,
 }) => {

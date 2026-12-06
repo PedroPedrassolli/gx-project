@@ -488,31 +488,30 @@ for (const [path, name, account] of PAGES) {
   });
 }
 
-test("com conta, nenhuma página pula enquanto os dados chegam (CLS até 0,1)", async ({ page }) => {
-  test.setTimeout(120_000);
-  await mockSession(page, { loggedIn: true });
-  await mockApi(page, 400);
-  await page.addInitScript(() => {
-    const shifts = { total: 0 };
-    Object.assign(window, { shifts });
-    new PerformanceObserver((list) => {
-      for (const entry of list.getEntries() as (PerformanceEntry & {
-        value: number;
-        hadRecentInput: boolean;
-      })[]) {
-        if (!entry.hadRecentInput) shifts.total += entry.value;
-      }
-    }).observe({ type: "layout-shift", buffered: true });
-  });
-  await page.setViewportSize({ width: 390, height: 844 });
-  for (const [path, name, account] of PAGES) {
-    if (account !== true) continue;
+for (const [path, name, account] of PAGES) {
+  if (account !== true) continue;
+  test(`com conta, ${name} não pula enquanto os dados chegam (CLS até 0,1)`, async ({ page }) => {
+    await mockSession(page, { loggedIn: true });
+    await mockApi(page, 400);
+    await page.addInitScript(() => {
+      const shifts = { total: 0 };
+      Object.assign(window, { shifts });
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries() as (PerformanceEntry & {
+          value: number;
+          hadRecentInput: boolean;
+        })[]) {
+          if (!entry.hadRecentInput) shifts.total += entry.value;
+        }
+      }).observe({ type: "layout-shift", buffered: true });
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(path);
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(300);
     const shift = await page.evaluate(
       () => (window as unknown as { shifts: { total: number } }).shifts.total,
     );
-    expect(shift, name).toBeLessThanOrEqual(0.1);
-  }
-});
+    expect(shift).toBeLessThanOrEqual(0.1);
+  });
+}

@@ -1224,21 +1224,21 @@ const EVERY_PROMPT: [string, Record<string, unknown>][] = [
   ["Pedra, papel e tesoura", { type: "rock_paper_scissors", player: 0 }],
 ];
 
-test("toda pergunta tem a dica do jogo no título, minimiza para ver a mesa e abre de novo", async ({
-  page,
-}) => {
-  for (const [title, prompt] of EVERY_PROMPT) {
+for (const [title, prompt] of EVERY_PROMPT) {
+  test(`a pergunta ${prompt.type} tem a dica do jogo no título, minimiza para ver a mesa e abre de novo`, async ({
+    page,
+  }) => {
     await mockPrompt(page, prompt);
     await page.goto("/duelo/5");
     const dialog = page.getByRole("dialog", { name: title, exact: true });
-    await expect(dialog, String(prompt.type)).toBeVisible();
+    await expect(dialog).toBeVisible();
     await expectAccessible(page, "dialog[open]");
     await dialog.getByRole("button", { name: "Ver a mesa" }).click();
-    await expect(dialog, String(prompt.type)).toBeHidden();
+    await expect(dialog).toBeHidden();
     await page.getByRole("button", { name: `Responder: ${title}` }).click();
-    await expect(dialog, String(prompt.type)).toBeVisible();
-  }
-});
+    await expect(dialog).toBeVisible();
+  });
+}
 
 test("a pergunta sobre uma carta já mostra o texto dela, e ordenar mostra a carta tocada", async ({
   page,

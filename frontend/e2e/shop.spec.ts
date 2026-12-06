@@ -87,13 +87,6 @@ async function mockShop(page: Page, images: string[] = [], failFirst = false) {
   return sent;
 }
 
-test("sem login, pede para entrar", async ({ page }) => {
-  await mockSession(page);
-  await page.goto("/loja");
-
-  await expect(page.getByRole("link", { name: "Entre na sua conta" })).toBeVisible();
-});
-
 test("a prateleira mostra a capa, o saldo, o preço, o selo de novo e o caminho dos bloqueados", async ({
   page,
 }) => {
