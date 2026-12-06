@@ -17,8 +17,6 @@ const TOKEN = "token-de-teste";
 type Duel = { match_id: number; room_code: string | null };
 export type SessionRoom = { code: string; owner: boolean; status: "waiting" | "dueling" };
 
-// API de sessão falsa: lembra quem está logado e confere o token CSRF, como o Rails. duel é
-// o duelo em andamento que o GET /api/session devolve.
 export async function mockSession(
   page: Page,
   {
@@ -54,20 +52,14 @@ export async function mockSession(
       });
     }
     if (request.headers()["x-csrf-token"] !== TOKEN) {
-      return route.fulfill({
-        status: 403,
-        json: { error: { status: 403, message: "Página velha." } },
-      });
+      return route.fulfill(apiError(403, "Página velha."));
     }
     if (request.method() === "DELETE") {
       user = null;
       return route.fulfill({ status: 204 });
     }
     if (request.postDataJSON().password !== PASSWORD) {
-      return route.fulfill({
-        status: 401,
-        json: { error: { status: 401, message: "E-mail ou senha incorretos." } },
-      });
+      return route.fulfill(apiError(401, "E-mail ou senha incorretos."));
     }
     user = account;
     return route.fulfill({ status: 201, json: { user } });
@@ -76,6 +68,38 @@ export async function mockSession(
     setRoom: (next: SessionRoom | null) => (currentRoom = next),
     setMaintenance: (next: Record<string, string>) => (currentMaintenance = next),
   };
+}
+
+export function apiError(status: number, message?: string) {
+  return { status, json: { error: { status, message } } };
+}
+
+export async function mockCatalog(
+  page: Page,
+  {
+    cards = [],
+    packs = [],
+    details,
+  }: { cards?: unknown[]; packs?: unknown[]; details?: Record<string, unknown> } = {},
+) {
+  await page.route("**/api/cards", (route) => route.fulfill({ json: { data: cards } }));
+  await page.route("**/api/packs", (route) => route.fulfill({ json: { data: packs } }));
+  if (details) {
+    await page.route("**/api/cards/details", (route) => route.fulfill({ json: { data: details } }));
+  }
+}
+
+export async function withoutRealtime(page: Page) {
+  await page.route("**/api/realtime/token", (route) =>
+    route.fulfill(apiError(503, "O tempo real está desligado.")),
+  );
+}
+
+export async function mockApiDown(page: Page) {
+  await page.route("**/api/**", (route) => {
+    if (new URL(route.request().url()).pathname === "/api/session") return route.fallback();
+    return route.fulfill(apiError(503, "Desligado."));
+  });
 }
 
 const WCAG_22_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];

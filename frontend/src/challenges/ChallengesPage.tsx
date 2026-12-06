@@ -3,9 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useSession } from "../account/session.ts";
 import { request } from "../api.ts";
 import { LoadError, SignInFirst } from "../PageNotice.tsx";
+import { queryKeys } from "../queryKeys.ts";
+import { useChallenges } from "./api.ts";
 
-type Challenge = { number: number; label: string; done: boolean; possible: boolean };
-type Challenges = { done: number; total: number; challenges: Challenge[] };
 type Mission = {
   id: string;
   name: string;
@@ -17,22 +17,14 @@ type Mission = {
   repeats: boolean;
 };
 
-// As missões e os desafios (escopo 3.5; GXP-88 e GXP-89). As missões contam vitórias e
-// liberam pacotes ou dão cartas; os desafios são os do jogo, na ordem (102: os dois de
-// partida melhor de 3 saíram no GXP-125), cada um conta uma vez e cada desafio concluído
-// paga 2 DP em todo duelo.
 export function ChallengesPage() {
   const session = useSession();
   const user = session.data?.user;
   const [onlyMissing, setOnlyMissing] = useState(false);
-  const challenges = useQuery({
-    queryKey: ["challenges"],
-    queryFn: async () => (await request<{ data: Challenges }>("GET", "/api/challenges")).data,
-    enabled: Boolean(user),
-  });
+  const challenges = useChallenges(Boolean(user));
 
   const missions = useQuery({
-    queryKey: ["missions"],
+    queryKey: queryKeys.missions,
     queryFn: async () => (await request<{ data: Mission[] }>("GET", "/api/missions")).data,
     enabled: Boolean(user),
   });

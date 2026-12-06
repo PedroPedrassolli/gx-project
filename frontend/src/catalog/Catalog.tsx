@@ -8,7 +8,7 @@ import { useCardLanguage } from "./language.ts";
 import { CardTile } from "./parts.tsx";
 import { currentQuery, filtersFromQuery, filtersQuery, replaceQuery } from "./query.ts";
 
-const PAGE = 60; // cartas por vez na lista; "Mostrar mais" traz as próximas
+const PAGE = 60;
 
 export function Catalog() {
   const catalog = useCatalog();
@@ -20,8 +20,6 @@ export function Catalog() {
   const rarities = usePackRarities(pack).data ?? null;
   const wide = useMediaQuery(WIDE);
 
-  // A lista filtra com o valor "atrasado" dos filtros: o campo responde na hora a cada tecla e
-  // a lista vem logo atrás, sem travar a digitação no celular.
   const deferred = useDeferredValue(filters);
   const results = useMemo(
     () =>
@@ -37,13 +35,11 @@ export function Catalog() {
     setShown(PAGE);
   }
 
-  // A carta escolhida fica no endereço (?carta=), para voltar a ela ou mandar o link.
   function select(id: number) {
     setSelected(id);
     replaceQuery({ carta: id > 0 ? String(id) : "" });
   }
 
-  // Só sem nenhuma cópia: com a guardada da última visita, a lista segue na tela.
   if (catalog.isError && !catalog.data) {
     return (
       <main className="page catalog-page">
@@ -120,7 +116,6 @@ export function Catalog() {
               </li>
             ))}
           </ul>
-          {/* Em transição: o toque responde na hora e as próximas cartas vêm logo atrás. */}
           {results.length > shown && (
             <button
               type="button"

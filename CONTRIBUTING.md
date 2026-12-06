@@ -10,9 +10,11 @@ mudar o projeto sem quebrar nada.
   container).
 - O código precisa continuar **simples, legível para um dev júnior**: POROs pequenos, nomes
   em inglês e documentação em português. Nada de abstração "para o futuro".
-- **Código sem comentários** (ADR 0021): o porquê vai para nomes claros, testes, o PR e as
-  ADRs. Ficam só os avisos de licença e atribuição, a versão das Actions fixadas por SHA e as
-  diretivas (`#!`, `frozen_string_literal`, `rubocop:disable`, `shellcheck`, `zizmor`).
+- **Código sem comentários** (ADR 0021), no backend e no front: o porquê vai para nomes
+  claros, testes, o PR e as ADRs (os cuidados do front ficam na ADR 0015). Ficam só os avisos
+  de licença e atribuição, a versão das Actions fixadas por SHA e as diretivas (`#!`,
+  `frozen_string_literal`, `rubocop:disable`, `shellcheck`, `zizmor`, `eslint-disable`,
+  `@ts-expect-error`).
 - **Testes primeiro** para a engine, a economia, a loja e a validação de deck. Nada entra
   na `main` sem teste.
 
@@ -42,15 +44,19 @@ mudar o projeto sem quebrar nada.
 | `backend` | `bin/rails banco:fechar_api` | Liga o RLS em toda tabela e tira os privilégios dos papéis da API de dados do Supabase; o workflow *Banco de produção* roda depois das migrações |
 | `frontend` | `npm test` / `npm run lint` / `npm run typecheck` / `npm run format:check` | Unitários, ESLint, tipos e Prettier |
 | `frontend` | `npm run test:e2e` | Playwright + axe contra o build de produção |
-| `backend` + `frontend` | `DATABASE_URL=postgres:///gx_e2e RAILS_ENV=test bin/rails db:prepare e2e:preparar`, depois `DATABASE_URL=postgres:///gx_e2e npm run test:e2e:full` | Duelo de ponta a ponta com dois navegadores e o Rails de verdade, num banco só dele (a porta 3000 precisa estar livre) |
+| `backend` + `frontend` | `DATABASE_URL=postgres:///gx_e2e RAILS_ENV=test bin/rails db:prepare e2e:preparar`, depois `DATABASE_URL=postgres:///gx_e2e npm run test:e2e:full` | Duelo de ponta a ponta com dois navegadores e o Rails de verdade, num banco só dele (a porta 3000 precisa estar livre). Sem a chave do Ably, as telas consultam a API a cada 2 s, como quando o tempo real cai. O `e2e:preparar` não apaga partidas: o teste desiste do duelo que sobrou de uma rodada anterior |
 
 ## Workflows e scripts
 
 O que cada um faz, quando roda e do que precisa (antes nos comentários deles; ADR 0021):
 
 - **CI** (`ci.yml`): todo push na `main` e todo PR. Testes, lint e segurança do backend, da
-  engine, do container e do front. Todo job tem timeout e só lê o código; um push novo
-  cancela a execução anterior da mesma branch. Se falhar, o `auto-merge.yml` não mescla.
+  engine, do container e do front, em jobs paralelos: o backend, o duelo de ponta a ponta, o
+  container, o front (lint, tipos, unitários, build e orçamento) e o e2e do front em três
+  partes (`--shard`). A engine compilada e o Chromium do Playwright ficam no cache do Actions
+  pela versão (`.github/actions/engine` e `.github/actions/playwright`): só compila ou baixa
+  quando a versão muda. Todo job tem timeout e só lê o código; um push novo cancela a execução
+  anterior da mesma branch. Se falhar, o `auto-merge.yml` não mescla.
 - **Auto-merge** (`auto-merge.yml`): depois da CI. Mescla o PR que não é rascunho, não tem o
   rótulo `segurar`, vem deste repositório, passou na CI no commit atual e está em dia com a
   `main` (atrás dela, "Update branch"). Do Dependabot, só o grupo "actions" entra sozinho.

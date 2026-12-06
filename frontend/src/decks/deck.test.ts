@@ -12,7 +12,6 @@ import {
   type DeckRow,
 } from "./deck.ts";
 
-// Cartas 1 a 21 são monstros comuns; 100 a 105 são de Fusão; 50 está proibida e 51 é limitada.
 const cards = new Map<number, CardSummary>(
   [
     ...Array.from({ length: 21 }, (_, i) => ({
@@ -46,7 +45,6 @@ test("deck de 40 no Main, sem Extra, é válido", () => {
 });
 
 test("avisa o tamanho errado de cada seção", () => {
-  // 16 no Extra: cinco Fusões com 3 cópias e mais uma.
   const extra = [
     ...Array.from({ length: 5 }, (_, i) => row(100 + i, "extra", 3)),
     row(105, "extra", 1),
@@ -120,7 +118,6 @@ test("o baú diz por que não dá para pôr mais uma: 3 cópias no deck ou a se�
   assert.equal(addBlocked(full, 100, "extra"), undefined);
   const fullExtra = Array.from({ length: 5 }, (_, i) => row(101 + i, "extra", 3));
   assert.equal(addBlocked(fullExtra, 100, "extra"), "Extra Deck cheio.");
-  // A banlist depende da sala, e o deck pode ser rascunho: proibida e repetida entram.
   assert.equal(addBlocked([], 50, "main"), undefined);
 });
 
@@ -142,7 +139,6 @@ test("a contagem já diz quando o deck não duela, antes de ir ao servidor", () 
   );
 });
 
-// Cartas com o tipo, para o resumo e a ordem da grade do deck.
 const typed = new Map<number, CardSummary>(
   [
     { id: 1, name: "Zebra", card_type: "Monster" as const },

@@ -9,7 +9,6 @@ function errorMessage(error: Error) {
   return error instanceof ApiError ? error.message : "Sem conexão. Tente de novo.";
 }
 
-// Esqueci a senha: a resposta é a mesma com ou sem conta, como a da API.
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const ask = useMutation({ mutationFn: () => request("POST", "/api/password", { email }) });
@@ -50,7 +49,6 @@ export function ForgotPasswordPage() {
   );
 }
 
-// Senha nova, pelo link do e-mail (/nova-senha?token=...).
 export function NewPasswordPage() {
   const [params] = useSearchParams();
   const [password, setPassword] = useState("");

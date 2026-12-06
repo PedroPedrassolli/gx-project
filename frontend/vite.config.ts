@@ -11,8 +11,6 @@ const pageHeaders = vercel.services.frontend.routes.find(
   (route) => route.src === "/(.*)" && route.headers,
 )?.headers;
 
-// Em desenvolvimento, /api e /up vão para o Rails na porta 3000, como a Vercel faz em
-// produção (rewrites do vercel.json).
 export default defineConfig({
   plugins: [react(), babel({ presets: [reactCompilerPreset({ panicThreshold: "all_errors" })] })],
   define: {

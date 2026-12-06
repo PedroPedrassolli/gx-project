@@ -5,7 +5,6 @@ import { useSession } from "../account/session.ts";
 import { LoadError, PageNotice, SignInFirst } from "../PageNotice.tsx";
 import { ActionDialog } from "./AdminDialogs.tsx";
 import {
-  adminUserKey,
   finishMatch,
   useAdminActions,
   useAdminUser,
@@ -18,6 +17,7 @@ import {
 } from "./api.ts";
 import { day, moment } from "../dates.ts";
 import { banText, change, KINDS, LEDGER } from "./format.ts";
+import { queryKeys } from "../queryKeys.ts";
 
 const REASON = { name: "reason", label: "Motivo" };
 
@@ -167,7 +167,7 @@ function UserDetail() {
 
   const data = detail.data;
   const { user } = data;
-  const update = (next: AdminUserDetail) => client.setQueryData(adminUserKey(id), next);
+  const update = (next: AdminUserDetail) => client.setQueryData(queryKeys.admin.user(id), next);
   const close = () => setOpen(null);
 
   return (

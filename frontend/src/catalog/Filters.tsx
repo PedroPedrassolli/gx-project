@@ -29,26 +29,22 @@ const SORTS: Record<string, string> = {
 };
 
 type Props = {
-  title: string; // nome do formulário para o leitor de tela ("Filtros do catálogo")
+  title: string;
   filters: Filters;
   onChange: (change: Partial<Filters>) => void;
   pack: string;
   onPack: (pack: string) => void;
   packs: Pack[];
   onReset: () => void;
-  canReset: boolean; // algum filtro mudou: sem isso, não há o que limpar
-  results?: number; // quantas cartas passam: o botão da gaveta diz quantas vai mostrar
-  children?: ReactNode; // filtros a mais da tela (coleção e Deck Edit)
+  canReset: boolean;
+  results?: number;
+  children?: ReactNode;
 };
 
-// Quantos filtros da gaveta estão ligados (o número aparece no botão "Filtros").
 function moreCount(filters: Filters, pack: string) {
   return MORE_FILTERS.filter(([key]) => filters[key] !== "").length + (pack === "" ? 0 : 1);
 }
 
-// Os filtros do escopo 3.3 (ADR 0015): a busca pelo nome e o tipo de carta sempre à vista; o
-// resto (atributo, nível, ATK, pacote, ordem e os da tela) numa gaveta, que no celular sobe
-// de baixo. O <dialog> nativo cuida do foco, do Esc e do fundo.
 export function CatalogFilters(props: Props) {
   const { filters, onChange } = props;
   const sheet = useRef<HTMLDialogElement>(null);

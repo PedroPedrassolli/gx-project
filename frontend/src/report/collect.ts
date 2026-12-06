@@ -1,6 +1,6 @@
 import { savedCardLanguage } from "../catalog/language.ts";
 import { savedChainMode } from "../duel/chainSetting.ts";
-import { savedMotion } from "../duel/motion.ts";
+import { savedMotion } from "../duel/motionSetting.ts";
 import { buildContext, noteConsoleError, type CrashInfo } from "./journal.ts";
 import { runningInstalled } from "../install/install.ts";
 

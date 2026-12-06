@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { request, type Avatar, type User } from "../api.ts";
+import { queryKeys } from "../queryKeys.ts";
 
 type Results = { wins: number; losses: number; draws: number };
 
@@ -40,11 +41,9 @@ export type DpMovement = {
   created_at: string;
 };
 
-export const PROFILE_KEY = ["profile"];
-
 export function useProfile(enabled: boolean) {
   return useQuery({
-    queryKey: PROFILE_KEY,
+    queryKey: queryKeys.profile,
     queryFn: async () => (await request<{ data: Profile }>("GET", "/api/me/profile")).data,
     enabled,
   });
@@ -52,7 +51,7 @@ export function useProfile(enabled: boolean) {
 
 export function useDpHistory(enabled: boolean) {
   return useInfiniteQuery({
-    queryKey: ["profile", "dp"],
+    queryKey: queryKeys.dpHistory,
     queryFn: ({ pageParam }) =>
       request<{ data: DpMovement[]; meta: { next: number | null } }>(
         "GET",

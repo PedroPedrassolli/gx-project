@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { expectAccessible, mockSession } from "./support.ts";
+import { expectAccessible, mockSession, apiError, mockCatalog } from "./support.ts";
 
 const COUNTS = { new: 2, seen: 1, resolved: 0, discarded: 0 };
 
@@ -198,15 +198,10 @@ test('"Copiar como issue" copia o Markdown; se não der, mostra para copiar à m
 
 test("o replay aberto pelo admin pede à API o lado de quem mandou", async ({ page }) => {
   const asked: string[] = [];
-  await page.route("**/api/cards", (route) => route.fulfill({ json: { data: [] } }));
-  await page.route("**/api/packs", (route) => route.fulfill({ json: { data: [] } }));
-  await page.route("**/api/cards/details", (route) => route.fulfill({ json: { data: {} } }));
+  await mockCatalog(page, { details: {} });
   await page.route("**/api/matches/5/replay**", (route) => {
     asked.push(new URL(route.request().url()).search);
-    return route.fulfill({
-      status: 404,
-      json: { error: { status: 404, message: "Não encontrado." } },
-    });
+    return route.fulfill(apiError(404, "Não encontrado."));
   });
   await page.goto("/duelo/5/replay?lado=1");
 

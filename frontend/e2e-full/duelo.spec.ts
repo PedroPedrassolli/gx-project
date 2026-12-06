@@ -1,14 +1,9 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { signIn } from "./support.ts";
 
-// Dois navegadores, cada um com a sua conta, no Rails de verdade: a sala, o pronto, o duelo
-// com a engine, a desistência, o resultado para os dois e o replay.
 async function player(browser: Browser, email: string) {
   const page = await (await browser.newContext()).newPage();
-  await page.goto("/entrar");
-  await page.getByLabel("E-mail").fill(email);
-  await page.getByLabel("Senha", { exact: true }).fill("duelista123");
-  await page.getByRole("main").getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("navigation", { name: "Principal" })).toContainText("Jogar");
+  await signIn(page, email);
   return page;
 }
 
@@ -38,8 +33,6 @@ test("duelo 1x1: sala com código, os dois prontos, jogadas, desistência, resul
 
   await ready(jaden);
   await ready(syrus);
-  // Quem começa sai no pedra, papel e tesoura: a pedra do Jaden quebra a tesoura do Syrus, e o
-  // Jaden escolhe começar.
   await jaden
     .getByRole("group", { name: "Sua mão" })
     .getByRole("button", { name: "Pedra" })
@@ -52,15 +45,11 @@ test("duelo 1x1: sala com código, os dois prontos, jogadas, desistência, resul
   for (const page of [jaden, syrus])
     await expect(page).toHaveURL(/\/duelo\/\d+$/, { timeout: 15_000 });
 
-  // O Jaden baixa uma carta e encerra o turno, e o Syrus desiste no turno dele.
   const status = (page: Page) => page.getByRole("status").filter({ hasText: /Sua vez|Vez de/ });
   await expect(status(jaden)).toHaveText("Sua vez.");
   const [first, second] = [jaden, syrus];
   const firstName = "Jaden";
 
-  // Carta baixada (quando a mão tem uma): o outro vê só o verso, porque o servidor não manda o
-  // que ela é. Baixar não abre efeito nem corrente, então a vez segue igual. "Todas as ações"
-  // lista o que dá para fazer, sem precisar saber qual carta da mão brilha (GXP-99).
   await first.getByRole("button", { name: "Todas as ações" }).click();
   const set = first
     .getByRole("dialog", { name: "Fase principal: o que fazer?" })
@@ -96,7 +85,6 @@ test("duelo 1x1: sala com código, os dois prontos, jogadas, desistência, resul
   await first.getByLabel("Ir para o turno").selectOption("2");
   await expect(first.getByText(/Turno 2 de 2/)).toBeVisible();
 
-  // A revanche: um clique deixa pronto com o mesmo deck e volta para a sala.
   await second.getByRole("button", { name: "Revanche" }).click();
   await expect(second).toHaveURL(new RegExp(`/salas/${code}$`));
   await expect(second.getByRole("button", { name: "Não estou pronto" })).toBeVisible();

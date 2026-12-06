@@ -157,7 +157,6 @@ test.describe("cadastro", () => {
 
     await expect(page.getByRole("heading", { level: 1, name: "Conta criada!" })).toBeVisible();
     await expect(page.getByRole("status")).toContainText(PLAYER.email);
-    // O remetente é um e-mail grátis: a mensagem pode cair no spam (ADR 0004).
     await expect(page.getByRole("status")).toContainText("Procure por “GX Project” no spam");
   });
 

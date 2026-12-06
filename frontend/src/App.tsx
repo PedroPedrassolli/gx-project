@@ -1,6 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
-import { request } from "./api.ts";
 import { useSession } from "./account/session.ts";
 import { CardImage } from "./catalog/CardImage.tsx";
 import type { CardSummary } from "./catalog/cards.ts";
@@ -10,20 +8,15 @@ import { useCollection } from "./collection/api.ts";
 import { useShop } from "./shop/api.ts";
 import { currentPhase, PHASES } from "./roadmap.ts";
 import { InstallApp } from "./install/InstallApp.tsx";
+import { useChallenges } from "./challenges/api.ts";
 
 type Duel = { match_id: number; room_code: string | null };
-type ChallengeCount = { done: number; total: number };
-
-// Início (ADR 0015). Com conta, a próxima ação vem primeiro (o duelo em andamento ou o próximo
-// personagem) e depois o progresso: coleção, desafios e a loja. Sem conta, o que é o jogo e
-// como começar.
 export function App() {
   const session = useSession();
   const user = session.data?.user;
 
   if (user) return <PlayerHome nickname={user.nickname} duel={session.data?.duel ?? null} />;
   if (session.isSuccess) return <VisitorHome />;
-  // A sessão ainda não chegou: só o título, para a página não mostrar o que não é dela.
   return (
     <main className="page home">
       <h1>GX Project</h1>
@@ -34,10 +27,7 @@ export function App() {
 function PlayerHome({ nickname, duel }: { nickname: string; duel: Duel | null }) {
   const characters = useCharacters(!duel);
   const collection = useCollection(true);
-  const challenges = useQuery({
-    queryKey: ["challenges"],
-    queryFn: async () => (await request<{ data: ChallengeCount }>("GET", "/api/challenges")).data,
-  });
+  const challenges = useChallenges(true);
   const shop = useShop(true);
   const total = collection.data?.meta.total;
   const newPacks = shop.data?.packs.filter((pack) => pack.new).length ?? 0;
@@ -105,7 +95,6 @@ function PlayerHome({ nickname, duel }: { nickname: string; duel: Duel | null })
   );
 }
 
-// O duelo que ficou aberto: o prazo da resposta continua correndo no servidor.
 function DuelHero({ matchId }: { matchId: number }) {
   return (
     <section className="home-hero duel" aria-labelledby="hero-title">
@@ -122,7 +111,6 @@ function DuelHero({ matchId }: { matchId: number }) {
   );
 }
 
-// Algumas cartas da era GX, em leque: só enfeite (a imagem não diz nada que o texto não diga).
 const SHOWCASE: CardSummary[] = [
   { id: 1, name: "Winged Kuriboh", image: 57116033 },
   { id: 2, name: "Elemental HERO Flame Wingman", image: 35809262 },
@@ -178,7 +166,6 @@ function VisitorHome() {
   );
 }
 
-// O andamento do projeto como as fases de um turno.
 function Roadmap() {
   const phase = currentPhase(PHASES);
   return (

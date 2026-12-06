@@ -26,7 +26,6 @@ test("os textos do jogo no sim ou não e nas opções, com o nome e o lugar da c
   );
   assert.equal(systemText(200, "Mago Negro"), "Usar o efeito de “Mago Negro”?");
   assert.equal(systemText(1213), "Sim");
-  // Descrição de carta (código << 20) vem pronta do servidor; aqui não tem texto.
   assert.equal(systemText(46986414 * 2 ** 20 + 1), undefined);
   assert.equal(systemText(undefined), undefined);
 });

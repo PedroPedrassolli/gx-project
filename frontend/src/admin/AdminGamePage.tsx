@@ -5,10 +5,11 @@ import { useCatalog } from "../catalog/data.ts";
 import { LoadError } from "../PageNotice.tsx";
 import { PasswordDialog } from "./AdminDialogs.tsx";
 import { AdminNav, AdminOnly } from "./AdminPages.tsx";
-import { resetSetting, saveSetting, SETTINGS_KEY, useSettings, type Setting } from "./api.ts";
+import { resetSetting, saveSetting, useSettings, type Setting } from "./api.ts";
 import { moment } from "../dates.ts";
 import { chances, RARITIES, SETTINGS } from "./format.ts";
 import { ExternalLink } from "../ExternalLink.tsx";
+import { queryKeys } from "../queryKeys.ts";
 
 const BANLIST_FILE =
   "https://github.com/PedroPedrassolli/gx-project/blob/main/backend/db/seeds/jogo/banlist.yml";
@@ -89,14 +90,14 @@ function SettingForm(props: {
       kind === "save" ? saveSetting(item, values, reason) : resetSetting(item, reason),
     onSuccess: (list) => {
       props.onNotice("");
-      client.setQueryData(SETTINGS_KEY, list);
+      client.setQueryData(queryKeys.admin.settings, list);
     },
     onError: (error, kind) => {
       if (!(error instanceof ApiError)) return;
       if (error.status === 428) setAsking(kind);
       if (error.status === 409) {
         props.onNotice(error.message);
-        void client.invalidateQueries({ queryKey: SETTINGS_KEY });
+        void client.invalidateQueries({ queryKey: queryKeys.admin.settings });
       }
     },
   });
