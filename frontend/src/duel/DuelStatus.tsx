@@ -8,6 +8,7 @@ import { Thumb } from "../catalog/parts.tsx";
 import { roomAction, roomKey } from "../rooms/api.ts";
 import type { MatchState, RewardLine, Rewards } from "./api.ts";
 import { clock } from "./time.ts";
+import { formatNumber } from "../format.ts";
 
 // A barra do duelo, em cima da mesa (GXP-99): de quem é a vez e quanto tempo falta (escopo
 // 3.7), os botões (frases, mais e desistir) e, no fim, o resultado num modal, com o caminho
@@ -198,8 +199,7 @@ function Result({ state, names }: Pick<Props, "state" | "names">) {
   );
 }
 
-const number = (value: number) => value.toLocaleString("pt-BR");
-const signed = (value: number) => `${value < 0 ? "−" : "+"}${number(Math.abs(value))} DP`;
+const signed = (value: number) => `${value < 0 ? "−" : "+"}${formatNumber(Math.abs(value))} DP`;
 
 // O DP do duelo (GXP-85): cada bônus, os cortes do anti-farm, a subida de nível e o total.
 function RewardsTable({ rewards }: { rewards: Rewards }) {
@@ -258,7 +258,7 @@ function RewardsTable({ rewards }: { rewards: Rewards }) {
         </tfoot>
       </table>
       <p className="balance">
-        Saldo: {number(rewards.balance)} DP. Nível {rewards.level}.
+        Saldo: {formatNumber(rewards.balance)} DP. Nível {rewards.level}.
       </p>
     </>
   );
