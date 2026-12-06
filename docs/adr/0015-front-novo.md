@@ -136,3 +136,14 @@ grande, campo simples) e os Tag Force.
   (`npm run budget`: até 140 KB de JS na primeira tela, 18 KB de CSS e 40 KB no maior pedaço
   carregado depois, em gzip), o CLS de cada página com conta e nenhuma tarefa longa acima de
   200 ms digitando e paginando 3.500 cartas.
+- **React 19 no código (GXP-194):** o título da aba é o `<title>` do React 19, tirado da
+  tabela de rotas (`handle.title` no `main.tsx`); o Layout desenha o título e, depois de
+  navegar, leva o foco para o `h1` da página nova. O React Compiler cobre todos os
+  componentes e hooks, e o build falha se um deles não compilar (`panicThreshold:
+  "all_errors"`): foi assim que apareceu que o Babel 8 deixava 9 componentes de fora, e o
+  Babel ficou no 7 até o compilador aceitar o 8. Os `useMemo` à mão saíram, menos nos três
+  filtros das 3.500 cartas (catálogo, coleção e baú do deck): medido, o compilador junta o
+  filtro com o resto da tela e o refazia a cada tecla (+8 a 16 ms por toque com a CPU de
+  celular). Os formulários continuam com `onSubmit` e mutações do TanStack Query, e não com
+  o `useActionState`: o `action` do formulário apaga os campos depois de cada envio, e o
+  e-mail sumiria num login com senha errada.

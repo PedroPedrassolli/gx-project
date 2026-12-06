@@ -5,7 +5,6 @@ import { ApiError, request, type User } from "../api.ts";
 import { day, moment } from "../dates.ts";
 import { imageUrl } from "../catalog/cards.ts";
 import { LoadError, PageNotice, SignInFirst } from "../PageNotice.tsx";
-import { usePageTitle } from "../pageTitle.ts";
 import { PlainDialog } from "../PlainDialog.tsx";
 import { AvatarBadge } from "./AvatarBadge.tsx";
 import { LEDGER } from "./ledger.ts";
@@ -33,7 +32,6 @@ const results = (side: Profile["record"]["player"]) =>
   `${count(side.wins, "vitória", "vitórias")}, ${count(side.losses, "derrota", "derrotas")} e ${count(side.draws, "empate", "empates")}`;
 
 export function ProfilePage() {
-  usePageTitle("Meu perfil");
   const session = useSession();
   const user = session.data?.user;
   const forget = useForgetAccount();

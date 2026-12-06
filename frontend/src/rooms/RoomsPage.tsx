@@ -4,7 +4,6 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { isConflict } from "../api.ts";
 import { SESSION_KEY, useSession } from "../account/session.ts";
 import { SignInFirst } from "../PageNotice.tsx";
-import { usePageTitle } from "../pageTitle.ts";
 import { createRoom, ROOMS_KEY, useOpenRooms, type RoomFlags, type RoomOptions } from "./api.ts";
 import { useMaintenance } from "../Maintenance.tsx";
 import { CopyCode } from "./CopyCode.tsx";
@@ -22,7 +21,6 @@ const OPTIONS: { key: keyof RoomFlags; label: string }[] = [
 // criar uma. No celular, nessa ordem (o mais rápido primeiro); no computador, criar fica à
 // esquerda e o resto à direita. A lista confere de novo a cada 10 s.
 export function RoomsPage() {
-  usePageTitle("Salas");
   const session = useSession();
   const user = session.data?.user;
   const navigate = useNavigate();

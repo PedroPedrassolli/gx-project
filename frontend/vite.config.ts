@@ -14,7 +14,7 @@ const pageHeaders = vercel.services.frontend.routes.find(
 // Em desenvolvimento, /api e /up vão para o Rails na porta 3000, como a Vercel faz em
 // produção (rewrites do vercel.json).
 export default defineConfig({
-  plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
+  plugins: [react(), babel({ presets: [reactCompilerPreset({ panicThreshold: "all_errors" })] })],
   define: {
     "import.meta.env.VITE_APP_VERSION": JSON.stringify(
       process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local",

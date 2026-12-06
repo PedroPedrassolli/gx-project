@@ -1,5 +1,5 @@
-import { useState } from "react";
 import { PERSONAL } from "../browserData.ts";
+import { readPreference, usePreference } from "../preferences.ts";
 
 // O modo da corrente (escopo 3.7; GXP-145), como no Master Duel:
 // - Automático (GXP-143): a mesa só pergunta quando alguma carta tem motivo para responder;
@@ -15,74 +15,28 @@ export const CHAIN_MODES: [ChainMode, string][] = [
   ["never", "Nunca"],
 ];
 
+function chainModeFrom(stored: string | null): ChainMode {
+  return CHAIN_MODES.find(([mode]) => mode === stored)?.[0] ?? "auto";
+}
+
 export function savedChainMode(): ChainMode {
-  try {
-    const value = localStorage.getItem(PERSONAL.chainMode);
-    return CHAIN_MODES.find(([mode]) => mode === value)?.[0] ?? "auto";
-  } catch {
-    return "auto";
-  }
+  return chainModeFrom(readPreference(PERSONAL.chainMode));
 }
 
 export function useChainMode(): [ChainMode, (mode: ChainMode) => void] {
-  const [mode, setMode] = useState(savedChainMode);
-
-  function choose(value: ChainMode) {
-    setMode(value);
-    try {
-      localStorage.setItem(PERSONAL.chainMode, value);
-    } catch {
-      // Sem armazenamento (aba anônima, por exemplo): vale só nesta visita.
-    }
-  }
-
-  return [mode, choose];
+  return usePreference(PERSONAL.chainMode, chainModeFrom);
 }
-
-// Perguntar para encadear nos próprios efeitos (GXP-146): desligado, como o Self Chain do
-// Master Duel no Automático, a mesa não pergunta quando o último elo da corrente é seu.
 
 export function useSelfChain(): [boolean, (ask: boolean) => void] {
-  const [ask, setAsk] = useState(() => {
-    try {
-      return localStorage.getItem(PERSONAL.ownChain) === "ask";
-    } catch {
-      return false;
-    }
-  });
-
-  function choose(value: boolean) {
-    setAsk(value);
-    try {
-      localStorage.setItem(PERSONAL.ownChain, value ? "ask" : "skip");
-    } catch {
-      // Sem armazenamento: vale só nesta visita.
-    }
-  }
-
-  return [ask, choose];
+  const [stored, store] = usePreference(PERSONAL.ownChain, (value) =>
+    value === "ask" ? "ask" : "skip",
+  );
+  return [stored === "ask", (ask) => store(ask ? "ask" : "skip")];
 }
 
-// A ordem dos efeitos que ativam juntos (GXP-148): como no Master Duel, a engine decide; quem
-// liga "Eu escolho" ordena na tela, como antes.
-
 export function useChooseOrder(): [boolean, (choose: boolean) => void] {
-  const [choose, setChoose] = useState(() => {
-    try {
-      return localStorage.getItem(PERSONAL.effectOrder) === "choose";
-    } catch {
-      return false;
-    }
-  });
-
-  function update(value: boolean) {
-    setChoose(value);
-    try {
-      localStorage.setItem(PERSONAL.effectOrder, value ? "choose" : "auto");
-    } catch {
-      // Sem armazenamento: vale só nesta visita.
-    }
-  }
-
-  return [choose, update];
+  const [stored, store] = usePreference(PERSONAL.effectOrder, (value) =>
+    value === "choose" ? "choose" : "auto",
+  );
+  return [stored === "choose", (choose) => store(choose ? "choose" : "auto")];
 }

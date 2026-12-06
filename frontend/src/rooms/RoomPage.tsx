@@ -7,7 +7,6 @@ import { catalogQuery } from "../catalog/data.ts";
 import { useDecks } from "../decks/api.ts";
 import { deckSizeProblem } from "../decks/deck.ts";
 import { PageNotice, SignInFirst } from "../PageNotice.tsx";
-import { usePageTitle } from "../pageTitle.ts";
 import { useRealtime } from "../realtime/useRealtime.ts";
 import {
   roomAction,
@@ -22,6 +21,7 @@ import { CopyCode } from "./CopyCode.tsx";
 import { LeaveRoomDialog } from "./LeaveRoomDialog.tsx";
 import { HANDS, handName, roundText } from "./opening.ts";
 import { decisionChip, duelChip, expiryText } from "./times.ts";
+import { preloadDuelPage } from "../duel/preload.ts";
 
 // Sala de espera (escopo 4, "Salas"): os lugares frente a frente, quem já está pronto e o
 // deck de cada um. O duelo começa quando todos estão prontos (GXP-48).
@@ -31,7 +31,6 @@ export function RoomPage() {
 }
 
 function WaitingRoom({ code }: { code: string }) {
-  usePageTitle(`Sala ${code}`);
   const session = useSession();
   const user = session.data?.user;
   const client = useQueryClient();
@@ -39,7 +38,7 @@ function WaitingRoom({ code }: { code: string }) {
   // cartas da mesa) e o código da tela do duelo. Quando o duelo começa, a mesa abre pronta.
   useEffect(() => {
     void client.prefetchQuery(catalogQuery);
-    void import("../duel/DuelPage.tsx");
+    void preloadDuelPage();
   }, [client]);
   const navigate = useNavigate();
   const refreshSession = () => client.invalidateQueries({ queryKey: SESSION_KEY });

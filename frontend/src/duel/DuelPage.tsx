@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ApiError, request } from "../api.ts";
 import { Link, useParams } from "react-router";
@@ -7,7 +7,6 @@ import { useMediaQuery } from "../catalog/CardPanel.tsx";
 import { NO_CARDS, NO_PACKS, useCatalog } from "../catalog/data.ts";
 import { useCardLanguage } from "../catalog/language.ts";
 import { LoadError, PageNotice, SignInFirst } from "../PageNotice.tsx";
-import { usePageTitle } from "../pageTitle.ts";
 import { useRealtime } from "../realtime/useRealtime.ts";
 import { matchKey, respond, surrender, useMatch, type MatchState } from "./api.ts";
 import { actionablePlaces } from "./actionable.ts";
@@ -55,7 +54,6 @@ const SIDE_COLUMN_LAYOUT = "(width >= 72rem), (orientation: landscape) and (heig
 // para minimizar; ir de fase e encerrar o turno ficam na faixa das fases.
 export function DuelPage() {
   const id = useParams().id ?? "";
-  usePageTitle("Duelo");
   const session = useSession();
   const user = session.data?.user;
   const client = useQueryClient();
@@ -120,10 +118,7 @@ export function DuelPage() {
   const sideColumn = useMediaQuery(SIDE_COLUMN_LAYOUT);
   const engineCards = match.data?.view.cards;
   const frameCards = playback.frame?.view.cards;
-  const cards = useMemo(
-    () => withEngineCards(catalog.data?.byCode ?? NO_CARDS, [engineCards, frameCards]),
-    [catalog.data, engineCards, frameCards],
-  );
+  const cards = withEngineCards(catalog.data?.byCode ?? NO_CARDS, [engineCards, frameCards]);
   const packs = catalog.data?.packNames ?? NO_PACKS;
   const emotes = useEmoteBubbles(match.data?.players ?? []);
   // O modo da corrente (GXP-145), o encadear nos próprios efeitos (GXP-146) e a ordem dos

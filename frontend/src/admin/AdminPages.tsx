@@ -3,7 +3,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link, NavLink, useParams, useSearchParams } from "react-router";
 import { useSession } from "../account/session.ts";
 import { LoadError, PageNotice, SignInFirst } from "../PageNotice.tsx";
-import { usePageTitle } from "../pageTitle.ts";
 import { ActionDialog } from "./AdminDialogs.tsx";
 import {
   adminUserKey,
@@ -61,7 +60,6 @@ export function AdminNav() {
 }
 
 export function AdminUsersPage() {
-  usePageTitle("Admin");
   return (
     <AdminOnly title="Admin">
       <UserSearch />
@@ -134,7 +132,6 @@ function UserChips({ user }: { user: AdminUser }) {
 }
 
 export function AdminUserPage() {
-  usePageTitle("Admin: jogador");
   return (
     <AdminOnly title="Admin">
       <UserDetail />
@@ -407,7 +404,6 @@ function ActionRows({ actions }: { actions: AdminAction[] }) {
 }
 
 export function AdminActionsPage() {
-  usePageTitle("Admin: histórico");
   return (
     <AdminOnly title="Admin">
       <ActionHistory />

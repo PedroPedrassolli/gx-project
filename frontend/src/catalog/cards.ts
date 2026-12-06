@@ -197,6 +197,25 @@ export function sortCards(
   });
 }
 
+export function visibleCards(
+  cards: CardSummary[],
+  filters: Filters,
+  options: {
+    pack: string;
+    rarities?: ReadonlyMap<number, string> | null;
+    language: Language;
+    keep?: (card: CardSummary) => boolean;
+  },
+): CardSummary[] {
+  const { pack, rarities, language, keep } = options;
+  if (pack !== "" && !rarities) return [];
+  const list = cards.filter(
+    (card) =>
+      (!keep || keep(card)) && matches(card, filters) && (!rarities || rarities.has(card.id)),
+  );
+  return sortCards(list, filters, language);
+}
+
 // Cor da moldura pela espécie de carta (só aparência).
 export function frame(card: CardSummary): string {
   if (card.card_type === "Spell") return "spell";

@@ -3,7 +3,6 @@ import { moment } from "../dates.ts";
 import { useSession } from "../account/session.ts";
 import { imageUrl } from "../catalog/cards.ts";
 import { SignInFirst } from "../PageNotice.tsx";
-import { usePageTitle } from "../pageTitle.ts";
 import {
   duration,
   ending,
@@ -20,7 +19,6 @@ const FILTERS: [Against, string][] = [
 ];
 
 export function ReplaysPage() {
-  usePageTitle("Replays");
   const session = useSession();
   const [params, setParams] = useSearchParams();
   const asked = params.get("contra");

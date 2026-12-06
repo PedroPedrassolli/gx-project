@@ -3,7 +3,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "../api.ts";
 import { useCatalog } from "../catalog/data.ts";
 import { LoadError } from "../PageNotice.tsx";
-import { usePageTitle } from "../pageTitle.ts";
 import { PasswordDialog } from "./AdminDialogs.tsx";
 import { AdminNav, AdminOnly } from "./AdminPages.tsx";
 import { resetSetting, saveSetting, SETTINGS_KEY, useSettings, type Setting } from "./api.ts";
@@ -32,7 +31,6 @@ const BANLIST: Record<string, string> = {
 type Values = Record<string, number | boolean | string>;
 
 export function AdminGamePage() {
-  usePageTitle("Admin: jogo");
   return (
     <AdminOnly title="Admin">
       <GameSettings />

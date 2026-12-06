@@ -9,7 +9,6 @@ import { ChallengerHero } from "./play/ChallengerHero.tsx";
 import { useCollection } from "./collection/api.ts";
 import { useShop } from "./shop/api.ts";
 import { currentPhase, PHASES } from "./roadmap.ts";
-import { usePageTitle } from "./pageTitle.ts";
 import { InstallApp } from "./install/InstallApp.tsx";
 
 type Duel = { match_id: number; room_code: string | null };
@@ -19,7 +18,6 @@ type ChallengeCount = { done: number; total: number };
 // personagem) e depois o progresso: coleção, desafios e a loja. Sem conta, o que é o jogo e
 // como começar.
 export function App() {
-  usePageTitle();
   const session = useSession();
   const user = session.data?.user;
 

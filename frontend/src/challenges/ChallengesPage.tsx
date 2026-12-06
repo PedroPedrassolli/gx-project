@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useSession } from "../account/session.ts";
 import { request } from "../api.ts";
 import { LoadError, SignInFirst } from "../PageNotice.tsx";
-import { usePageTitle } from "../pageTitle.ts";
 
 type Challenge = { number: number; label: string; done: boolean; possible: boolean };
 type Challenges = { done: number; total: number; challenges: Challenge[] };
@@ -23,7 +22,6 @@ type Mission = {
 // partida melhor de 3 saíram no GXP-125), cada um conta uma vez e cada desafio concluído
 // paga 2 DP em todo duelo.
 export function ChallengesPage() {
-  usePageTitle("Missões e desafios");
   const session = useSession();
   const user = session.data?.user;
   const [onlyMissing, setOnlyMissing] = useState(false);

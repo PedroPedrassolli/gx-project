@@ -95,8 +95,10 @@ O que cada um faz, quando roda e do que precisa (antes nos comentários deles; A
   resume a 1ª chamada, o p50, o p95 e o máximo (meta do GXP-3: p95 abaixo de 300 ms).
 - **Dependabot** (`dependabot.yml`): PRs toda segunda às 6h (gems, pacotes do front e
   Actions), esperando alguns dias pela versão recém-lançada. Os tipos do Node acompanham o
-  Node do projeto (24), e o TypeScript 7 espera o typescript-eslint aceitar. Os submódulos
-  da engine não entram sozinhos: atualizar é sempre um PR à parte, com os testes de contrato.
+  Node do projeto (24), o TypeScript 7 espera o typescript-eslint aceitar, e o Babel 8
+  espera o React Compiler aceitar (com ele, o compilador falhava em 9 componentes; GXP-194).
+  Os submódulos da engine não entram sozinhos: atualizar é sempre um PR à parte, com os
+  testes de contrato.
 - **Build da Vercel** (`scripts/vercel-ignorar-build.sh`, em Settings → Git → Ignored Build
   Step, porque com "services" a Vercel não aceita o `ignoreCommand` no `vercel.json`): pula o
   deploy quando a `main` só mudou testes, documentação ou os testes de navegador do front.
