@@ -30,7 +30,8 @@ class Api::ShopControllerTest < ActionDispatch::IntegrationTest
     data = response.parsed_body["data"]
     assert_equal [ 300, 1 ], data.values_at("balance", "level")
     assert_equal({ "id" => pack_a.id, "name" => "Pack A", "price" => 50, "cards_per_pack" => 5, "available" => true, "hint" => nil,
-                   "progress" => nil, "new" => true, "card_count" => 2, "missing" => 2 }, data["packs"].first)
+                   "progress" => nil, "new" => true, "card_count" => 2, "missing" => 2, "ultra_left" => 20 }, data["packs"].first)
+    assert_nil data["packs"].second["ultra_left"]
     assert_equal [ false, "Chegue ao nível 10.", 10, false ], data["packs"].second.values_at("available", "hint", "progress", "new")
   end
 
@@ -74,11 +75,32 @@ class Api::ShopControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ 422, 100, 10 ], [ response.status, Economy::Ledger.balance(user), user.pack_openings.count ]
   end
 
+  it "depois de 19 pacotes sem ultra rara, o próximo traz uma, e a prateleira mostra quanto falta" do
+    Economy::Ledger.post!(user, 600, reason: "duel", key: "partida:1")
+    19.times { |index| user.pack_openings.create!(pack: pack_a, purchase_key: "antiga-#{index}", position: 0, seed: 1, cards: [ { id: 1, rarity: "rare" } ]) }
+    get api_shop_path
+    assert_equal 1, response.parsed_body.dig("data", "packs").first["ultra_left"]
+
+    buy
+    assert_equal "ultra_rare", response.parsed_body.dig("data", "openings").sole.last["rarity"]
+    get api_shop_path
+    assert_operator response.parsed_body.dig("data", "packs").first["ultra_left"], :>=, 19
+  end
+
+  it "numa compra de 10, o contador da ultra rara anda pacote a pacote" do
+    Economy::Ledger.post!(user, 600, reason: "duel", key: "partida:1")
+    15.times { |index| user.pack_openings.create!(pack: pack_a, purchase_key: "antiga-#{index}", position: 0, seed: 1, cards: [ { id: 1, rarity: "rare" } ]) }
+
+    buy(count: 10)
+    openings = response.parsed_body.dig("data", "openings")
+    assert_operator openings.index { |cards| cards.any? { |card| card["rarity"] == "ultra_rare" } }, :<=, 4
+  end
+
   it "o sorteio da compra recebe as cartas do pacote que o jogador já tem" do
     Economy::Ledger.post!(user, 600, reason: "duel", key: "partida:1")
     owned_card = pack_a.pack_cards.first.card_id
     CollectionCard.add!(user, { owned_card => 1 })
-    Shop::Draw.expects(:call).with { |*_args, owned:| owned == Set[owned_card] }.returns(Array.new(5) { { id: owned_card, rarity: "common" } })
+    Shop::Draw.expects(:call).with { |*_args, owned:, **| owned == Set[owned_card] }.returns(Array.new(5) { { id: owned_card, rarity: "common" } })
 
     buy
     assert_equal 201, response.status

@@ -24,6 +24,7 @@ const shop = {
       new: true,
       card_count: 3,
       missing: 1,
+      ultra_left: 7,
     },
     {
       id: 11,
@@ -36,6 +37,7 @@ const shop = {
       new: false,
       card_count: 3,
       missing: 3,
+      ultra_left: null,
     },
   ],
 };
@@ -102,6 +104,7 @@ test("a prateleira mostra a capa, o saldo, o preço, o selo de novo e o caminho 
   await seen;
   const open = page.getByRole("listitem").filter({ hasText: "Beginner Monsters" });
   await expect(open.locator(".pack-cover img")).toHaveAttribute("src", /46986414/);
+  await expect(open.getByText("Ultra rara garantida em até 7 pacotes")).toBeVisible();
   await expect(open.getByRole("link", { name: "Faltam 1 de 3 cartas" })).toHaveAttribute(
     "href",
     "/colecao?pacote=10&ver=todas",
