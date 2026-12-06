@@ -25,7 +25,8 @@ export function ChallengesPage() {
 
   const missions = useQuery({
     queryKey: queryKeys.missions,
-    queryFn: async () => (await request<{ data: Mission[] }>("GET", "/api/missions")).data,
+    queryFn: () => request<{ data: Mission[]; meta: { hint: string } }>("GET", "/api/missions"),
+    select: (body) => ({ list: body.data, hint: body.meta.hint }),
     enabled: Boolean(user),
   });
 
@@ -64,7 +65,7 @@ export function ChallengesPage() {
         <section aria-labelledby="missions-title">
           <h2 id="missions-title">Missões</h2>
           <ul className="missions">
-            {missions.data.map((mission) => (
+            {missions.data.list.map((mission) => (
               <li key={mission.id} className={mission.done ? "done" : undefined}>
                 <h3>{mission.name}</h3>
                 <p>
@@ -83,7 +84,7 @@ export function ChallengesPage() {
               </li>
             ))}
           </ul>
-          <p className="hint">Conta a vitória de todo duelo com pelo menos 3 turnos e 2 minutos.</p>
+          <p className="hint">{missions.data.hint}</p>
         </section>
       )}
       {data && (

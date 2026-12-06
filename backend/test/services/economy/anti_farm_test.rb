@@ -18,12 +18,24 @@ class Economy::AntiFarmTest < ActiveSupport::TestCase
 
     assert_equal [ 25, "Duelo curto (menos de 4 turnos ou de 5 minutos)" ], apply(800, short: true).then { |result| [ result[:total], result[:cuts].first[:label] ] }
     assert_equal 200, apply(800, earned_today: 800)[:total]
+    assert_equal "Conta a vitória de todo duelo com pelo menos 4 turnos e 5 minutos.", Economy::AntiFarm.mission_hint
   end
 
-  it "teto diário de 15.000 DP em duelos, igual para conta nova" do
-    assert_equal 300, apply(800, earned_today: 14_700)[:total]
-    assert_equal 0, apply(800, earned_today: 15_200)[:total]
-    result = apply(800, earned_today: 14_700)
-    assert_equal [ "Teto de 15.000 DP por dia em duelos", -500 ], result[:cuts].sole.values_at(:label, :dp)
+  it "o texto do duelo curto fica no singular com 1 e deixa de fora o que está em zero" do
+    assert_equal "Duelo curto (menos de 3 turnos ou de 1 minuto)", apply(800, short: true)[:cuts].sole[:label]
+    assert_equal "Conta a vitória de todo duelo com pelo menos 3 turnos e 1 minuto.", Economy::AntiFarm.mission_hint
+
+    admin = User.create!(email: "crowler@example.com", password: "duelista123", nickname: "Crowler", age_group: "18+", role: "admin")
+    GameSettings.update!("anti_farm", { "short_turns" => 1, "short_minutes" => 0, "short_dp" => 10, "daily_cap" => 50_000 }, admin:, reason: "Teste", version: 0)
+    assert_equal "Duelo curto (menos de 1 turno)", apply(800, short: true)[:cuts].sole[:label]
+    GameSettings.update!("anti_farm", { "short_turns" => 0, "short_minutes" => 0, "short_dp" => 10, "daily_cap" => 50_000 }, admin:, reason: "Teste", version: 1)
+    assert_equal "Conta a vitória de todo duelo.", Economy::AntiFarm.mission_hint
+  end
+
+  it "teto diário de 50.000 DP em duelos, igual para conta nova" do
+    assert_equal 300, apply(800, earned_today: 49_700)[:total]
+    assert_equal 0, apply(800, earned_today: 50_200)[:total]
+    result = apply(800, earned_today: 49_700)
+    assert_equal [ "Teto de 50.000 DP por dia em duelos", -500 ], result[:cuts].sole.values_at(:label, :dp)
   end
 end

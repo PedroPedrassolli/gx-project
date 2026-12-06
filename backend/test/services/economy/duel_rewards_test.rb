@@ -68,6 +68,15 @@ class Economy::DuelRewardsTest < ActiveSupport::TestCase
     assert_equal [ "short" ], rewards(jaden, Match.last)["cuts"].pluck("key")
   end
 
+  it "duelo curto que conclui um desafio novo não perde DP; quem não concluiu nada continua com o corte" do
+    played = match(turns: 2)
+    played.update!(stats: { "teams" => [ { "battle_damage" => 10_000 }, {} ], "state" => { "turn_lp" => [ 8000, 8000 ] } })
+    surrender(played)
+
+    assert_equal [ [], [ "short" ] ], [ jaden, syrus ].map { |user| rewards(user, played)["cuts"].pluck("key") }
+    assert_equal [ 1 ], rewards(jaden, played)["challenges"].pluck("number")
+  end
+
   it "duelo curto paga só 10, e jogar de novo com a mesma pessoa no dia paga tudo" do
     surrender(match(turns: 2))
     assert_equal [ 10, [ "short" ] ], rewards(jaden, Match.last).then { |data| [ data["total"], data["cuts"].pluck("key") ] }

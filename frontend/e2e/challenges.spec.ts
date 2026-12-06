@@ -12,6 +12,7 @@ const challenges = [
   { number: 26, label: "Empatar um duelo", done: false, possible: true },
 ];
 
+const HINT = "Conta a vitória de todo duelo com pelo menos 3 turnos e 1 minuto.";
 const missions = [
   {
     id: "torneio_slifer_red",
@@ -39,7 +40,9 @@ test("a lista mostra o progresso, os concluídos e os que ainda não dá para co
   page,
 }) => {
   await mockSession(page, { loggedIn: true });
-  await page.route("**/api/missions", (route) => route.fulfill({ json: { data: missions } }));
+  await page.route("**/api/missions", (route) =>
+    route.fulfill({ json: { data: missions, meta: { hint: HINT } } }),
+  );
   await page.route("**/api/challenges", (route) =>
     route.fulfill({ json: { data: { done: 1, total: 104, challenges } } }),
   );
@@ -53,6 +56,7 @@ test("a lista mostra o progresso, os concluídos e os que ainda não dá para co
   await expect(cards.nth(0)).toContainText("Vença 10 duelos. Libera os pacotes");
   await expect(cards.nth(0)).toContainText("4 de 10");
   await expect(cards.nth(1)).toContainText("Concluída nesta semana; volta na segunda-feira");
+  await expect(page.getByText(HINT)).toBeVisible();
   const items = page.locator("ol.challenges").getByRole("listitem");
   await expect(items).toHaveText([
     "Causar 10.000 ou mais de dano de batalha num dueloConcluído",
@@ -80,7 +84,9 @@ test("sem conexão, missões e desafios dizem o que houve e tentam de novo", asy
   await mockSession(page, { loggedIn: true });
   let offline = true;
   await page.route("**/api/missions", (route) =>
-    offline ? route.abort("internetdisconnected") : route.fulfill({ json: { data: missions } }),
+    offline
+      ? route.abort("internetdisconnected")
+      : route.fulfill({ json: { data: missions, meta: { hint: HINT } } }),
   );
   await page.route("**/api/challenges", (route) =>
     offline

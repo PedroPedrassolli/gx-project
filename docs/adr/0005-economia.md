@@ -40,8 +40,9 @@ farm de DP entre contas combinadas.
    nem relógio. A tela de resultado mostra as linhas; o total vira um lançamento só.
 5. **Anti-farm também puro**, aplicado depois do bônus e antes do crédito, com os valores
    do admin (padrões do escopo, 3.5):
-   - duelo com menos de 3 turnos ou menos de 2 minutos paga só 10 DP;
-   - teto diário para o DP vindo de duelos (15.000).
+   - duelo com menos de 3 turnos ou menos de 1 minuto paga só 10 DP, a não ser que conclua
+     um desafio novo (cada desafio só conta uma vez, então não dá para farmar);
+   - teto diário para o DP vindo de duelos (50.000).
    O "dia" é o de São Paulo (`America/Sao_Paulo`). O resultado traz o motivo de cada corte,
    e a tela mostra. Até 20/11/2026 havia também o corte contra o mesmo oponente no dia
    (100%, 50%, 25% e depois 0) e a metade do teto (então 3.000) nas contas com menos de 7
@@ -109,9 +110,12 @@ farm de DP entre contas combinadas.
   resultado. Antes, a derrota pagava uns 20 a 30 DP, menos que o pacote mais barato; agora
   quem perde leva uns 400 (uns quatro pacotes) e quem vence, uns 900. Os valores do jogo de
   referência continuam iguais, nas linhas seguintes.
-- **Anti-farm** (`Economy::AntiFarm`): duelo com menos de 3 turnos ou de 2 minutos paga só 10
-  DP; teto de 15.000 DP por dia em duelos (fuso de São Paulo). Os valores ficam em constantes
-  até existir o admin (F7).
+- **Anti-farm** (`Economy::AntiFarm`): duelo com menos de 3 turnos ou de 1 minuto paga só 10
+  DP; teto de 50.000 DP por dia em duelos (fuso de São Paulo). Os valores mudam no admin
+  (GXP-169). Em 06/12/2026 (GXP-208) o teto subiu de 15.000 para 50.000, o duelo curto caiu
+  de 2 para 1 minuto (a jogada do computador ficou mais lenta: 1 s por passo) e o duelo curto
+  que conclui um desafio novo deixou de ser cortado. A migração `AdoptNewAntiFarmDefaults`
+  leva para os padrões novos só o que ainda estava nos antigos.
 - **Nível:** a cada 300 DP ganhos em duelos; cada nível novo paga 100 DP, que não contam para o
   próximo nível (senão um nível puxaria o outro).
 - **Desafios** (GXP-88, `Economy::Challenges`): os 104 do jogo, com o texto em português e a
