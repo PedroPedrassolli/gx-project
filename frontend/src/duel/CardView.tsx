@@ -49,9 +49,6 @@ export function CardView(props: Props & { card: FieldCard | HandCard; place: str
           nameIfMissing={data ? name : undefined}
         />
       </button>
-      {/* Na mesa vale o número da posição, como nos jogos oficiais: ATK em ataque, DEF em
-          defesa. Os dois inteiros cabiam só cortados numa zona de celular; o nome lido traz
-          os dois. Fica fora do botão para não girar junto com a carta em defesa. */}
       {monster && (
         <span className={defense ? "card-stats def" : "card-stats"} aria-hidden="true">
           {defense ? monster.def : monster.atk}

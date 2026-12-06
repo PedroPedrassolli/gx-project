@@ -11,8 +11,6 @@ export function SideArea(
   const name = props.names[side.team] ?? "Duelista";
   const team = side.team;
   const label = (pile: string, own: string) => (props.opponent ? `${pile} de ${name}` : own);
-  // data-actionable só onde há carta para usar (o atributo some quando é falso); data-target
-  // nos alvos do último elo da corrente (GXP-149).
   const lit = (place: string) => props.actionable?.has(`${team}-${place}`) || undefined;
   const targets = targetPlaces(props.chain);
   const aimed = (place: string) => targets.has(`${team}-${place}`) || undefined;
@@ -158,8 +156,6 @@ export function SideArea(
 
 const count = (total: number) => (total === 1 ? "1 carta" : `${total} cartas`);
 
-// Cemitério ou Extra: a carta de cima à vista (no cemitério) e a quantidade; o toque abre
-// a lista.
 function PileButton(
   props: Props & {
     className: string;
@@ -167,7 +163,6 @@ function PileButton(
     pile: HandCard[];
     hideTop?: boolean;
     place?: string;
-    // Tem carta para usar nesta pilha (brilha) ou alvo do último elo (GXP-149).
     lit?: boolean;
     aimed?: boolean;
     onOpen: () => void;
@@ -204,8 +199,6 @@ function TopCard(props: Props & { code: number }) {
   );
 }
 
-// O PV que mudou sobe e some acima do número (o histórico tem a linha para o leitor de
-// tela). A chave é o evento: cada mudança nova é um elemento novo, e a animação roda de novo.
 const LP_SIGNS: Record<string, string> = { damage: "−", cost: "−", recover: "+" };
 
 function LpChange({ event }: { event?: DuelEvent }) {

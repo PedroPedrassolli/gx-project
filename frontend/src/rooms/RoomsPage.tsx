@@ -18,9 +18,6 @@ const OPTIONS: { key: keyof RoomFlags; label: string }[] = [
   { key: "destiny_draw", label: "Destiny Draw" },
 ];
 
-// Salas (escopo 4): entrar com o código que um amigo mandou, escolher uma das públicas ou
-// criar uma. No celular, nessa ordem (o mais rápido primeiro); no computador, criar fica à
-// esquerda e o resto à direita. A lista confere de novo a cada 10 s.
 export function RoomsPage() {
   const session = useSession();
   const user = session.data?.user;

@@ -1,11 +1,8 @@
 import { CARD_TYPES, MONSTER_TYPES, PROPERTIES, RACES, label } from "./labels.ts";
 
-// Cartas do catálogo como a API manda (/api/cards, ADR 0007) e os filtros da tela, que
-// rodam aqui mesmo: a lista inteira vem numa resposta só, guardada na CDN.
-
 export type CardSummary = {
   id: number;
-  code?: number; // código da carta na engine: é com ele que o duelo fala das cartas
+  code?: number;
   name: string;
   name_pt?: string;
   card_type?: "Monster" | "Spell" | "Trap";
@@ -18,7 +15,7 @@ export type CardSummary = {
   def?: number;
   banlist?: "forbidden" | "limited" | "semi_limited";
   rarity?: string;
-  image?: number; // código da imagem; sem ele (carta só do anime), a carta fica só com o texto
+  image?: number;
 };
 
 export type CardDetail = CardSummary & {
@@ -26,13 +23,11 @@ export type CardDetail = CardSummary & {
   name_in_game?: string;
   text?: string;
   text_pt?: string;
-  text_pt_unofficial?: boolean; // o português é tradução nossa, não a oficial
+  text_pt_unofficial?: boolean;
   packs?: { id: number; rarity: string }[];
-  source?: string; // sem ele, a carta ainda é só o resumo do catálogo (o detalhe está chegando)
+  source?: string;
 };
 
-// O texto da carta no idioma escolhido e o aviso que vai embaixo dele, quando há: sem
-// português, aparece o inglês; e o português pode ser tradução nossa, não a oficial (GXP-106).
 export function cardText(card: CardDetail, language: Language): { text?: string; note?: string } {
   if (language === "en") return { text: card.text };
   if (!card.text_pt) {
@@ -44,7 +39,6 @@ export function cardText(card: CardDetail, language: Language): { text?: string;
   return { text: card.text_pt };
 }
 
-// cover: a carta da capa do pacote na loja (a mais rara que tem imagem).
 export type Pack = {
   id: number;
   name: string;
@@ -89,14 +83,11 @@ export const EMPTY_FILTERS: Filters = {
   order: "asc",
 };
 
-// Algum filtro (ou o pacote) está fora do padrão: só aí "Limpar filtros" faz sentido.
 export function filtersChanged(filters: Filters, pack: string) {
   const keys = Object.keys(EMPTY_FILTERS) as (keyof Filters)[];
   return pack !== "" || keys.some((key) => filters[key] !== EMPTY_FILTERS[key]);
 }
 
-// Imagens das cartas no Cloudflare Pages (ADR 0004), em WebP com 3 larguras: p (112) na
-// lista, m (268) e g (813, a da imagem original) no detalhe.
 const IMAGES_SITE = "https://gx-project-imagens.pages.dev";
 const IMAGES = `${IMAGES_SITE}/cards`;
 export const IMAGE_WIDTHS = { p: 112, m: 268, g: 813 };
@@ -106,12 +97,10 @@ export function imageUrl(code: number, size: keyof typeof IMAGE_WIDTHS): string 
   return `${IMAGES}/${size}/${code}.webp`;
 }
 
-// Nome na língua escolhida; sem tradução, o nome em inglês.
 export function displayName(card: CardSummary, language: Language): string {
   return language === "pt" ? (card.name_pt ?? card.name) : card.name;
 }
 
-// Sem acento e sem caixa: "Dragão" e "dragao" são iguais na busca.
 export function plain(text: string): string {
   return text
     .normalize("NFD")
@@ -121,12 +110,10 @@ export function plain(text: string): string {
 
 function inRange(value: number | undefined, min: string, max: string): boolean {
   if (min === "" && max === "") return true;
-  if (value === undefined) return false; // ATK ou DEF "?"
+  if (value === undefined) return false;
   return value >= (min === "" ? 0 : Number(min)) && value <= (max === "" ? Infinity : Number(max));
 }
 
-// Os nomes sem acento de cada carta, feitos uma vez: a busca roda a cada tecla nas 3.484
-// cartas. A quebra de linha separa os dois nomes (a busca não tem quebra de linha).
 const searchable = new WeakMap<CardSummary, string>();
 
 function searchText(card: CardSummary): string {
@@ -138,7 +125,6 @@ function searchText(card: CardSummary): string {
   return text;
 }
 
-// A busca sem acento é a mesma para as 3.484 cartas de cada tecla: sai uma vez só.
 let lastQuery = { typed: "", plain: "" };
 
 function plainQuery(typed: string): string {
@@ -171,12 +157,8 @@ const SORT_VALUE: Record<
   type: (card) => card.card_type,
 };
 
-// Uma régua só para comparar nomes em português: o localeCompare com a língua monta outra a
-// cada comparação, e ordenar as 3.484 cartas ficava lento no celular.
 const COLLATOR = new Intl.Collator("pt-BR");
 
-// Ordena pelo campo pedido e desempata pelo nome exibido; quem não tem o valor (magia sem
-// nível, ATK "?") vai para o fim.
 export function sortCards(
   cards: CardSummary[],
   filters: Filters,
@@ -216,7 +198,6 @@ export function visibleCards(
   return sortCards(list, filters, language);
 }
 
-// Cor da moldura pela espécie de carta (só aparência).
 export function frame(card: CardSummary): string {
   if (card.card_type === "Spell") return "spell";
   if (card.card_type === "Trap") return "trap";
@@ -228,7 +209,6 @@ export function frame(card: CardSummary): string {
   );
 }
 
-// Linha de tipo da carta: "Dragão / Sincro / Efeito" ou "Magia de Campo".
 export function typeLine(card: CardSummary): string {
   if (card.card_type !== "Monster") {
     return `${label(CARD_TYPES, card.card_type)} ${label(PROPERTIES, card.property)}`.trim();

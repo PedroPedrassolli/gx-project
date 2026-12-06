@@ -3,8 +3,6 @@ import { IMAGE_WIDTHS, displayName } from "../catalog/cards.ts";
 import { useCardLanguage } from "../catalog/language.ts";
 import { type Character } from "./api.ts";
 
-// Um degrau da escada (GXP-134): o número (ou o ✓ de quem já foi vencido), a carta do prêmio
-// grande e o texto. O próximo a vencer ganha o destaque.
 export function CharacterItem(props: {
   character: Character;
   next: boolean;
@@ -17,7 +15,6 @@ export function CharacterItem(props: {
   const cardName = card ? displayName(card, language) : null;
   return (
     <li className={`character ${character.status}${props.next ? " next" : ""}`}>
-      {/* O número do degrau só para quem vê: a lista numerada já diz a posição. */}
       <span className="character-step" aria-hidden="true">
         {character.status === "beaten" ? "✓" : character.position}
       </span>

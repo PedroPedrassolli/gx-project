@@ -1,26 +1,18 @@
-/* Tema Holo (ADR 0015): a interface fica quieta e escura, e quem brilha são as cartas. O
-   brilho holográfico (--holo) aparece só no que é raro ou importante: a carta rara, o botão
-   principal e os seus PV. Desenho próprio: nada de logo, verso de carta ou tela oficial. */
 :root {
   --font-text: "Hanken Grotesk Variable", "Segoe UI", system-ui, sans-serif;
-  /* Títulos, números e botões: o Oxanium, de cantos retos, lembra o visor de um disco de duelo. */
   --font-title: "Oxanium Variable", "Segoe UI", system-ui, sans-serif;
   --color-bg: #0a0d16;
   --color-surface: #141a29;
   --color-surface-2: #1c2337;
   --color-border: rgb(255 255 255 / 0.1);
-  /* Borda de campo e botão: precisa de contraste 3:1 com o fundo (WCAG 1.4.11). */
   --color-field-border: #66718f;
   --color-text: #eef1f8;
   --color-muted: #97a0ba;
-  /* O ciano dos links, do foco e do que está escolhido. */
   --color-accent: #9ee6ff;
   --holo: linear-gradient(100deg, #6be7ff, #a98bff 35%, #ff8ad6 65%, #ffd27a);
-  /* As cores dos três dormitórios: a marca do site. */
   --dorm-red: #ff5b6b;
   --dorm-yellow: #ffd16a;
   --dorm-blue: #7ab0ff;
-  /* A cor da moldura de cada tipo de carta (cards.ts, frame). */
   --frame-normal: #d9b25f;
   --frame-effect: #e0823f;
   --frame-fusion: #a77be0;
@@ -29,7 +21,6 @@
   --frame-spell: #35b892;
   --frame-trap: #d85a97;
   --frame-token: #a9b0c0;
-  /* O verso das cartas: desenho nosso, a cor do tema com um anel claro no meio. */
   --card-back:
     radial-gradient(ellipse 34% 26% at 50% 50%, rgb(169 139 255 / 0.55), transparent 70%),
     radial-gradient(
@@ -41,18 +32,15 @@
     linear-gradient(160deg, #1a2140, #0d1124);
   --radius: 14px;
   --gutter: clamp(1rem, 4vw, 2rem);
-  /* A barra de abas fixa embaixo: só no celular (o tamanho vem no fim do bloco da barra). */
   --tabbar-h: 0px;
 
   color-scheme: dark;
   accent-color: var(--color-accent);
   font-family: var(--font-text);
-  /* Enquanto a fonte baixa, a substituta fica do mesmo tamanho visual (sem pulo). */
   font-size-adjust: from-font;
   line-height: 1.5;
   color: var(--color-text);
   background: var(--color-bg);
-  /* O que recebe o foco nunca fica escondido atrás da barra de abas (WCAG 2.4.11). */
   scroll-padding-bottom: calc(var(--tabbar-h) + 4.5rem);
 }
 
@@ -65,8 +53,6 @@ body {
   font-size: 1rem;
 }
 
-/* Toda página ocupa pelo menos a tela: o rodapé começa abaixo dela e não pula quando o
-   conteúdo chega da API (CLS). */
 .page {
   max-width: 44rem;
   min-height: 100vh;
@@ -74,7 +60,6 @@ body {
   padding: var(--gutter) var(--gutter) calc(var(--gutter) * 2);
 }
 
-/* Link para pular a barra do topo: só aparece com o foco do teclado. */
 .skip-link {
   position: absolute;
   top: -4rem;
@@ -89,7 +74,6 @@ body {
   top: 0.5rem;
 }
 
-/* Título e conteúdo recebem o foco por código (ao navegar): sem contorno, não são campos. */
 [tabindex="-1"]:focus {
   outline: none;
 }
@@ -122,7 +106,6 @@ h2 {
   text-wrap: pretty;
 }
 
-/* ---- Início (ADR 0015): a próxima ação primeiro, depois o progresso. ---- */
 .page.home {
   max-width: 54rem;
 }
@@ -133,7 +116,6 @@ h2 {
   gap: 0.75rem;
 }
 
-/* O destaque: o duelo aberto ou o próximo personagem, com a carta do prêmio ao lado. */
 .home-hero {
   display: grid;
   grid-template-columns: 5.5rem minmax(0, 1fr);
@@ -168,8 +150,6 @@ h2 {
   margin: 0;
 }
 
-/* No celular, os botões ocupam a largura toda embaixo da carta (alvo grande para o polegar);
-   na tela larga, ficam na coluna do texto. */
 .hero-actions {
   grid-column: 1 / -1;
 
@@ -186,7 +166,6 @@ h2 {
   }
 }
 
-/* O duelo aberto é o que mais importa na página: a borda holográfica. */
 .home-hero.duel {
   border: 2px solid transparent;
   background:
@@ -211,7 +190,6 @@ h2 {
   font-size: 0.9375rem;
 }
 
-/* Coleção e desafios: o número grande e a barra do quanto falta. */
 .home-tiles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -276,7 +254,6 @@ h2 {
   stroke-linejoin: round;
 }
 
-/* Sem conta: o convite e cinco cartas da era GX em leque (só enfeite). */
 .home-welcome {
   display: grid;
   gap: 0.25rem;
@@ -359,13 +336,10 @@ h2 {
   color: var(--color-muted);
 }
 
-/* O andamento do projeto como as fases de um turno: barra cheia é fase pronta, meia barra
-   é a fase em construção. */
 .roadmap h2 {
   margin-top: 2.5rem;
 }
 
-/* Oito fases: 2 por linha no celular e 4 no resto, sem uma fase sozinha na última linha. */
 .phases {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -418,7 +392,6 @@ h2 {
   content: " ✓";
 }
 
-/* Rodapé de todas as páginas: aviso de fã, créditos e textos legais. */
 .site-footer {
   padding-block: 1.25rem 2rem;
   padding-inline: max(var(--gutter), calc((100% - 72rem) / 2 + var(--gutter)));
@@ -450,7 +423,6 @@ a {
   outline-offset: 2px;
 }
 
-/* Barra de progresso de todo o site: o trilho escuro e o preenchimento holográfico. */
 progress {
   width: 100%;
   height: 0.5rem;
@@ -476,8 +448,6 @@ progress::-moz-progress-bar {
   background: var(--holo);
 }
 
-/* Botão principal: fundo escuro com a borda holográfica (o brilho fica para o que importa).
-   O secundário é só o contorno. Os dois com 44 px de altura, o alvo de toque confortável. */
 .cta {
   display: inline-flex;
   align-items: center;
@@ -508,9 +478,6 @@ progress::-moz-progress-bar {
   background: transparent;
 }
 
-/* ---- Catálogo: a faixa do título tem as cores dos três dormitórios. ---- */
-
-/* A mesma largura do topo (72rem), como o Deck Edit e o duelo: as bordas se alinham. */
 .catalog-page {
   max-width: 72rem;
 }
@@ -529,8 +496,6 @@ progress::-moz-progress-bar {
   content: "";
 }
 
-/* Filtros (ADR 0015): a busca e o botão "Filtros" numa linha; embaixo, as fichas do tipo de
-   carta e o "Limpar". O resto fica na gaveta, que no celular sobe de baixo. */
 .filters {
   display: grid;
   gap: 0.75rem;
@@ -568,7 +533,6 @@ progress::-moz-progress-bar {
   pointer-events: none;
 }
 
-/* O seletor com o tipo do campo vence a regra geral dos campos, que vem depois no arquivo. */
 .search-field input[type="search"] {
   min-height: 2.75rem;
   padding-left: 2.5rem;
@@ -606,7 +570,6 @@ progress::-moz-progress-bar {
   justify-content: space-between;
 }
 
-/* O título do grupo ("Tipo de carta") é para o leitor de tela: as fichas já dizem o que são. */
 .filter-chips legend {
   position: absolute;
   width: 1px;
@@ -620,8 +583,6 @@ progress::-moz-progress-bar {
   margin-bottom: 0;
 }
 
-/* A gaveta: no celular, presa embaixo e da largura da tela; no computador, uma janela no
-   meio. Os campos em grade de duas ou três colunas; o botão de ver as cartas no fim. */
 .filter-sheet:modal {
   width: min(40rem, 100% - 2rem);
   max-height: min(42rem, 100dvh - 2rem);
@@ -659,7 +620,6 @@ progress::-moz-progress-bar {
   }
 }
 
-/* "Tenho" e "Todas" na coleção: duas metades de um botão só, a escolhida acesa. */
 .segmented {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -704,22 +664,17 @@ progress::-moz-progress-bar {
   font-size: 0.875rem;
 }
 
-/* Escolha (rádio ou caixa) como ficha: a marcada fica preenchida. No tipo de carta, cada
-   ficha tem a cor da moldura daquele tipo. O campo de verdade fica por cima da ficha,
-   transparente: o clique e o foco continuam nele. */
 .choice {
   --chip: var(--color-accent);
 
   position: relative;
   display: inline-flex;
   margin: 0 0.4rem 0.4rem 0;
-  /* Mais estreita no celular: os grupos de opções cabem numa linha só. */
   padding: 0.15rem clamp(0.5rem, 2.5vw, 0.85rem);
   border: 1px solid var(--color-field-border);
   border-radius: 999px;
 }
 
-/* Quatro opções (o tipo de carta) num celular estreito: 2 × 2, em vez de 3 + 1. */
 @media (width < 24rem) {
   .field:has(> label.choice:nth-of-type(4):last-of-type) {
     display: grid;
@@ -785,8 +740,6 @@ button {
   cursor: pointer;
 }
 
-/* Botão desativado: apagado e sem a mãozinha, para ninguém tentar o que não faz sentido
-   agora (GXP-117). O motivo, quando não é óbvio, aparece em texto ao lado. */
 button:disabled {
   cursor: not-allowed;
   opacity: 0.5;
@@ -808,10 +761,6 @@ button:disabled {
   gap: 1.5rem;
 }
 
-/* Na tela larga, com uma carta aberta (o detalhe dentro da lista), ele fica ao lado da
-   lista, parado enquanto a lista rola, e rola sozinho quando é mais alto que a tela. Sem
-   carta aberta, a lista ocupa a largura toda (uma coluna vazia à direita deixava a página
-   torta). O :has() decide pelo que está na página, sem classe vinda do JS. */
 @media (width >= 60rem) {
   .catalog-body:has(> .card-detail) {
     grid-template-columns: minmax(0, 1fr) 24rem;
@@ -834,7 +783,6 @@ button:disabled {
   }
 }
 
-/* Grade de cartas (ADR 0015): três por linha num celular de 390 px, mais conforme a tela. */
 .card-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
@@ -880,8 +828,6 @@ button:disabled {
   --frame: var(--frame-token);
 }
 
-/* A carta da grade: a imagem em cima (com as marcas por cima dela) e o nome embaixo, em duas
-   linhas no máximo. O nome vem primeiro no código, para o leitor de tela; a grade inverte. */
 .card-tile {
   display: grid;
   grid-template-areas:
@@ -953,8 +899,6 @@ button:disabled {
   transform: translateY(-2px);
 }
 
-/* A carta que o jogador não tem ("Todas" na coleção): a imagem apagada; o nome continua
-   legível (texto apagado reprova no contraste). */
 .card-tile.missing .tile-art img,
 .card-tile.missing .tile-art .card-placeholder {
   filter: grayscale(1) brightness(0.45);
@@ -964,7 +908,6 @@ button:disabled {
   color: var(--color-muted);
 }
 
-/* As marcas (banlist, raridade, cópias, "Nova") ficam por cima da imagem, embaixo à direita. */
 .tile-marks {
   position: absolute;
   right: 0.3rem;
@@ -995,7 +938,6 @@ button:disabled {
   color: var(--color-bg);
 }
 
-/* Miniatura na proporção da carta; sem imagem, fica a cor da moldura, mais apagada. */
 .thumb {
   flex: none;
   width: 56px;
@@ -1016,9 +958,6 @@ button:disabled {
   border-radius: 0;
 }
 
-/* O lugar da imagem que ainda não chegou (ou que falhou e está sendo pedida de novo): o
-   verso da carta, o mesmo desenho do verso no pacote. Toda carta parece uma carta, nunca um
-   quadro vazio (GXP-142). */
 .card-img {
   background: var(--card-back);
   color: transparent;
@@ -1049,8 +988,6 @@ button:disabled {
   -webkit-line-clamp: 4;
 }
 
-/* A miniatura fica por baixo, esticada, enquanto a imagem grande não chega. Sem imagem, o
-   verso da carta fica no lugar dela, no mesmo tamanho. */
 .detail-image-box {
   position: relative;
   width: 100%;
@@ -1077,7 +1014,6 @@ button:disabled {
   font-size: 0.875rem;
 }
 
-/* Atributo, nível e ATK/DEF lado a lado; o atributo tem a bolinha da sua cor. */
 .stats {
   display: flex;
   flex-wrap: wrap;
@@ -1132,8 +1068,6 @@ button:disabled {
   font-size: 0.8rem;
 }
 
-/* O detalhe é a carta de perto: o nome numa faixa da cor da moldura e o texto numa caixa
-   clara, como na carta. */
 .detail {
   padding: 0 1rem 1rem;
   border: 2px solid var(--frame);
@@ -1166,9 +1100,6 @@ button:disabled {
   font-size: 0.875rem;
 }
 
-/* Barra do topo (ADR 0015): a marca, o menu e a conta numa linha, alinhados com as páginas
-   largas (72rem). No celular, o menu vira a barra de abas fixa embaixo, perto do polegar; na
-   mesa do duelo ela some, e a mesa fica com a tela. */
 .topbar,
 .notice {
   padding-inline: max(var(--gutter), calc((100% - 72rem) / 2 + var(--gutter)));
@@ -1197,8 +1128,6 @@ button:disabled {
   white-space: nowrap;
 }
 
-/* No celular mais estreito (até 22rem), o nome do site fica só na marca: o leitor de tela
-   ainda lê os dois. */
 .brand-name {
   @media (width < 22rem) {
     position: absolute;
@@ -1232,7 +1161,6 @@ button:disabled {
   fill: var(--dorm-blue);
 }
 
-/* O menu: no computador, pílulas na barra do topo; a página atual ganha o fundo. */
 .mainnav {
   display: flex;
   gap: 0.25rem;
@@ -1273,7 +1201,6 @@ button:disabled {
   stroke-linejoin: round;
 }
 
-/* A conta, à direita: o saldo de DP, o nível e a inicial do apelido (leva à página da conta). */
 .account {
   display: flex;
   align-items: center;
@@ -1324,7 +1251,6 @@ button:disabled {
   font-weight: 700;
 }
 
-/* O apelido aparece na tela larga; nas outras fica só a inicial (o leitor de tela lê o nome). */
 .nickname {
   @media (width < 80rem) {
     position: absolute;
@@ -1336,15 +1262,12 @@ button:disabled {
   }
 }
 
-/* No computador, o menu é só texto: os ícones ficam para a barra de abas. */
 .mainnav svg {
   @media (width >= 64rem) {
     display: none;
   }
 }
 
-/* No celular e no tablet, o menu é a barra de abas fixa embaixo: ícone em cima, nome embaixo,
-   e a aba atual com o traço holográfico. O nível sai do topo (fica na página da conta). */
 @media (width < 64rem) {
   :root {
     --tabbar-h: calc(4.25rem + env(safe-area-inset-bottom));
@@ -1424,8 +1347,6 @@ button:disabled {
   text-decoration: underline;
 }
 
-/* Formulários de conta (GXP-136): cada um num cartão com o fio holográfico em cima e o
-   botão principal na largura toda, como o resto do front novo. */
 .page.narrow {
   max-width: 28rem;
 }
@@ -1451,7 +1372,6 @@ button:disabled {
   justify-self: stretch;
 }
 
-/* O topo da Minha conta: a inicial grande, o apelido e as fichas do nível e do saldo. */
 .profile-head {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -1546,7 +1466,6 @@ button:disabled {
   accent-color: var(--color-accent);
 }
 
-/* Progresso da coleção: total e por pacote, com a barra na cor do destaque (accent-color). */
 .progress h2 {
   margin-top: 0;
   font-family: var(--font-text);
@@ -1580,7 +1499,6 @@ button:disabled {
   height: 0.4rem;
 }
 
-/* O botão de escolher arquivo (importar deck) no estilo do botão secundário. */
 input[type="file"]::file-selector-button {
   margin-right: 0.75rem;
   padding: 0.35rem 0.8rem;
@@ -1592,7 +1510,6 @@ input[type="file"]::file-selector-button {
   cursor: pointer;
 }
 
-/* Lista de decks. */
 .deck-list {
   display: grid;
   gap: 0.5rem;
@@ -1617,7 +1534,6 @@ input[type="file"]::file-selector-button {
   font-weight: 600;
 }
 
-/* Quantas cartas em cada seção, em fichas pequenas. */
 .deck-counts {
   display: flex;
   flex-wrap: wrap;
@@ -1632,9 +1548,6 @@ input[type="file"]::file-selector-button {
   border-radius: 6px;
 }
 
-/* Deck Edit (GXP-132): o deck em grade e o baú. No celular, os dois são abas e a barra com a
-   troca de aba e o Salvar fica presa no topo; no computador, ficam lado a lado, o deck largo e
-   o baú numa coluna parada que rola sozinha. */
 .deck-page {
   display: flex;
   flex-wrap: wrap;
@@ -1670,7 +1583,6 @@ input[type="file"]::file-selector-button {
   }
 }
 
-/* A contagem fica na mesma linha do "Deck" até no celular de 320 px. */
 .deck-tabs {
   flex: 1;
   max-width: none;
@@ -1718,8 +1630,6 @@ input[type="file"]::file-selector-button {
   margin-top: 0;
 }
 
-/* No celular, a aba que não está aberta some (continua montada: os filtros do baú ficam como
-   estavam), e o título do painel só existe para o leitor de tela, porque a aba já diz. */
 @media (width < 60rem) {
   .deck-layout[data-tab="deck"] > .chest,
   .deck-layout[data-tab="chest"] > .deck-panel {
@@ -1740,12 +1650,10 @@ input[type="file"]::file-selector-button {
   }
 }
 
-/* A barra presa no topo não pode cobrir o que recebe o foco do teclado (WCAG 2.4.11). */
 html:has(.deck-bar) {
   scroll-padding-top: 4.5rem;
 }
 
-/* No computador, o Salvar vai para o lado do nome e continua preso no topo ao rolar. */
 @media (width >= 60rem) {
   .deck-page > .deck-bar {
     flex: none;
@@ -1769,13 +1677,11 @@ html:has(.deck-bar) {
     overscroll-behavior: contain;
   }
 
-  /* Na coluna do baú, três cartas por linha, como no celular. */
   .chest-grid {
     grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
   }
 }
 
-/* O título da seção com a contagem e, no Main, monstros, magias e armadilhas. */
 .section-head {
   display: flex;
   flex-wrap: wrap;
@@ -1826,9 +1732,6 @@ html:has(.deck-bar) {
   }
 }
 
-/* A carta do deck: a imagem com as cópias, os botões − e + embaixo e a pílula do Destiny.
-   A carta estica até o fim da linha da grade: com nome de uma ou de duas linhas, os botões
-   ficam todos na mesma altura. */
 .deck-card,
 .chest-item {
   display: grid;
@@ -1930,8 +1833,6 @@ html:has(.deck-bar) {
   margin-top: 0;
 }
 
-/* Os botões do deck no rodapé do detalhe da carta (o nome não pode ser ".card-actions": a
-   mesa de duelo tem um <dialog> com essa classe, e o display daqui o deixava aparecendo). */
 .card-deck-actions {
   display: grid;
   gap: 0.6rem;
@@ -1959,14 +1860,12 @@ html:has(.deck-bar) {
   justify-content: space-between;
 }
 
-/* Minha conta. */
 .account-data {
   display: grid;
   grid-template-columns: max-content 1fr;
   gap: 0.4rem 1rem;
 }
 
-/* E-mail longo quebra a linha em vez de passar da tela no celular. */
 .account-data dd {
   min-width: 0;
   margin: 0;
@@ -1977,7 +1876,6 @@ html:has(.deck-bar) {
   color: var(--color-muted);
 }
 
-/* Termos de uso e política de privacidade. */
 .legal li + li {
   margin-top: 0.75rem;
 }
@@ -1995,8 +1893,6 @@ html:has(.deck-bar) {
   vertical-align: top;
 }
 
-/* Sala de espera: os dois lugares frente a frente, com o "VS" no meio; no celular, um em
-   cima do outro. */
 .room-page {
   max-width: 52rem;
 }
@@ -2016,8 +1912,6 @@ html:has(.deck-bar) {
   font-size: 0.9375rem;
 }
 
-/* O botão de copiar fica numa linha só dele, em qualquer largura: as fichas mudam de
-   quantidade (os tempos) e o botão não fica pulando de lugar. */
 .room-copy {
   display: flex;
   flex-wrap: wrap;
@@ -2050,7 +1944,6 @@ html:has(.deck-bar) {
 }
 
 @media (min-width: 40rem) {
-  /* Os dois lugares com a mesma altura, e o VS no meio deles. */
   .seats {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   }
@@ -2067,8 +1960,6 @@ html:has(.deck-bar) {
   }
 }
 
-/* Quem começa (pedra, papel e tesoura): o mesmo quadro da pergunta da mesa, com as três mãos
-   do mesmo tamanho, lado a lado em qualquer largura. */
 .opening {
   margin: 0 0 1.5rem;
   padding: 1rem;
@@ -2081,7 +1972,6 @@ html:has(.deck-bar) {
   margin-top: 0;
 }
 
-/* Sem a margem do último parágrafo: o respiro embaixo fica igual ao de cima. */
 .opening > :last-child {
   margin-bottom: 0;
 }
@@ -2127,7 +2017,6 @@ html:has(.deck-bar) {
   }
 }
 
-/* Quem ainda não está pronto fica com o anel cinza; o pronto, com o holográfico. */
 .seat:not(.ready) .avatar-initial {
   background:
     linear-gradient(var(--color-surface-2), var(--color-surface-2)) padding-box,
@@ -2156,8 +2045,6 @@ html:has(.deck-bar) {
   margin-top: 0;
 }
 
-/* Salas (GXP-134): no celular, entrar com o código, as abertas e criar, um embaixo do outro;
-   no computador, criar à esquerda e o resto à direita. */
 .rooms-page {
   max-width: 72rem;
 }
@@ -2191,7 +2078,6 @@ html:has(.deck-bar) {
   }
 }
 
-/* Uma sala aberta: a inicial de quem criou, o nome, as regras em fichas e as vagas. */
 .room-cards {
   display: grid;
   gap: 0.6rem;
@@ -2236,7 +2122,6 @@ html:has(.deck-bar) {
     font-size: 1.0625rem;
   }
 
-  /* O link do nome cobre o cartão inteiro: o toque em qualquer lugar entra na sala. */
   a::after {
     position: absolute;
     inset: 0;
@@ -2315,7 +2200,6 @@ html:has(.deck-bar) {
   white-space: nowrap;
 }
 
-/* Em Jogar, as salas abertas entre o próximo personagem e as duas formas de duelar. */
 .play-rooms {
   margin: 1.5rem 0;
 
@@ -2334,13 +2218,11 @@ html:has(.deck-bar) {
 
 .room-create legend {
   margin-bottom: 0.4rem;
-  /* Sem o recuo padrão da legenda: alinha com os rótulos dos tempos. */
   padding: 0;
   color: var(--color-muted);
   font-size: 0.875rem;
 }
 
-/* Os dois tempos lado a lado, da mesma largura (no celular também cabem). */
 .room-times {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 12rem));
@@ -2367,8 +2249,6 @@ html:has(.deck-bar) {
   text-transform: uppercase;
 }
 
-/* Some da tela, mas o leitor de tela lê (título da mesa de duelo). */
-/* As missões: cartões do mesmo tamanho; a concluída ganha a borda do destaque. */
 .missions {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
@@ -2416,7 +2296,6 @@ html:has(.deck-bar) {
   }
 }
 
-/* O aviso das cartas novas no baú do Deck Edit (GXP-42), com a borda do destaque, como a carta nova. */
 .chest-new {
   display: flex;
   flex-wrap: wrap;
@@ -2428,7 +2307,6 @@ html:has(.deck-bar) {
   border-radius: var(--radius);
 }
 
-/* Pacote recém-liberado: o selo holográfico ao lado do nome (escopo 4). */
 .new-pack {
   margin-left: 0.25rem;
   padding: 0.05rem 0.45rem;
@@ -2441,7 +2319,6 @@ html:has(.deck-bar) {
   vertical-align: middle;
 }
 
-/* A entrada do conversor na loja: um bloco curto entre a prateleira e o código secreto. */
 .converter-link {
   max-width: 32rem;
   margin-top: 2rem;
@@ -2451,8 +2328,6 @@ html:has(.deck-bar) {
   }
 }
 
-/* O conversor (GXP-90): o resumo fica preso no topo enquanto a lista rola, e cada carta
-   tem os botões − e + grandes o bastante para o dedo. */
 .converter-summary {
   position: sticky;
   top: 0;
@@ -2490,8 +2365,6 @@ html:has(.deck-bar) {
   font-size: 0.9375rem;
 }
 
-/* As repetidas na grade de cartas, com os botões embaixo: − e + com a quantidade no meio e,
-   embaixo, "Todas". A carta escolhida ganha o contorno do destaque. */
 .converter-cards li {
   display: grid;
   grid-template-rows: 1fr auto;
@@ -2529,7 +2402,6 @@ html:has(.deck-bar) {
   }
 }
 
-/* O resultado do conversor: a carta que saiu, em destaque como a mais rara do pacote. */
 .converted {
   position: relative;
   display: grid;
@@ -2547,7 +2419,6 @@ html:has(.deck-bar) {
   }
 }
 
-/* O código secreto da loja: seis teclas iguais numa linha. */
 .secret-code {
   max-width: 24rem;
   margin-top: 2rem;
@@ -2575,7 +2446,6 @@ html:has(.deck-bar) {
   }
 }
 
-/* Os desafios (GXP-88): uma lista numerada; o concluído fica com a cor do destaque, com a marca à direita. */
 .challenges {
   padding-left: 2.25rem;
 }
@@ -2594,7 +2464,6 @@ html:has(.deck-bar) {
   color: var(--color-accent);
 }
 
-/* O texto à esquerda e a marca à direita, na mesma linha mesmo quando o texto quebra. */
 .challenge-row {
   display: flex;
   gap: 0.75rem;
@@ -2608,7 +2477,6 @@ html:has(.deck-bar) {
   font-size: 0.875rem;
 }
 
-/* No resultado do duelo: os desafios que acabaram de sair, antes do DP. */
 .new-challenges {
   max-width: 24rem;
   margin: 0.75rem auto;
@@ -2629,17 +2497,12 @@ html:has(.deck-bar) {
   }
 }
 
-/* A carta-símbolo ganha contra o personagem: a miniatura do lado do texto. Só ali: o
-   ".new-card" sozinho é o selo de "Nova" das outras telas. */
 .new-challenges.new-card {
   display: flex;
   gap: 0.75rem;
   align-items: center;
 }
 
-/* A loja (GXP-86 e GXP-133): os pacotes numa grade, cada um com a capa (a carta mais rara
-   inclinada sobre a embalagem), o nome, o preço e os botões. O bloqueado fica apagado, com o
-   cadeado, a dica e a barra do quanto falta no lugar dos botões. */
 .shop-balance {
   color: var(--color-muted);
 }
@@ -2665,8 +2528,6 @@ html:has(.deck-bar) {
   }
 }
 
-/* O nome guarda lugar para duas linhas e o preço do "Comprar 10" vai embaixo: os botões
-   ficam na mesma altura em toda a fileira, com nome curto ou comprido. */
 .pack-tile {
   display: grid;
   gap: 0.4rem;
@@ -2699,7 +2560,6 @@ html:has(.deck-bar) {
     0 12px 28px -14px rgb(0 0 0 / 0.9);
 }
 
-/* As pontas serrilhadas da embalagem, em cima e embaixo. */
 .pack-cover::before,
 .pack-cover::after {
   position: absolute;
@@ -2770,7 +2630,6 @@ html:has(.deck-bar) {
   font-size: 0.8125rem;
 }
 
-/* A barra do quanto falta para liberar (não ".pack-progress": é a lista por pacote da coleção). */
 .unlock-progress {
   display: flex;
   gap: 0.5rem;
@@ -2784,14 +2643,11 @@ html:has(.deck-bar) {
   }
 }
 
-/* Por que o botão do baú está desativado (GXP-117). */
 .chest-reason {
   color: var(--color-muted);
   font-size: 0.8125rem;
 }
 
-/* A abertura em tela cheia (GXP-138): o fundo escuro, o nome do pacote em cima, a carta mais
-   rara grande no meio com o brilho atrás e as outras numa fileira embaixo; os botões no pé. */
 .pack-dialog:modal {
   width: 100%;
   max-width: none;
@@ -2854,7 +2710,6 @@ html:has(.deck-bar) {
   }
 }
 
-/* A carta do meio ocupa a primeira linha inteira; as outras vêm embaixo, quatro por linha. */
 .pack-cards {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -2883,7 +2738,6 @@ html:has(.deck-bar) {
   font-size: 0.875rem;
 }
 
-/* O brilho atrás da carta do meio (e da que sai no conversor). */
 .pack-cards .featured::before,
 .converted::before {
   position: absolute;
@@ -2903,7 +2757,6 @@ html:has(.deck-bar) {
   inset: 0;
 }
 
-/* O verso das cartas: desenho nosso, a cor do tema com um anel claro no meio. */
 .card-back {
   display: block;
   width: 100%;
@@ -2935,7 +2788,6 @@ html:has(.deck-bar) {
   border-radius: 6px;
 }
 
-/* A carta vira de lado ao aparecer (só com o movimento ligado). */
 @media (prefers-reduced-motion: no-preference) {
   .pack-cards .face,
   .featured-card .foil {
@@ -2967,7 +2819,6 @@ html:has(.deck-bar) {
   color: var(--color-accent);
 }
 
-/* A raridade escrita: cada uma com a sua cor, a ultra dourada. */
 .rarity {
   font-weight: 700;
 }
@@ -2984,7 +2835,6 @@ html:has(.deck-bar) {
   color: #ffd27a;
 }
 
-/* A carta em destaque: o reflexo holográfico passa por cima nas super e ultra raras. */
 .featured-card {
   display: grid;
   gap: 0.6rem;
@@ -3049,8 +2899,6 @@ html:has(.deck-bar) {
   }
 }
 
-/* O resumo da compra de vários pacotes (GXP-151): uma carta por linha, com a imagem pequena,
-   e os botões de cada pacote embaixo. */
 .purchase-summary {
   display: grid;
   gap: 1rem;
@@ -3126,14 +2974,6 @@ html:has(.deck-bar) {
   white-space: nowrap;
 }
 
-/* Mesa de duelo: o tapete com as zonas em pontilhado, o lado do outro em cima. */
-/* Duelo: no celular, uma coluna (mesa, situação, detalhe, pergunta, corrente e histórico).
-   No computador, três: o detalhe da carta à esquerda, a mesa e a pergunta no meio, a
-   corrente e o histórico à direita, os lados parados enquanto a página rola. */
-/* A mesa do duelo ocupa a tela que sobra embaixo da barra do topo (GXP-99): a barra do duelo
-   em cima e a mesa no resto, sem rolar a página. No computador largo, o detalhe da carta à
-   esquerda e a corrente, o histórico e as opções à direita, cada coluna rolando por dentro.
-   No celular deitado (GXP-163), sem a barra do topo: a mesa à esquerda e o resto à direita. */
 .duel-page {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
@@ -3150,8 +2990,6 @@ html:has(.deck-bar) {
       "detail board side";
     grid-template-columns: 17rem minmax(0, 1fr) 17rem;
     column-gap: 1.5rem;
-    /* A mesa usa a largura toda da tela (GXP-135): com a faixa das fases na coluna da
-       direita, as zonas crescem com a largura do meio. */
     max-width: none;
   }
 
@@ -3194,8 +3032,6 @@ html:has(.deck-bar) {
   background: radial-gradient(ellipse at 50% 50%, #18264a, var(--color-bg) 75%);
 }
 
-/* No duelo, a mesa ocupa a altura que sobra: o lado de cima no alto, o seu embaixo (perto do
-   polegar) e a faixa das fases no meio. */
 .duel-page > .board {
   container-type: size;
   align-content: space-between;
@@ -3203,7 +3039,6 @@ html:has(.deck-bar) {
   min-height: 0;
 }
 
-/* 7 zonas e 6 vãos na largura da mesa, entre 2rem e 4,5rem cada. */
 .side {
   --zone: clamp(2rem, (100cqi - 6 * var(--gap)) / 7, 4.5rem);
 
@@ -3212,10 +3047,6 @@ html:has(.deck-bar) {
   justify-items: center;
 }
 
-/* No duelo, a zona também cabe na altura: os dois campos (4 zonas), as duas mãos (perto de
-   2,5 zonas: a sua é maior, GXP-135) e o resto da mesa (os nomes, a faixa das fases e os
-   vãos: 17,5rem, medidos em telas de 360 a 1920 de largura). Sem a faixa (no computador ela
-   fica na coluna da direita), sobra mais altura para as zonas. */
 .duel-page > .board .side {
   --zone: clamp(
     var(--zone-min, 1.75rem),
@@ -3268,8 +3099,6 @@ html:has(.deck-bar) {
   }
 }
 
-/* O replay no celular rola a página: a mesa pela largura, os botões do replay e o histórico
-   embaixo dela (a altura fixa da mesa do duelo apertava tudo por cima dos botões). */
 @media (width < 72rem) {
   .duel-page.replay-page {
     grid-template-rows: none;
@@ -3285,8 +3114,6 @@ html:has(.deck-bar) {
   }
 }
 
-/* Tela baixa (celular pequeno, notebook de 720 linhas): sem a linha do turno (a barra já diz
-   de quem é a vez) e com menos vão, para as cartas não ficarem miúdas. */
 @container (height < 36rem) {
   .duel-page > .board .side {
     --board-fixed: 15rem;
@@ -3307,7 +3134,6 @@ html:has(.deck-bar) {
   }
 }
 
-/* O campo de cada lado em 7 colunas: zona de campo ou Extra, as 5 zonas, cemitério ou deck. */
 .field-grid {
   display: grid;
   grid-template-areas:
@@ -3318,8 +3144,6 @@ html:has(.deck-bar) {
   align-items: center;
 }
 
-/* O lado do outro, girado como na mesa: as magias por fora, os monstros perto do meio e as
-   zonas espelhadas (a zona 1 dele fica à sua direita). */
 .opponent .field-grid {
   grid-template-areas:
     "deck spells extra"
@@ -3381,7 +3205,6 @@ html:has(.deck-bar) {
   border-style: solid;
 }
 
-/* Deck, Extra e cemitério: a carta de cima (ou o verso) com a quantidade no canto. */
 .pile {
   position: relative;
   padding: 0;
@@ -3434,8 +3257,6 @@ button.pile {
   border-radius: 0;
 }
 
-/* O que a pergunta da vez deixa usar brilha na cor do destaque: a carta na mão ou no campo e a
-   pilha que tem carta para usar. Escolher continua sendo nos botões da pergunta. */
 [data-actionable] > .card,
 .pile[data-actionable],
 .pile-banished[data-actionable] {
@@ -3444,8 +3265,6 @@ button.pile {
   box-shadow: 0 0 0.75rem rgb(216 184 104 / 0.55);
 }
 
-/* O alvo do último elo da corrente (GXP-149): tracejado vermelho, para não se confundir com o
-   brilho da carta que dá para usar. */
 [data-target] > .card,
 .pile[data-target],
 .pile-banished[data-target] {
@@ -3453,18 +3272,15 @@ button.pile {
   outline-offset: 2px;
 }
 
-/* Defesa: a carta deitada. */
 .card.defense {
   transform: rotate(90deg);
 }
 
-/* Virada para baixo, mas sua: aparece escurecida. Do outro: o verso, desenho próprio. */
 .card.face-down img,
 .card.face-down .card-placeholder {
   filter: brightness(0.5);
 }
 
-/* Na sua mão, a carta que um efeito revelou: o outro também está vendo. */
 .card.revealed {
   outline: 2px solid var(--color-accent);
   outline-offset: 1px;
@@ -3475,7 +3291,6 @@ button.pile {
   background: repeating-linear-gradient(45deg, #1d2d57 0 5px, #121c36 5px 10px);
 }
 
-/* O número da posição numa faixa no pé da zona (a largura toda, a carta deitada não corta). */
 .card-stats {
   position: absolute;
   inset-inline: 0;
@@ -3494,8 +3309,6 @@ button.pile {
   color: #9cc3ef;
 }
 
-/* A mão em leque: as cartas se sobrepõem e, onde o navegador sabe contar os irmãos
-   (sibling-index), abrem em arco. Sem isso, ficam lado a lado sobrepostas. */
 .hand {
   display: flex;
   justify-content: center;
@@ -3508,7 +3321,6 @@ button.pile {
   margin-inline-start: calc(var(--zone) * -0.3);
 }
 
-/* A sua mão maior que a do outro (GXP-135): é com ela que se joga. */
 .hand .card {
   width: calc(var(--zone) * 1.05);
 }
@@ -3543,7 +3355,6 @@ button.pile {
   }
 }
 
-/* position: a frase (emote) aparece em cima do nome, sem empurrar nada da mesa. */
 .side-info {
   position: relative;
   display: flex;
@@ -3561,7 +3372,6 @@ button.pile {
   font-family: var(--font-title);
 }
 
-/* A frase (emote) aparece em cima do nome, sem empurrar nada da mesa, e some sozinha. */
 .emote {
   position: absolute;
   bottom: calc(100% + 0.35rem);
@@ -3582,13 +3392,11 @@ button.pile {
   }
 }
 
-/* O nome do oponente fica no alto da mesa: a frase dele aparece embaixo, dentro da mesa. */
 .side.opponent .emote {
   top: calc(100% + 0.35rem);
   bottom: auto;
 }
 
-/* As frases fixas, no modal "Frases": duas colunas no celular, três no computador. */
 .emote-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
@@ -3615,16 +3423,12 @@ button.pile {
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-/* Os seus PV grandes, com o brilho (GXP-135); os do outro, do tamanho de antes. */
 .side:not(.opponent) .lp {
   font-size: 1.75rem;
   font-weight: 700;
   text-shadow: 0 0 18px rgb(158 230 255 / 0.55);
 }
 
-/* Animações da mesa: a carta que chega na mão ou no campo e o elo novo da corrente crescem
-   até o lugar. Só depois da primeira mesa (data-motion; ao abrir, tudo aparece parado), só
-   com movimento liberado no aparelho, e nada com "Desligadas". */
 .duel-page[data-motion="normal"] {
   --motion: 300ms;
 }
@@ -3648,7 +3452,6 @@ button.pile {
   }
 }
 
-/* O PV que mudou: sobe e some acima do número. Com "reduzir movimento", só aparece e some. */
 .lp-change {
   position: absolute;
   bottom: 100%;
@@ -3739,8 +3542,6 @@ button.pile {
   color: var(--color-bg);
 }
 
-/* As fases ou, com a corrente aberta, a corrente: as duas com a mesma altura, para a mesa
-   não pular quando a corrente abre e fecha. */
 .phase-slot {
   display: grid;
   place-items: center;
@@ -3748,7 +3549,6 @@ button.pile {
   min-height: 2.75rem;
 }
 
-/* A corrente aberta: os elos em fila, o mais alto à direita, cada um com o número. */
 .chain-strip {
   display: flex;
   gap: 0.35rem;
@@ -3796,8 +3596,6 @@ button.pile {
   text-align: center;
 }
 
-/* O que fazer agora: até três botões do mesmo tamanho numa linha (o texto quebra dentro do
-   botão), sempre com a mesma altura. */
 .turn-actions {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
@@ -3814,7 +3612,6 @@ button.pile {
   line-height: 1.15;
 }
 
-/* O que abriu a janela de corrente (GXP-147), em cima das escolhas. */
 .prompt-reason {
   margin: 0 0 0.6rem;
   color: var(--color-muted);
@@ -3833,7 +3630,6 @@ button.pile {
   text-align: center;
 }
 
-/* A barra do duelo, em cima da mesa: a vez e o relógio à esquerda, os botões à direita. */
 .duel-bar {
   display: grid;
   grid-template-areas:
@@ -3874,8 +3670,6 @@ button.pile {
   font-size: 0.875rem;
 }
 
-/* O modo da corrente (GXP-145), na linha do relógio: segurar o botão não pode abrir menu nem
-   selecionar texto. A borda diz o modo de longe: ciano no Sempre, vermelho no Nunca. */
 .duel-bar-chain {
   grid-area: chain;
   justify-self: end;
@@ -3905,7 +3699,6 @@ button.pile {
   margin: 0;
 }
 
-/* A situação embaixo da mesa: a vez, o relógio, o "Desistir" e, no fim, o resultado. */
 .duel-status-area {
   display: grid;
   gap: 0.5rem;
@@ -3930,14 +3723,11 @@ button.pile {
   font-weight: 600;
 }
 
-/* Ações embaixo da mesa (desistir; no fim, a sala e o replay): lado a lado, no centro. */
-/* O DP do duelo no resultado: o texto à esquerda, os números alinhados à direita. */
 .rewards {
   width: 100%;
   max-width: 24rem;
   margin: 0.75rem auto;
   border-collapse: collapse;
-  /* A letra do texto, não a da situação do duelo em volta (a dos títulos). */
   font-family: var(--font-text);
   font-size: 1rem;
   font-variant-numeric: lining-nums tabular-nums;
@@ -3991,8 +3781,6 @@ button.pile {
   justify-content: center;
 }
 
-/* Três ações no celular: uma embaixo da outra, da mesma largura (lado a lado, os textos
-   quebrariam em várias linhas). */
 @media (width < 30rem) {
   .duel-actions:has(> :nth-child(3)) {
     display: grid;
@@ -4004,7 +3792,6 @@ button.pile {
   text-align: center;
 }
 
-/* Replay: três botões da mesma largura e o turno para pular. */
 .replay-buttons {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 8rem));
@@ -4025,7 +3812,6 @@ button.pile {
   width: auto;
 }
 
-/* O resultado do duelo, num modal: o título, o motivo, o DP e as ações, no centro. */
 .duel-dialog.duel-result {
   text-align: center;
 }
@@ -4078,7 +3864,6 @@ button.danger {
   margin: 0 auto 1rem;
 }
 
-/* Sem carta escolhida, o aviso só aparece no computador (no celular ocuparia a tela). */
 .duel-detail-empty {
   display: none;
   color: var(--color-muted);
@@ -4092,15 +3877,12 @@ button.danger {
   margin: 0;
 }
 
-/* A corrente aberta e o histórico, embaixo da pergunta. */
 .duel-side {
   display: grid;
   gap: 1rem;
   margin: 1rem 0 0;
 }
 
-/* No computador, a faixa das fases sai do meio da mesa e abre a coluna da direita (GXP-135),
-   no mesmo cartão do histórico. */
 .duel-side > .phase-track {
   padding: 0.75rem;
   border: 1px solid var(--color-border);
@@ -4111,7 +3893,6 @@ button.danger {
     grid-template-columns: repeat(2, 1fr);
   }
 
-  /* Na coluna estreita, os botões da vez um embaixo do outro, cada um numa linha só. */
   .turn-actions {
     grid-auto-flow: row;
     width: 100%;
@@ -4154,7 +3935,6 @@ button.danger {
   font-size: 0.8125rem;
 }
 
-/* No computador, o histórico cresce até perto da altura da tela antes de rolar. */
 .duel-log ol {
   max-height: 12rem;
 
@@ -4186,7 +3966,6 @@ button.danger {
   width: auto;
 }
 
-/* No computador, a coluna do lado é estreita: cada rótulo em cima da sua escolha. */
 @media (width >= 72rem) {
   .duel-settings {
     grid-template-columns: auto;
@@ -4198,9 +3977,6 @@ button.danger {
   }
 }
 
-/* Os modais do duelo (GXP-99): no celular sobem de baixo, perto do polegar, e deixam a parte
-   de cima da mesa à vista; no computador ficam no meio. Um botão por escolha, com o texto do
-   efeito menor. */
 .duel-dialog {
   width: min(34rem, 100%);
   max-width: 100%;
@@ -4232,7 +4008,6 @@ button.danger {
   }
 }
 
-/* O modal entra subindo um pouco, se o aparelho e a mesa deixam animar. */
 @media (prefers-reduced-motion: no-preference) {
   .duel-page:not([data-motion="off"]) .duel-dialog:modal {
     transition:
@@ -4271,7 +4046,6 @@ button.danger {
   border: 0;
 }
 
-/* Uma coluna só: em grade, um grupo com uma escolha deixava um buraco do lado. */
 .duel-dialog .actions {
   display: grid;
   gap: 0.5rem;
@@ -4290,7 +4064,6 @@ button.danger {
   margin: 0 0 0.75rem;
 }
 
-/* A carta tocada: a imagem ao lado das ações. */
 .card-actions-body {
   display: grid;
   grid-template-columns: 8rem minmax(0, 1fr);
@@ -4309,7 +4082,6 @@ button.danger {
   }
 }
 
-/* O texto da carta dentro do modal, numa caixa que rola se for longo. */
 .card-text {
   max-height: 12rem;
   margin-top: 0.75rem;
@@ -4330,7 +4102,6 @@ button.danger {
   }
 }
 
-/* O "Mais" do celular: a corrente, o histórico e as opções, um embaixo do outro. */
 .duel-more {
   display: grid;
   gap: 1rem;
@@ -4342,8 +4113,6 @@ button.danger {
   font-size: 0.8125rem;
 }
 
-/* Lista de cartas para marcar: a carta marcada ganha a moldura do destaque. A caixa continua a
-   nativa (accent-color do :root); o destaque pelo :has() é só enfeite. */
 .picks {
   display: grid;
   gap: 0.375rem;
@@ -4379,7 +4148,6 @@ button.danger {
   margin: 0;
 }
 
-/* A miniatura da carta em cada opção (GXP-79); o verso quando o jogador não a vê. */
 .pick-thumb {
   flex: none;
   width: 28px;
@@ -4408,8 +4176,6 @@ button.danger {
   text-align: center;
 }
 
-/* Os diálogos (a lista de uma pilha e o detalhe da carta no celular): o <dialog> nativo,
-   com o fundo escuro e sem rolar a página por trás. */
 .pile-dialog {
   width: min(28rem, 92vw);
   padding: 1rem 1.25rem;
@@ -4432,8 +4198,6 @@ button.danger {
   background: rgb(5 9 18 / 0.7);
 }
 
-/* O detalhe da carta no celular: a própria moldura da carta, sem caixa em volta, e o
-   "Fechar" embaixo na largura toda. */
 .card-dialog {
   width: min(26rem, 94vw);
   padding: 0;
@@ -4497,16 +4261,10 @@ button.pile-card {
   height: auto;
 }
 
-/* Personagens (GXP-103): a lista na ordem de liberar, como uma escada. O número de cada degrau
-   no destaque, a carta do prêmio, o texto e o botão. Bloqueado tem a dica de quem vencer antes;
-   vencido ganha a borda do destaque. */
 .characters-page section h2 {
   margin: 2rem 0 0.75rem;
 }
 
-/* Personagens (GXP-134): uma escada. Cada degrau tem o número (o ✓ de quem já foi vencido)
-   numa trilha que liga um ao outro, a carta do prêmio grande e o texto; o próximo a vencer
-   ganha o brilho. */
 .characters {
   display: grid;
   gap: 1rem;
@@ -4530,7 +4288,6 @@ button.pile-card {
   background: var(--color-surface);
 }
 
-/* A trilha: do número deste degrau até o número do próximo. */
 .character:not(:last-child)::after {
   position: absolute;
   top: 3rem;
@@ -4635,7 +4392,6 @@ button.pile-card {
   color: var(--color-muted);
 }
 
-/* O que falta da receita (GXP-154): uma carta por linha, com as cópias e os pacotes. */
 .recipe-missing {
   display: grid;
   gap: 0.35rem;
@@ -4643,7 +4399,6 @@ button.pile-card {
   padding: 0 0 0 1.25rem;
 }
 
-/* Bloqueado: a carta do prêmio apagada e a borda tracejada; o texto continua legível. */
 .character.locked {
   border-style: dashed;
 }
@@ -4682,7 +4437,6 @@ button.pile-card {
   gap: 0.5rem;
 }
 
-/* Jogar (ADR 0015): as duas formas de duelar em cartões grandes, lado a lado no computador. */
 .play-options {
   display: grid;
   gap: 1rem;
@@ -4727,7 +4481,6 @@ button.pile-card {
   color: var(--color-muted);
 }
 
-/* Na conta: o link dos desafios e o "Sair" na mesma linha (que quebra no celular estreito). */
 .account-actions {
   display: flex;
   flex-wrap: wrap;

@@ -3,8 +3,6 @@ import { getSession, request, type User } from "../api.ts";
 import { forgetPersonalData } from "../browserData.ts";
 import { isPersonalQuery, queryKeys } from "../queryKeys.ts";
 
-// A sessão (quem está logado e o token CSRF) fica guardada pelo TanStack Query: todas as
-// telas leem dela, e entrar ou sair manda buscar de novo.
 export function useSession() {
   return useQuery({ queryKey: queryKeys.session, queryFn: getSession, staleTime: 5 * 60 * 1000 });
 }

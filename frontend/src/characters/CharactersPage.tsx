@@ -13,9 +13,6 @@ import { CharacterItem } from "./CharacterItem.tsx";
 import { DeckDialog } from "./DeckDialog.tsx";
 import { RecipeDialog } from "./RecipeDialog.tsx";
 
-// Os personagens para duelar contra o computador (escopo 3.10; ADR 0013), na ordem em que são
-// liberados. "Duelar" abre o modal do deck; o endereço guarda quem foi escolhido
-// (?duelar=chumley), para o "Duelar de novo" do resultado abrir direto o modal.
 export function CharactersPage() {
   const session = useSession();
   const user = session.data?.user;
@@ -26,9 +23,6 @@ export function CharactersPage() {
   const [replace, setReplace] = useState(false);
   const charactersOff = useMaintenance("characters");
   const client = useQueryClient();
-  // Com os personagens na tela, enquanto o jogador escolhe, chega o que o duelo vai usar: o
-  // catálogo (nome e imagem das cartas da mesa) e o código da tela do duelo. A mesa abre
-  // pronta (GXP-107), sem disputar a rede com as imagens da página.
   const listed = characters.isSuccess;
   useEffect(() => {
     if (!listed) return;

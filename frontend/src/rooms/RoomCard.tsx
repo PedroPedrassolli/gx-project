@@ -2,8 +2,6 @@ import { Link } from "react-router";
 import type { RoomSummary } from "./api.ts";
 import { decisionChip, duelChip } from "./times.ts";
 
-// Uma sala aberta (GXP-134): a inicial de quem criou, o nome da sala, quantos já entraram e
-// as regras em fichas. O link é o nome, e o cartão inteiro responde ao toque.
 export function RoomCard({ room }: { room: RoomSummary }) {
   return (
     <li className="room-card">

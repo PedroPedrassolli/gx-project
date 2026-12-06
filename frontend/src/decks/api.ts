@@ -3,7 +3,6 @@ import { request } from "../api.ts";
 import type { DeckRow } from "./deck.ts";
 import { queryKeys } from "../queryKeys.ts";
 
-// Decks pela API (ADR 0009). Toda resposta com um deck traz se ele é válido e os erros.
 export type DeckSummary = {
   id: number;
   name: string;

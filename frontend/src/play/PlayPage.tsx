@@ -5,9 +5,6 @@ import { useOpenRooms } from "../rooms/api.ts";
 import { RoomCard } from "../rooms/RoomCard.tsx";
 import { ChallengerHero } from "./ChallengerHero.tsx";
 
-// Jogar (ADR 0015; GXP-134): primeiro o próximo personagem, pronto para duelar; depois as
-// salas abertas agora, para entrar direto; e as duas formas de duelar, para ver tudo. O duelo
-// em andamento já aparece no aviso do topo, em qualquer página.
 export function PlayPage() {
   const user = useSession().data?.user;
   const characters = useCharacters(Boolean(user));

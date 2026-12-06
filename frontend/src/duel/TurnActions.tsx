@@ -1,9 +1,6 @@
 import { type MatchState } from "./api.ts";
 import { isCommandPrompt, phaseCommands } from "./commands.ts";
 
-// O que fazer agora, na faixa das fases: na sua vez de agir, ir de fase, encerrar o turno e
-// a lista de todas as ações; com uma pergunta minimizada, "Responder"; no fim, "Ver o
-// resultado"; senão, de quem é a vez. A linha tem sempre a mesma altura: a mesa não pula.
 export function TurnActions(props: {
   state: MatchState;
   names: string[];

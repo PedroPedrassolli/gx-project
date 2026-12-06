@@ -11,10 +11,6 @@ import { clock } from "./time.ts";
 import { formatNumber } from "../format.ts";
 import { queryKeys } from "../queryKeys.ts";
 
-// A barra do duelo, em cima da mesa (GXP-99): de quem é a vez e quanto tempo falta (escopo
-// 3.7), os botões (frases, mais e desistir) e, no fim, o resultado num modal, com o caminho
-// de volta para a sala ou para os personagens.
-
 type Props = {
   state: MatchState;
   names: string[];
@@ -23,7 +19,6 @@ type Props = {
   onTimeUp: () => void;
 };
 
-// O relógio da tela anda de segundo em segundo.
 function useNow() {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -40,7 +35,6 @@ const REASONS: Record<string, (loser: string) => string> = {
   admin: () => "A moderação encerrou o duelo, sem prêmio.",
 };
 
-// chain: o botão do modo da corrente (GXP-145), na linha do relógio, à direita.
 export function DuelBar(
   props: Props & { children?: ReactNode; chain?: ReactNode; offline?: boolean },
 ) {
@@ -48,12 +42,9 @@ export function DuelBar(
   const finished = state.status === "finished";
   return (
     <div className="duel-bar">
-      {/* O mesmo aviso anuncia a vez e, no fim, quem venceu: o leitor de tela só lê o que muda
-          dentro de uma região que já estava na página. */}
       <p className="duel-status" role="status">
         {finished ? resultTitle(props) : turnText(props)}
       </p>
-      {/* Pergunta nova, prazo novo: o relógio recomeça (e volta a avisar quando zerar). */}
       {!finished && <Timers key={state.deadline_at ?? "sem-prazo"} {...props} />}
       {props.chain && <span className="duel-bar-chain">{props.chain}</span>}
       <span className="duel-bar-actions">
@@ -81,8 +72,6 @@ function resultTitle({ state, names }: Pick<Props, "state" | "names">) {
   return winner === state.you ? "Você venceu!" : `${names[winner]} venceu.`;
 }
 
-// O resultado abre sozinho quando o duelo acaba; "Ver a mesa" fecha, e a faixa das fases
-// mostra "Ver o resultado" para abrir de novo.
 export function ResultDialog(props: {
   state: MatchState;
   names: string[];
@@ -122,8 +111,6 @@ export function ResultDialog(props: {
   );
 }
 
-// O prazo da pergunta e o tempo que sobra de duelo. Fora do aviso (role="status") para o
-// leitor de tela não ler a cada segundo; ao zerar, a tela consulta a partida.
 function Timers(props: Props) {
   const now = useNow();
   const { deadline_at: deadline, ends_at: ends } = props.state;
@@ -135,7 +122,6 @@ function Timers(props: Props) {
     asked.current = true;
     onTimeUp();
   }, [left, onTimeUp]);
-  // A sala sem limite nos dois tempos (GXP-80): diz isso, em vez de um relógio vazio.
   if (left === null && !ends) return <p className="duel-timers">Sem limite de tempo</p>;
   return (
     <p className="duel-timers">
@@ -149,8 +135,6 @@ function Timers(props: Props) {
   );
 }
 
-// Desistir pede confirmação num <dialog>. O "Continuar jogando" vem primeiro porque o
-// <dialog> foca o primeiro botão ao abrir: um Enter sem querer não encerra o duelo.
 function SurrenderButton(props: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   return (
@@ -187,7 +171,6 @@ function Result({ state, names }: Pick<Props, "state" | "names">) {
   const winner = state.winner_team;
   const loser = winner === null ? "" : winner === state.you ? (names[1 - winner] ?? "") : "Você";
   const reason = REASONS[state.finish_reason ?? ""]?.(loser);
-  // A vitória ganha o dourado com brilho (GXP-135); a derrota e o empate ficam no texto comum.
   const outcome = winner === null ? "draw" : winner === state.you ? "win" : "lose";
   return (
     <>
@@ -202,7 +185,6 @@ function Result({ state, names }: Pick<Props, "state" | "names">) {
 
 const signed = (value: number) => `${value < 0 ? "−" : "+"}${formatNumber(Math.abs(value))} DP`;
 
-// O DP do duelo (GXP-85): cada bônus, os cortes do anti-farm, a subida de nível e o total.
 function RewardsTable({ rewards }: { rewards: Rewards }) {
   const rows = (lines: RewardLine[], className?: string) =>
     lines.map((line, index) => (
@@ -265,7 +247,6 @@ function RewardsTable({ rewards }: { rewards: Rewards }) {
   );
 }
 
-// A carta-símbolo da primeira vitória contra o personagem, já na coleção.
 function NewCard({ card }: { card: NonNullable<Rewards["card"]> }) {
   const [language] = useCardLanguage();
   return (
@@ -279,8 +260,6 @@ function NewCard({ card }: { card: NonNullable<Rewards["card"]> }) {
   );
 }
 
-// Contra personagem: enfrentar quem a vitória liberou, duelar de novo (o modal do deck abre
-// direto), a lista e o replay.
 function BackToCharacters({ state }: { state: MatchState }) {
   const unlocked = state.rewards?.unlocked;
   return (
@@ -315,8 +294,6 @@ function ReplayKept() {
   );
 }
 
-// No fim: a revanche com um clique (fica pronto com o mesmo deck e volta para a sala), a
-// sala e o replay, que fica 7 dias. Se a sala sumiu, a lista de salas.
 function BackToRoom({ code, matchId }: { code?: string | null; matchId: number }) {
   const navigate = useNavigate();
   const client = useQueryClient();

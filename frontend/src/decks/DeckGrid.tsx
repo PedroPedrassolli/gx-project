@@ -15,9 +15,6 @@ import {
   type Section,
 } from "./deck.ts";
 
-// O deck no Deck Edit (GXP-132): cada seção é uma grade de cartas, como a coleção, com as
-// cópias por cima da imagem e os botões embaixo. Tocar na carta abre o detalhe.
-
 type SectionProps = {
   section: Section;
   rows: DeckRow[];
@@ -64,8 +61,6 @@ export function DeckSection(props: SectionProps) {
   );
 }
 
-// Monstros, magias e armadilhas, cada um com a cor da moldura (o Main Deck do jogo mostra
-// essa conta em cima).
 const TYPES = [
   { type: "Monster", one: "monstro", many: "monstros", frame: "effect" },
   { type: "Spell", one: "magia", many: "magias", frame: "spell" },
@@ -104,7 +99,6 @@ function DeckCard({ row, ...props }: SectionProps & { row: DeckRow }) {
           selected={props.selected === row.card_id}
           onSelect={() => props.onSelect(row.card_id)}
         >
-          {/* O "×2" é para os olhos; o leitor de tela ouve "2 cópias" no nome da carta. */}
           <span className="badge copies">
             <span aria-hidden="true">×{row.quantity}</span>
             <span className="visually-hidden">{` ${row.quantity} ${row.quantity === 1 ? "cópia" : "cópias"}`}</span>
@@ -146,7 +140,6 @@ function DeckCard({ row, ...props }: SectionProps & { row: DeckRow }) {
   );
 }
 
-// Destiny é uma marca da carta no Main Deck (escopo 3.3): uma pílula que acende.
 function Destiny(props: { checked: boolean; onChange: () => void }) {
   return (
     <label className="choice destiny">
@@ -163,7 +156,6 @@ type ActionsProps = {
   onEdit: (edit: DeckEdit) => void;
 };
 
-// Os botões do deck no rodapé do detalhe da carta: ler a carta e já pôr ou tirar, sem fechar.
 export function CardActions({ card, rows, owned, onEdit }: ActionsProps) {
   const section = goesToExtra(card) ? "extra" : "main";
   const row = rows.find((item) => item.card_id === card.id && item.section === section);

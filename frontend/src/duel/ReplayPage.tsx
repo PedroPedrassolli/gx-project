@@ -15,8 +15,6 @@ import { withEngineCards } from "./engineCards.ts";
 import { ChainStack, DuelLog } from "./DuelSide.tsx";
 import { queryKeys } from "../queryKeys.ts";
 
-// Replay do duelo (escopo 3.7): um turno por vez, a mesa de quem assiste depois de cada lance
-// e o histórico do turno até ali. "Reproduzir" passa sozinho; "Pausar" para.
 type ReplayTurn = {
   id: number;
   turn: number;
@@ -38,10 +36,8 @@ export function ReplayPage() {
   const side = useSearchParams()[0].get("lado");
   const session = useSession();
   const user = session.data?.user;
-  // No computador, a faixa das fases vai para a coluna da direita, como no duelo (GXP-135).
   const wide = useMediaQuery("(width >= 72rem)");
   const [turn, setTurn] = useState(1);
-  // Lance do turno; -1 é o último (voltar do começo de um turno para o fim do anterior).
   const [frame, setFrame] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [stepMs, setStepMs] = useState(NORMAL_STEP_MS);
@@ -64,8 +60,6 @@ export function ReplayPage() {
 
   const data = replay.data;
   const frames = data?.frames ?? [];
-  // As fichas e as cartas de fora do catálogo de todos os quadros do turno: o histórico mostra
-  // o turno até o quadro atual (GXP-141).
   const cards = withEngineCards(
     catalog.data?.byCode ?? NO_CARDS,
     (data?.frames ?? []).map((item) => item.view.cards),
@@ -92,7 +86,6 @@ export function ReplayPage() {
     }
   }
 
-  // Reproduzindo: um lance a cada stepMs, na velocidade escolhida, esperando o próximo turno.
   useEffect(() => {
     if (!playing || replay.isPlaceholderData) return;
     const timer = setTimeout(next, stepMs);

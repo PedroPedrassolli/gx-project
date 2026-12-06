@@ -10,9 +10,11 @@ mudar o projeto sem quebrar nada.
   container).
 - O código precisa continuar **simples, legível para um dev júnior**: POROs pequenos, nomes
   em inglês e documentação em português. Nada de abstração "para o futuro".
-- **Código sem comentários** (ADR 0021): o porquê vai para nomes claros, testes, o PR e as
-  ADRs. Ficam só os avisos de licença e atribuição, a versão das Actions fixadas por SHA e as
-  diretivas (`#!`, `frozen_string_literal`, `rubocop:disable`, `shellcheck`, `zizmor`).
+- **Código sem comentários** (ADR 0021), no backend e no front: o porquê vai para nomes
+  claros, testes, o PR e as ADRs (os cuidados do front ficam na ADR 0015). Ficam só os avisos
+  de licença e atribuição, a versão das Actions fixadas por SHA e as diretivas (`#!`,
+  `frozen_string_literal`, `rubocop:disable`, `shellcheck`, `zizmor`, `eslint-disable`,
+  `@ts-expect-error`).
 - **Testes primeiro** para a engine, a economia, a loja e a validação de deck. Nada entra
   na `main` sem teste.
 

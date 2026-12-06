@@ -3,10 +3,6 @@ import { displayName } from "../catalog/cards.ts";
 import { announceOptions, freeZones, searchCards } from "./announce.ts";
 import { cardLabel, Choice, list, type PromptCard, type PromptProps } from "./promptParts.tsx";
 
-// Os anúncios da engine: zona, marcadores, tipo, atributo, nome de carta, número e pedra,
-// papel e tesoura. Quando é uma escolha só, o toque já responde.
-
-// Zona para escolher (select_disfield): a resposta é jogador, local e sequência de cada uma.
 export function ZoneChoice(props: PromptProps) {
   const { prompt, onAnswer } = props;
   const zones = freeZones(prompt);
@@ -59,7 +55,6 @@ export function ZoneChoice(props: PromptProps) {
   );
 }
 
-// Marcadores para tirar (select_counter): quantos de cada carta, somando o total pedido.
 export function CounterChoice(props: PromptProps) {
   const { prompt, onAnswer } = props;
   const cards = list(prompt, "cards") as (PromptCard & { counters: number })[];
@@ -101,7 +96,6 @@ export function CounterChoice(props: PromptProps) {
   );
 }
 
-// Número da lista da engine (announce_number): a resposta é o índice.
 export function NumberChoice(props: PromptProps) {
   const options = (props.prompt.options as number[] | undefined) ?? [];
   return (
@@ -113,7 +107,6 @@ export function NumberChoice(props: PromptProps) {
   );
 }
 
-// Pedra, papel e tesoura: 1 é tesoura, 2 pedra e 3 papel (como a engine compara).
 const HANDS: [number, string][] = [
   [2, "Pedra"],
   [3, "Papel"],
@@ -130,8 +123,6 @@ export function HandChoice(props: PromptProps) {
   );
 }
 
-// Tipo ou atributo para declarar (announce_race, announce_attrib): a resposta é a máscara
-// com os bits escolhidos, exatamente "count" deles.
 export function BitsChoice(props: PromptProps) {
   const { prompt, onAnswer } = props;
   const options = announceOptions(prompt);
@@ -173,8 +164,6 @@ export function BitsChoice(props: PromptProps) {
   );
 }
 
-// Nome de carta para declarar (announce_card): busca no catálogo e manda o código. Quem
-// confere se a carta vale (os opcodes da pergunta) é a engine.
 export function CardNameChoice(props: PromptProps) {
   const [query, setQuery] = useState("");
   const found = searchCards(props.cards.values(), query, props.language);
