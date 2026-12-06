@@ -75,3 +75,33 @@ test("sem sala aberta, Jogar manda criar uma", async ({ page }) => {
     page.getByRole("main").getByRole("link", { name: "Crie uma", exact: true }),
   ).toHaveAttribute("href", "/salas");
 });
+
+test("depois de vencer todos, Jogar sugere a revanche que dá mais DP, sem link para a própria tela", async ({
+  page,
+}) => {
+  await mockSession(page, { loggedIn: true });
+  const beaten = CHARACTERS.map((character, index) => ({
+    ...character,
+    status: "beaten",
+    wins: 3,
+    bonus: 120 * (index + 1),
+  }));
+  await page.route("**/api/characters", (route) =>
+    route.fulfill({ json: { data: { characters: beaten } } }),
+  );
+  await page.route("**/api/rooms", (route) => route.fulfill({ json: { data: [] } }));
+  await page.goto("/jogar");
+
+  const main = page.getByRole("main");
+  await expect(
+    main.getByRole("heading", { name: "Você venceu todos os personagens" }),
+  ).toBeVisible();
+  await expect(main.getByText("Toda vitória: +240 DP.")).toBeVisible();
+  await expect(main.getByRole("link", { name: "Revanche contra Syrus" })).toHaveAttribute(
+    "href",
+    "/personagens?duelar=syrus",
+  );
+  await expect(main.getByRole("link", { name: "Duelar com amigos" })).toHaveCount(0);
+  await expect(main.locator('a[href="/jogar"]')).toHaveCount(0);
+  await expectAccessible(page);
+});
