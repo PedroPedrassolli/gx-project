@@ -49,7 +49,7 @@ A partir da F3, o tempo real dos duelos passa pelo Ably ([ADR 0002](docs/adr/000
 
 ## Rodar no seu computador
 
-Precisa de Ruby 3.3, Postgres 16, Node 24 e, para compilar a engine, g++, meson e ninja.
+Precisa de Ruby 4.0, Postgres 16, Node 24 e, para compilar a engine, g++, meson e ninja.
 
 ```bash
 # A engine, os scripts e os dados das cartas são submódulos
