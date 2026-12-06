@@ -12,7 +12,7 @@ Yugipedia em 07/11/2026 pelo `bin/rails dados:jogo`. O `disponibilidade.yml`, o
 | `deck_inicial.yml` | deck principal, side e as 3 cartas marcadas como Destiny | 4 |
 | `conversor.yml` | grupos de 10 a 99 cartas | 5 |
 | `desafios.yml` | os 104 desafios, com o texto original em inglês | 6 |
-| `banlist.yml` | banlist padrão do jogo | 8 |
+| `banlist.yml` | banlist padrão do jogo (na importação, cada carta passa a permitir as cópias que o personagem que mais a usa tem no `personagens.yml`) | 8 |
 | `extras.yml` | cartas que saem por DLC e num minigame | 1 |
 | `personagens.yml` | os personagens da F5 na ordem, com o deck de cada um, as trocas e a carta-símbolo (escrito à mão, a partir das listas da Yugipedia; ADR 0013) | — |
 | `traducoes.yml` | nossa tradução para o português dos 1.009 textos sem tradução oficial que possa aparecer, com o inglês traduzido ao lado (escrito à mão; ADR 0014) | 1 |

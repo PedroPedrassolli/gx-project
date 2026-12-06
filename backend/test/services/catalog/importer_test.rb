@@ -90,6 +90,22 @@ describe Catalog::Importer do
     _(ConverterGroup.find_by!(amount: 11).cards.pluck(:engine_code)).must_equal [ 110 ]
   end
 
+  it "a banlist deixa cada carta com as cópias que o personagem que mais a usa tem no deck" do
+    Dir.mktmpdir do |dir|
+      FileUtils.cp_r(Rails.root.join("test/fixtures/files/catalogo/."), dir)
+      deck = ->(copies) { { "deck" => { "principal" => [ { "nome" => "Trap Hole", "quantidade" => copies } ], "extra" => [] } } }
+      status = lambda do |*copies|
+        File.write("#{dir}/personagens.yml", { "personagens" => copies.map(&deck) }.to_yaml)
+        Catalog::Importer.new(dir).run
+        Banlist.find_by!(name: "Padrão do jogo").entries.map(&:status)
+      end
+
+      assert_equal [ "limited" ], status.call(1)
+      assert_equal [ "semi_limited" ], status.call(1, 2)
+      assert_equal [], status.call(3)
+    end
+  end
+
   it "pode rodar de novo: mantém os ids e apaga o que saiu dos arquivos" do
     counts = importer.run
     ids = Card.order(:engine_code).pluck(:id)
