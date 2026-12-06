@@ -184,7 +184,11 @@ O código do front não tem comentários (ADR 0021). O que não cabe num nome fi
   duelo.
 - **Desempenho:** a busca usa os nomes sem acento, feitos uma vez por carga, e a ordem em
   português usa um `Intl.Collator` só (o `localeCompare` com a língua monta outro a cada
-  comparação, e ordenar as 3.500 cartas ficava lento no celular).
+  comparação, e ordenar as 3.500 cartas ficava lento no celular). O relatório de problemas
+  (`report/`) vai na primeira tela, e tudo o que ele importa vai junto: ele lê as escolhas do
+  duelo em `motionSetting.ts` e `chainSetting.ts`, e não no código da mesa, e o `sentence` mora
+  no `format.ts`, não no `TextField` (GXP-200: a primeira tela voltou a 127,0 KB, contra 127,1
+  KB antes do GXP-166 e 127,9 KB depois do React Compiler em todos os componentes).
 - **Privacidade:** "Esqueci a senha" responde igual com ou sem conta, como a API, e a data de
   nascimento do cadastro só serve para a faixa de idade.
 - **Textos legais:** mudou o texto, muda a data da versão (`LEGAL_VERSION`) e avisa no site,

@@ -1,29 +1,8 @@
 import { useState } from "react";
 import type { DuelEvent, Place } from "./api.ts";
-import { PERSONAL } from "../browserData.ts";
-import { readPreference, usePreference } from "../preferences.ts";
-
-export type Motion = "normal" | "fast" | "off";
-
-export const MOTIONS: [Motion, string][] = [
-  ["normal", "Normais"],
-  ["fast", "Rápidas"],
-  ["off", "Desligadas"],
-];
+import type { Motion } from "./motionSetting.ts";
 
 export const DURATION: Record<Motion, number> = { normal: 300, fast: 150, off: 0 };
-
-function motionFrom(stored: string | null): Motion {
-  return stored === "fast" || stored === "off" ? stored : "normal";
-}
-
-export function savedMotion(): Motion {
-  return motionFrom(readPreference(PERSONAL.motion));
-}
-
-export function useMotion(): [Motion, (value: Motion) => void] {
-  return usePreference(PERSONAL.motion, motionFrom);
-}
 
 export function useFreshEvents(events: DuelEvent[] | undefined): DuelEvent[] {
   const [openedAt, setOpenedAt] = useState<number | null>(null);

@@ -5,7 +5,8 @@ import { useRealtime } from "../realtime/useRealtime.ts";
 import { respond, surrender, useMatch, type DuelEvent, type MatchState } from "./api.ts";
 import { useChainMode, useChooseOrder, useSelfChain, type ChainMode } from "./chainSetting.ts";
 import { withEmote, type EmotePlayer } from "./emotes.ts";
-import { DURATION, lastId, play, type Motion } from "./motion.ts";
+import { DURATION, lastId, play } from "./motion.ts";
+import type { Motion } from "./motionSetting.ts";
 import { useDuelReportInfo } from "./reportInfo.ts";
 import { queryKeys } from "../queryKeys.ts";
 

@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { ApiError, request } from "../api.ts";
-import { sentence } from "../account/TextField.tsx";
+import { sentence } from "../format.ts";
 import { PlainDialog } from "../PlainDialog.tsx";
 import { currentContext } from "./collect.ts";
 import { REASONS, type Reason } from "./reasons.ts";

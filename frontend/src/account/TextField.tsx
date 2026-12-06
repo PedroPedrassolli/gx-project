@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { sentence } from "../format.ts";
 
 type Props = {
   label: string;
@@ -70,8 +71,4 @@ export function useFirstErrorFocus(error: unknown) {
     if (error) form.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus();
   }, [error]);
   return form;
-}
-
-export function sentence(message: string) {
-  return `${message.charAt(0).toUpperCase()}${message.slice(1)}.`;
 }
