@@ -5,11 +5,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "../account/session.ts";
 import { catalogQuery, packsQuery } from "../catalog/data.ts";
 import { LoadError, SignInFirst } from "../PageNotice.tsx";
-import { buyPacks, markPacksSeen, shopKey, useRetryKey, useShop, type ShopPack } from "./api.ts";
+import { buyPacks, markPacksSeen, useRetryKey, useShop, type ShopPack } from "./api.ts";
 import { Opening, type Opened } from "./Opening.tsx";
 import { PackCover } from "./PackCover.tsx";
 import { SecretCode } from "./SecretCode.tsx";
 import { formatNumber } from "../format.ts";
+import { queryKeys } from "../queryKeys.ts";
 
 const FIRST_COVERS = 2;
 
@@ -49,7 +50,7 @@ export function ShopPage() {
         number: (old?.number ?? 0) + 1,
       }));
       // O saldo mudou (topo e loja) e a coleção ganhou cartas.
-      for (const key of [shopKey, ["session"], ["collection"]]) {
+      for (const key of [queryKeys.shop, queryKeys.session, queryKeys.collection]) {
         client.invalidateQueries({ queryKey: key });
       }
     },
@@ -178,7 +179,7 @@ export function ShopPage() {
               <Link to="/loja/conversor">Abrir o conversor</Link>
             </p>
           </section>
-          <SecretCode onUnlocked={() => client.invalidateQueries({ queryKey: shopKey })} />
+          <SecretCode onUnlocked={() => client.invalidateQueries({ queryKey: queryKeys.shop })} />
         </>
       )}
       {opened && (

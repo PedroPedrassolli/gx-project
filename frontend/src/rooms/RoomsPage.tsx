@@ -2,14 +2,15 @@ import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate } from "react-router";
 import { isConflict } from "../api.ts";
-import { SESSION_KEY, useSession } from "../account/session.ts";
+import { useSession } from "../account/session.ts";
 import { SignInFirst } from "../PageNotice.tsx";
-import { createRoom, ROOMS_KEY, useOpenRooms, type RoomFlags, type RoomOptions } from "./api.ts";
+import { createRoom, useOpenRooms, type RoomFlags, type RoomOptions } from "./api.ts";
 import { useMaintenance } from "../Maintenance.tsx";
 import { CopyCode } from "./CopyCode.tsx";
 import { LeaveRoomDialog } from "./LeaveRoomDialog.tsx";
 import { RoomCard } from "./RoomCard.tsx";
 import { DECISION_SECONDS, DUEL_MINUTES, decisionText, expiryText, fromSelect } from "./times.ts";
+import { queryKeys } from "../queryKeys.ts";
 
 const OPTIONS: { key: keyof RoomFlags; label: string }[] = [
   { key: "public", label: "Pública" },
@@ -41,13 +42,13 @@ export function RoomsPage() {
   const create = useMutation({
     mutationFn: (replace: boolean) => createRoom(replace ? { ...options, replace } : options),
     onSuccess: (room) => {
-      void client.invalidateQueries({ queryKey: SESSION_KEY });
-      void client.invalidateQueries({ queryKey: ROOMS_KEY });
+      void client.invalidateQueries({ queryKey: queryKeys.session });
+      void client.invalidateQueries({ queryKey: queryKeys.rooms });
       navigate(`/salas/${room.code}`);
     },
     onError: (error) => {
       if (isConflict(error)) {
-        void client.invalidateQueries({ queryKey: SESSION_KEY }).then(() => setAsking(true));
+        void client.invalidateQueries({ queryKey: queryKeys.session }).then(() => setAsking(true));
       }
     },
   });

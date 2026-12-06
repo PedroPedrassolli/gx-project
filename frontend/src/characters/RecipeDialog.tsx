@@ -5,6 +5,7 @@ import { displayName } from "../catalog/cards.ts";
 import { useCatalog } from "../catalog/data.ts";
 import { useCardLanguage } from "../catalog/language.ts";
 import { createRecipe, type Character } from "./api.ts";
+import { queryKeys } from "../queryKeys.ts";
 
 // A receita (GXP-154), como no Link Evolution: o deck do personagem vencido vira um deck seu,
 // com as cartas que você tem. Depois de criar, o modal diz o que falta e em que pacote sai.
@@ -15,7 +16,7 @@ export function RecipeDialog(props: { character: Character; onClose: () => void 
   const [language] = useCardLanguage();
   const create = useMutation({
     mutationFn: () => createRecipe(props.character.id),
-    onSuccess: () => client.invalidateQueries({ queryKey: ["decks"] }),
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.decks }),
   });
   useEffect(() => {
     if (!dialog.current?.open) dialog.current?.showModal();

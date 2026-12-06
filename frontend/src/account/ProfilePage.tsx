@@ -12,15 +12,15 @@ import {
   chooseAvatar,
   duelTotals,
   levelProgress,
-  PROFILE_KEY,
   useDpHistory,
   useProfile,
   type Profile,
 } from "./profile.ts";
-import { SESSION_KEY, useForgetAccount, useLogOut, useSession } from "./session.ts";
+import { useForgetAccount, useLogOut, useSession } from "./session.ts";
 import { TextField, useFirstErrorFocus } from "./TextField.tsx";
 import { InstallApp } from "../install/InstallApp.tsx";
 import { formatNumber } from "../format.ts";
+import { queryKeys } from "../queryKeys.ts";
 
 const AGE_GROUPS = { "13-17": "13 a 17 anos", "18+": "18 anos ou mais" };
 
@@ -211,8 +211,8 @@ function AvatarDialog(props: { open: boolean; user: User; profile: Profile; onCl
   const choose = useMutation({
     mutationFn: chooseAvatar,
     onSuccess: (user) => {
-      client.setQueryData(SESSION_KEY, (old: object | undefined) => old && { ...old, user });
-      void client.invalidateQueries({ queryKey: PROFILE_KEY });
+      client.setQueryData(queryKeys.session, (old: object | undefined) => old && { ...old, user });
+      void client.invalidateQueries({ queryKey: queryKeys.profile });
     },
   });
   const current = props.user.avatar?.key;

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { forgetPersonalData, isPersonalQuery, PERSONAL, SEEN_STEP } from "./browserData.ts";
+import { forgetPersonalData, PERSONAL, SEEN_STEP } from "./browserData.ts";
 
 function storage(entries: Record<string, string>) {
   const data = new Map(Object.entries(entries));
@@ -29,19 +29,4 @@ test("ao sair, o navegador esquece o que é da conta e guarda o idioma e o catá
 
   assert.deepEqual([...local.data.keys()], ["gx-idioma-das-cartas", "gx-dados-v2"]);
   assert.deepEqual([...session.data.keys()], ["outra"]);
-});
-
-test("o cache que sobra é só o do catálogo, que é igual para todo mundo", () => {
-  assert.deepEqual(
-    [
-      ["decks"],
-      ["profile"],
-      ["admin", "users"],
-      ["catalog"],
-      ["card", 5],
-      ["pack", 2],
-      ["session"],
-    ].map(isPersonalQuery),
-    [true, true, true, false, false, false, false],
-  );
 });

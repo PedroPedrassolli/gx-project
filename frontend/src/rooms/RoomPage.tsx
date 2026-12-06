@@ -2,26 +2,19 @@ import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { ApiError, isConflict } from "../api.ts";
-import { SESSION_KEY, useSession } from "../account/session.ts";
+import { useSession } from "../account/session.ts";
 import { catalogQuery } from "../catalog/data.ts";
 import { useDecks } from "../decks/api.ts";
 import { deckSizeProblem } from "../decks/deck.ts";
 import { PageNotice, SignInFirst } from "../PageNotice.tsx";
 import { useRealtime } from "../realtime/useRealtime.ts";
-import {
-  roomAction,
-  roomKey,
-  useRoom,
-  type Hand,
-  type Opening,
-  type Room,
-  type RoomPlayer,
-} from "./api.ts";
+import { roomAction, useRoom, type Hand, type Opening, type Room, type RoomPlayer } from "./api.ts";
 import { CopyCode } from "./CopyCode.tsx";
 import { LeaveRoomDialog } from "./LeaveRoomDialog.tsx";
 import { HANDS, handName, roundText } from "./opening.ts";
 import { decisionChip, duelChip, expiryText } from "./times.ts";
 import { preloadDuelPage } from "../duel/preload.ts";
+import { queryKeys } from "../queryKeys.ts";
 
 // Sala de espera (escopo 4, "Salas"): os lugares frente a frente, quem já está pronto e o
 // deck de cada um. O duelo começa quando todos estão prontos (GXP-48).
@@ -41,7 +34,7 @@ function WaitingRoom({ code }: { code: string }) {
     void preloadDuelPage();
   }, [client]);
   const navigate = useNavigate();
-  const refreshSession = () => client.invalidateQueries({ queryKey: SESSION_KEY });
+  const refreshSession = () => client.invalidateQueries({ queryKey: queryKeys.session });
   const leaveTo = (notice: string) => {
     void refreshSession();
     navigate("/salas", { state: { notice } });
@@ -49,7 +42,7 @@ function WaitingRoom({ code }: { code: string }) {
   const mode = useRealtime(user?.id, (event, data) => {
     // O canal é do jogador: o aviso pode ser de outra sala.
     if ((data as { code?: string } | null)?.code !== code) return;
-    if (event === "room.updated") client.setQueryData(roomKey(code), data as Room);
+    if (event === "room.updated") client.setQueryData(queryKeys.room(code), data as Room);
     if (event === "match.started") navigate(`/duelo/${(data as { match_id: number }).match_id}`);
     if (event === "room.closed") leaveTo("O dono fechou a sala.");
     if (event === "room.kicked") leaveTo("Quem criou a sala tirou você dela.");
@@ -59,7 +52,8 @@ function WaitingRoom({ code }: { code: string }) {
   const [deckId, setDeckId] = useState("");
   const [asking, setAsking] = useState(false);
 
-  const update = (data: Room | undefined) => data && client.setQueryData(roomKey(code), data);
+  const update = (data: Room | undefined) =>
+    data && client.setQueryData(queryKeys.room(code), data);
   const join = useMutation({
     mutationFn: (replace: boolean) => roomAction(code, "join", replace ? { replace } : undefined),
     onSuccess: (data) => {
@@ -91,7 +85,7 @@ function WaitingRoom({ code }: { code: string }) {
   const loaded = Boolean(room.data);
   useEffect(() => {
     if (!gone) return;
-    void client.invalidateQueries({ queryKey: SESSION_KEY });
+    void client.invalidateQueries({ queryKey: queryKeys.session });
     if (loaded) navigate("/salas", { state: { notice: "A sala fechou." } });
   }, [gone, loaded, client, navigate]);
   const inRoom = Boolean(user && room.data?.players.some((player) => player.user_id === user.id));
@@ -100,7 +94,7 @@ function WaitingRoom({ code }: { code: string }) {
   const kicked = wasInRoom && !inRoom && room.data?.status === "waiting" && leave.isIdle && !gone;
   useEffect(() => {
     if (!kicked) return;
-    void client.invalidateQueries({ queryKey: SESSION_KEY });
+    void client.invalidateQueries({ queryKey: queryKeys.session });
     navigate("/salas", { state: { notice: "Quem criou a sala tirou você dela." } });
   }, [kicked, client, navigate]);
 

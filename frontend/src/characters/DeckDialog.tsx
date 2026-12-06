@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router";
 import { isConflict } from "../api.ts";
-import { SESSION_KEY, useSession } from "../account/session.ts";
+import { useSession } from "../account/session.ts";
 import { type DeckSummary } from "../decks/api.ts";
 import { deckSizeProblem } from "../decks/deck.ts";
-import { charactersKey, startDuel, type Character } from "./api.ts";
+import { startDuel, type Character } from "./api.ts";
 import { PERSONAL } from "../browserData.ts";
+import { queryKeys } from "../queryKeys.ts";
 
 function savedDeck() {
   try {
@@ -45,12 +46,12 @@ export function DeckDialog(props: {
       } catch {
         // Sem armazenamento (aba anônima, por exemplo): na próxima, o primeiro deck.
       }
-      client.invalidateQueries({ queryKey: charactersKey });
-      client.invalidateQueries({ queryKey: SESSION_KEY });
+      client.invalidateQueries({ queryKey: queryKeys.characters });
+      client.invalidateQueries({ queryKey: queryKeys.session });
       navigate(`/duelo/${matchId}`);
     },
     onError: (error) => {
-      if (isConflict(error)) void client.invalidateQueries({ queryKey: SESSION_KEY });
+      if (isConflict(error)) void client.invalidateQueries({ queryKey: queryKeys.session });
     },
   });
 

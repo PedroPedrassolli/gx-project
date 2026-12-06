@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { NetworkError, request } from "../api.ts";
+import { queryKeys } from "../queryKeys.ts";
 
 // A loja (escopo 3.4; GXP-86): a prateleira do jogador e a compra de pacotes.
 export type ShopPack = {
@@ -21,11 +22,9 @@ export type Shop = { balance: number; level: number; packs: ShopPack[] };
 // rare_slot: a carta de raridade aumentada do pacote (a última), que sai rara ou melhor.
 export type DrawnCard = { id: number; rarity: string; new: boolean; rare_slot?: boolean };
 
-export const shopKey = ["shop"];
-
 export function useShop(enabled: boolean) {
   return useQuery({
-    queryKey: shopKey,
+    queryKey: queryKeys.shop,
     queryFn: async () => (await request<{ data: Shop }>("GET", "/api/shop")).data,
     enabled,
   });
@@ -52,11 +51,9 @@ export type Converter = {
   cards: { card_id: number; quantity: number }[];
 };
 
-export const converterKey = ["converter"];
-
 export function useConverter(enabled: boolean) {
   return useQuery({
-    queryKey: converterKey,
+    queryKey: queryKeys.converter,
     queryFn: async () => (await request<{ data: Converter }>("GET", "/api/shop/converter")).data,
     enabled,
   });
@@ -64,7 +61,7 @@ export function useConverter(enabled: boolean) {
 
 export function useConverterGroup(amount: number, enabled: boolean) {
   return useQuery({
-    queryKey: ["converter-group", amount],
+    queryKey: queryKeys.converterGroup(amount),
     queryFn: async () =>
       (await request<{ data: { cards: number[] } }>("GET", `/api/shop/converter/groups/${amount}`))
         .data.cards,

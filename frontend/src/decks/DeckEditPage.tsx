@@ -28,6 +28,7 @@ import {
   type DeckRow,
 } from "./deck.ts";
 import { PlainDialog } from "../PlainDialog.tsx";
+import { queryKeys } from "../queryKeys.ts";
 
 // Deck Edit (escopo 3.3 e 4): o deck em grade, o baú, a validação ao vivo e salvar.
 export function DeckEditPage() {
@@ -110,14 +111,14 @@ function Editor({ deck, cards, packs, owned, language, onLanguage }: EditorProps
       request<{ data: Deck }>("PATCH", `/api/decks/${deck.id}`, { name, cards: rows }),
     onSuccess: ({ data }) => {
       setUndo(null);
-      client.setQueryData(["deck", deck.id], data);
-      client.invalidateQueries({ queryKey: ["decks"] });
+      client.setQueryData(queryKeys.deck(deck.id), data);
+      client.invalidateQueries({ queryKey: queryKeys.decks });
     },
   });
   const remove = useMutation({
     mutationFn: () => request("DELETE", `/api/decks/${deck.id}`),
     onSuccess: () => {
-      client.invalidateQueries({ queryKey: ["decks"] });
+      client.invalidateQueries({ queryKey: queryKeys.decks });
       leaving.current = true;
       navigate("/decks");
     },
