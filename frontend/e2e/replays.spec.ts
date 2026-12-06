@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { expectAccessible, mockSession } from "./support.ts";
+import { expectAccessible, mockSession, apiError, mockCatalog } from "./support.ts";
 
 const AGAINST_SYRUS = {
   id: 30,
@@ -104,11 +104,9 @@ test("sem duelos, convida para jogar", async ({ page }) => {
 
 test("replay que já saiu explica e leva para a lista", async ({ page }) => {
   await mockSession(page, { loggedIn: true });
-  await page.route("**/api/cards", (route) => route.fulfill({ json: { data: [] } }));
-  await page.route("**/api/packs", (route) => route.fulfill({ json: { data: [] } }));
-  await page.route("**/api/cards/details", (route) => route.fulfill({ json: { data: {} } }));
+  await mockCatalog(page, { details: {} });
   await page.route("**/api/matches/9/replay**", (route) =>
-    route.fulfill({ status: 404, json: { error: { status: 404, message: "Não encontrado." } } }),
+    route.fulfill(apiError(404, "Não encontrado.")),
   );
   await mockMatches(page);
   await page.goto("/duelo/9/replay");

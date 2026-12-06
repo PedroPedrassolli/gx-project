@@ -1,10 +1,6 @@
 import { displayName, type CardSummary, type Language } from "../catalog/cards.ts";
 import type { ChainLink, DuelEvent, Place } from "./api.ts";
 
-// Uma linha do log da mesa para cada evento do duelo (Duel::Events). Nil quando o evento não
-// vale uma linha (as fases que a trilha da mesa já mostra, a corrente que terminou, a carta
-// que entra no campo pela invocação, que já tem linha própria).
-
 export type Context = {
   you: number;
   names: string[];
@@ -12,7 +8,6 @@ export type Context = {
   language: Language;
 };
 
-// Locais (LOCATION_*), posições (POS_*) e motivos (REASON_*) da engine.
 const DECK = 0x01;
 const HAND = 0x02;
 const MONSTERS = 0x04;
@@ -35,14 +30,12 @@ function who(team: number, ctx: Context, start = true) {
   return ctx.names[team] ?? "Duelista";
 }
 
-// Nome da carta, ou nil quando este lado não sabe qual é (código 0).
 function cardName(code: unknown, ctx: Context) {
   if (typeof code !== "number" || code === 0) return null;
   const card = ctx.cards.get(code);
   return card ? displayName(card, ctx.language) : `Carta ${code}`;
 }
 
-// "Mago Negro" ou "Mago Negro e Renascer do Monstro".
 function names(codes: number[], ctx: Context) {
   const list = codes.map((code) => cardName(code, ctx) ?? "uma carta");
   return list.length > 1 ? `${list.slice(0, -1).join(", ")} e ${list.at(-1)}` : (list[0] ?? "");
@@ -72,7 +65,6 @@ function move(event: DuelEvent, ctx: Context) {
     case EXTRA:
       return `${subject} voltou para o Extra.`;
     default: {
-      // No campo, só a troca de lado vale linha: a entrada já tem a da invocação ou ativação.
       const field = [MONSTERS, SPELLS];
       if (
         field.includes(from.location) &&
@@ -111,7 +103,6 @@ export function describe(event: DuelEvent, ctx: Context): string | null {
         ? "Novo turno: é a sua vez."
         : `Novo turno: vez de ${who(team, ctx)}.`;
     case "phase":
-      // As outras fases a trilha do meio da mesa já mostra; a Batalha vale a linha.
       return Number(event.phase) === BATTLE_PHASE ? "Fase de Batalha." : null;
     case "draw": {
       const codes = event.codes as number[] | undefined;
@@ -150,7 +141,6 @@ export function describe(event: DuelEvent, ctx: Context): string | null {
     }
     case "target":
     case "selected": {
-      // O alvo e as cartas que o efeito escolheu (GXP-149): código 0 é a que este lado não vê.
       const chosen = (event.cards as Place[]).map((card) => card.code ?? 0);
       const [one, many] = event.type === "target" ? ["Alvo", "Alvos"] : ["Escolhida", "Escolhidas"];
       return `${chosen.length > 1 ? many : one}: ${names(chosen, ctx)}.`;
@@ -176,8 +166,6 @@ export function describe(event: DuelEvent, ctx: Context): string | null {
   }
 }
 
-// Os momentos da engine (TIMING_*) que abrem uma janela de corrente sem um evento novo: a
-// pergunta diz em que momento está. O primeiro que bate vale.
 const TIMINGS: [number, string][] = [
   [0x1000, "Ataque declarado."],
   [0x4000, "Cálculo de dano."],
@@ -190,8 +178,6 @@ const TIMINGS: [number, string][] = [
   [0x1, "Fase de Compra."],
 ];
 
-// O que abriu a janela de corrente (GXP-147), como o Master Duel mostra: o último elo da
-// corrente aberta; senão, o que acabou de acontecer na mesa; senão, o momento do turno.
 export function chainReason(
   timing: number,
   events: DuelEvent[],

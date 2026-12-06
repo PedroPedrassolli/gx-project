@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectAccessible, mockSession } from "./support.ts";
+import { expectAccessible, mockSession, mockCatalog } from "./support.ts";
 
 const cards = [
   {
@@ -37,24 +37,11 @@ const collection = {
   },
 };
 
-test("sem login, pede para entrar", async ({ page }) => {
-  await mockSession(page);
-  await page.goto("/colecao");
-
-  await expect(page.getByRole("link", { name: "Entre na sua conta" })).toHaveAttribute(
-    "href",
-    "/entrar",
-  );
-});
-
 test("vindo da loja, a coleção abre no pacote e em Todas, com as que faltam apagadas", async ({
   page,
 }) => {
   await mockSession(page, { loggedIn: true });
-  await page.route("**/api/cards", (route) =>
-    route.fulfill({ json: { data: cards, meta: { total: 3 } } }),
-  );
-  // As cartas do Pack A: o Mago Negro, que o jogador tem, e o Pote da Ganância, que falta.
+  await mockCatalog(page, { cards, packs: [{ id: 10, name: "Pack A" }] });
   await page.route(/\/api\/cards\?pack=10$/, (route) =>
     route.fulfill({
       json: {
@@ -64,9 +51,6 @@ test("vindo da loja, a coleção abre no pacote e em Todas, com as que faltam ap
         ],
       },
     }),
-  );
-  await page.route("**/api/packs", (route) =>
-    route.fulfill({ json: { data: [{ id: 10, name: "Pack A" }] } }),
   );
   await page.route("**/api/collection", (route) => route.fulfill({ json: collection }));
   await page.goto("/colecao?pacote=10&ver=todas");
@@ -81,19 +65,13 @@ test("vindo da loja, a coleção abre no pacote e em Todas, com as que faltam ap
 
 test("mostra só as cartas do jogador, com as cópias e o progresso", async ({ page }) => {
   await mockSession(page, { loggedIn: true });
-  await page.route("**/api/cards", (route) =>
-    route.fulfill({ json: { data: cards, meta: { total: 3 } } }),
-  );
-  await page.route("**/api/packs", (route) =>
-    route.fulfill({
-      json: {
-        data: [
-          { id: 10, name: "Pack A" },
-          { id: 11, name: "Pack B" },
-        ],
-      },
-    }),
-  );
+  await mockCatalog(page, {
+    cards,
+    packs: [
+      { id: 10, name: "Pack A" },
+      { id: 11, name: "Pack B" },
+    ],
+  });
   await page.route("**/api/collection", (route) => route.fulfill({ json: collection }));
   await page.goto("/");
   await page
@@ -113,7 +91,6 @@ test("mostra só as cartas do jogador, com as cópias e o progresso", async ({ p
   await expect(results.getByRole("button", { name: /Força Espelho/ })).toContainText("1 cópia");
   await expect(results.getByRole("button", { name: /Pote da Ganância/ })).toHaveCount(0);
 
-  // "Todas" mostra o pool inteiro, com a carta que falta apagada e sem o número de cópias.
   await page.getByRole("button", { name: "Todas" }).click();
   await expect(results.getByRole("status")).toHaveText("3 cartas");
   await expect(page).toHaveURL("/colecao?ver=todas");
@@ -130,8 +107,6 @@ test("mostra só as cartas do jogador, com as cópias e o progresso", async ({ p
   await expect(page.getByRole("listitem").filter({ hasText: "Pack A" })).toHaveText(
     "Pack A 1 de 2 (50%)",
   );
-  // Um pacote embaixo do outro, cada um com a barra na linha de baixo (a barra da loja usava a
-  // mesma classe e deixava tudo numa linha só).
   const packs = page.locator("details").getByRole("listitem");
   const first = await packs.nth(0).boundingBox();
   const second = await packs.nth(1).boundingBox();

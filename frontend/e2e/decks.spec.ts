@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { expectAccessible, mockSession } from "./support.ts";
+import { expectAccessible, mockSession, apiError, mockCatalog } from "./support.ts";
 
 const cards = [
   {
@@ -44,7 +44,6 @@ const deck = {
   errors: [],
 };
 const collection = {
-  // A 3 veio depois, de um pacote, e o jogador ainda não viu.
   data: [1, 2, 3].map((card_id) => ({
     card_id,
     quantity: card_id === 1 ? 3 : 1,
@@ -56,10 +55,7 @@ const collection = {
 
 async function mockDeckApi(page: Page) {
   await mockSession(page, { loggedIn: true });
-  await page.route("**/api/cards", (route) =>
-    route.fulfill({ json: { data: cards, meta: { total: 3 } } }),
-  );
-  await page.route("**/api/packs", (route) => route.fulfill({ json: { data: [] } }));
+  await mockCatalog(page, { cards });
   await page.route("**/api/collection", (route) => route.fulfill({ json: collection }));
   await page.route("**/api/decks/7", (route) => {
     if (route.request().method() === "GET") return route.fulfill({ json: { data: deck } });
@@ -97,9 +93,7 @@ async function mockDeckApi(page: Page) {
       },
     }),
   );
-  await page.route("**/api/decks/99", (route) =>
-    route.fulfill({ status: 404, json: { error: { status: 404, message: "Não encontrado." } } }),
-  );
+  await page.route("**/api/decks/99", (route) => route.fulfill(apiError(404, "Não encontrado.")));
 }
 
 test.beforeEach(async ({ page }) => mockDeckApi(page));
@@ -110,7 +104,6 @@ test("mostra o deck em grade, com o resumo por tipo, e valida ao vivo", async ({
   await expect(page.getByRole("heading", { level: 1, name: "Heróis" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Main Deck 3", exact: true })).toBeVisible();
   const main = page.getByRole("list", { name: "Main Deck" });
-  // Monstros primeiro, depois magias e armadilhas.
   await expect(main.getByRole("listitem")).toHaveCount(2);
   await expect(main.getByRole("listitem").first()).toContainText("Mago Negro");
   await expect(main.getByRole("listitem").first()).toContainText("×2");
@@ -148,7 +141,6 @@ test("marca Destiny, tira uma cópia e salva", async ({ page }) => {
     .click();
   await page.getByRole("button", { name: "Salvar" }).click();
 
-  // O botão vira "Salvo" e o leitor de tela ouve o aviso.
   await expect(page.getByRole("button", { name: "Salvo" })).toBeDisabled();
   await expect(page.getByRole("status").filter({ hasText: "Deck salvo." })).toBeAttached();
   expect(saved?.name).toBe("Heróis do Jaden");
@@ -261,7 +253,6 @@ test("põe cartas do baú no deck, até 3 cópias, e mostra o detalhe", async ({
   const magician = chest.getByRole("listitem").filter({ hasText: "Mago Negro" });
   await expect(magician).toContainText("Tenho 3");
   await expect(magician).toContainText("No deck 3");
-  // Na terceira cópia, o botão desativa e o baú diz por quê; o + da carta no deck também.
   await expect(chest.getByRole("button", { name: "Pôr Mago Negro no Main Deck" })).toBeDisabled();
   await expect(magician).toContainText("Já tem 3 no deck.");
   await expect(
@@ -273,7 +264,6 @@ test("põe cartas do baú no deck, até 3 cópias, e mostra o detalhe", async ({
     .click();
   await expect(page.getByRole("heading", { name: "Extra Deck 2", exact: true })).toBeVisible();
 
-  // O detalhe abre por cima, com os botões do deck para aquela carta.
   await chest.getByRole("button", { name: /^Mago Negro/ }).click();
   const detail = page.getByRole("dialog", { name: "Mago Negro" });
   await expect(detail.getByRole("heading", { level: 2, name: "Mago Negro" })).toBeVisible();
@@ -313,7 +303,6 @@ test("a carta nova aparece marcada, dá para ver só as novas, e ela deixa de se
   await chest.getByRole("button", { name: /^Elemental HERO Flame Wingman/ }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Fechar" }).click();
   await expect(wingman).not.toContainText("Nova");
-  // Continua na lista até o filtro ser desligado.
   await expect(chest.getByRole("status")).toHaveText("1 carta");
   expect(seen).toEqual([{ card_ids: [3] }]);
 
@@ -353,7 +342,6 @@ test("arrasta carta do baú para o Main e uma linha do deck de volta para o baú
 
   await chest.getByRole("listitem").filter({ hasText: "Mago Negro" }).dragTo(deckPanel);
   await expect(page.getByRole("heading", { name: "Main Deck 4", exact: true })).toBeVisible();
-  // A carta de Fusão vai sozinha para o Extra, onde quer que caia no deck.
   await chest
     .getByRole("listitem")
     .filter({ hasText: "Elemental HERO Flame Wingman" })

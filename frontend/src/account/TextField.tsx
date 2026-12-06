@@ -1,10 +1,10 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { sentence } from "../format.ts";
 
 type Props = {
   label: string;
   value: string;
   onChange: (value: string) => void;
-  // Mensagens da API para este campo ("já está em uso"): aparecem embaixo, como frase.
   errors?: string[];
   hint?: string;
   type?: string;
@@ -12,7 +12,6 @@ type Props = {
   required?: boolean;
 };
 
-// Campo de formulário com rótulo, dica e erros ligados ao campo para o leitor de tela.
 export function TextField({
   label,
   value,
@@ -72,9 +71,4 @@ export function useFirstErrorFocus(error: unknown) {
     if (error) form.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus();
   }, [error]);
   return form;
-}
-
-// "já está em uso" vira "Já está em uso."
-export function sentence(message: string) {
-  return `${message.charAt(0).toUpperCase()}${message.slice(1)}.`;
 }

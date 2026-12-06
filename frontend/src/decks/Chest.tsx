@@ -30,10 +30,6 @@ type Props = {
   onRemove: (cardId: number, section: Section) => void;
 };
 
-// Baú do Deck Edit (escopo 4): as cartas para pôr no deck, com os filtros do catálogo.
-// Fusão e Sincro vão para o Extra; o resto, para o Main.
-// A carta ganha na loja ou numa missão aparece como nova até o jogador abrir o detalhe dela
-// (GXP-42), e dá para ver só as novas ou pôr as mais recentes primeiro.
 export function Chest(props: Props) {
   const { owned, rows, language } = props;
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
@@ -45,12 +41,8 @@ export function Chest(props: Props) {
   const rarities = usePackRarities(pack).data ?? null;
   const collection = useCollection(true).data?.data;
   const markSeen = useMarkSeen();
-  // "Só as novas" mostra as que eram novas quando o filtro foi ligado: abrir o detalhe de uma
-  // carta não a faz sumir da lista na mesma hora.
   const [newShown, setNewShown] = useState<Set<number>>(new Set());
 
-  // A lista filtra com o valor "atrasado" dos filtros: o campo responde na hora a cada tecla e
-  // a lista vem logo atrás, sem travar a digitação no celular.
   const deferred = useDeferredValue(filters);
   const fresh = useMemo(
     () => new Set(collection?.filter((row) => row.new).map((row) => row.card_id)),
@@ -227,7 +219,6 @@ export function Chest(props: Props) {
           );
         })}
       </ul>
-      {/* Em transição: o toque responde na hora e as próximas cartas vêm logo atrás. */}
       {results.length > shown && (
         <button
           type="button"

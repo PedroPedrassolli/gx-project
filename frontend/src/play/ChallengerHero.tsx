@@ -3,8 +3,6 @@ import { CardImage } from "../catalog/CardImage.tsx";
 import type { CardSummary } from "../catalog/cards.ts";
 import { nextCharacter, type Character } from "../characters/api.ts";
 
-// O próximo personagem a vencer, com a carta dele (o prêmio da primeira vitória), no Início e
-// em Jogar. friends: o atalho para as salas (Jogar já tem as salas logo embaixo).
 export function ChallengerHero({
   characters,
   friends = true,
@@ -12,7 +10,6 @@ export function ChallengerHero({
   characters: Character[] | undefined;
   friends?: boolean;
 }) {
-  // Enquanto a lista chega, o lugar do destaque fica reservado (a página não pula).
   if (!characters) return <div className="home-hero loading" aria-hidden="true" />;
   const next = nextCharacter(characters);
   if (!next) {

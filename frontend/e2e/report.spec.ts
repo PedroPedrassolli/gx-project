@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { expectAccessible, mockSession } from "./support.ts";
+import { expectAccessible, mockSession, apiError } from "./support.ts";
 
 const CARD = {
   id: 1,
@@ -36,9 +36,8 @@ async function mockApi(page: Page, shop: unknown = { balance: 0, level: 1, packs
     if (path === "/api/cards/details") return route.fulfill({ json: { data: DETAILS } });
     if (path === "/api/shop") return route.fulfill({ json: { data: shop } });
     return route.fulfill({
-      status: 503,
+      ...apiError(503, "Desligado."),
       headers: { "X-Request-Id": "req-503" },
-      json: { error: { status: 503, message: "Desligado." } },
     });
   });
 }

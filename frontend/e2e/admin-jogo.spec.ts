@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { expectAccessible, mockSession } from "./support.ts";
+import { expectAccessible, mockSession, apiError } from "./support.ts";
 
 const SWITCH = { enabled: true, message: "" };
 const WEIGHTS = { common: 75, rare: 18, super_rare: 5, ultra_rare: 2 };
@@ -171,10 +171,7 @@ test("o 503 da API atualiza a sessão e a criação de sala mostra a manutençã
   await page.route("**/api/rooms", (route) => {
     if (route.request().method() !== "POST") return route.fulfill({ json: { data: [] } });
     session.setMaintenance({ rooms: "Salas em manutenção até as 20h" });
-    return route.fulfill({
-      status: 503,
-      json: { error: { status: 503, message: "Salas em manutenção até as 20h" } },
-    });
+    return route.fulfill(apiError(503, "Salas em manutenção até as 20h"));
   });
   await page.goto("/salas");
   await page.getByRole("button", { name: "Criar sala" }).click();

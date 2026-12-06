@@ -3,12 +3,12 @@ import { MaintenanceNotice, useMaintenance } from "../Maintenance.tsx";
 import { Link } from "react-router";
 import { ApiError } from "../api.ts";
 import { useSignUp } from "./session.ts";
-import { sentence, TextField, useFirstErrorFocus } from "./TextField.tsx";
+import { TextField, useFirstErrorFocus } from "./TextField.tsx";
+import { sentence } from "../format.ts";
 import { SPAM_HINT } from "./spamHint.ts";
 
 const EMPTY = { email: "", password: "", nickname: "", birth_date: "" };
 
-// Cadastro (escopo 3.1): a data de nascimento só serve para a faixa de idade.
 export function SignUpPage() {
   const signUp = useSignUp();
   const [form, setForm] = useState(EMPTY);
@@ -105,8 +105,6 @@ type TermsProps = {
   errors?: string[];
 };
 
-// Aceite dos textos legais (GXP-40). Os links abrem em outra aba para o formulário não se
-// perder.
 function TermsCheckbox({ checked, onChange, errors = [] }: TermsProps) {
   const errorId = useId();
   const invalid = errors.length > 0;

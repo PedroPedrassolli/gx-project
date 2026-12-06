@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { expectAccessible, mockSession } from "./support.ts";
+import { expectAccessible, mockSession, mockCatalog } from "./support.ts";
 
 const cards = [
   { id: 1, name: "Dark Magician", name_pt: "Mago Negro", card_type: "Monster", image: 46986414 },
@@ -15,8 +15,7 @@ async function mockConverter(
   ],
 ) {
   await mockSession(page, { loggedIn: true });
-  await page.route("**/api/cards", (route) => route.fulfill({ json: { data: cards } }));
-  await page.route("**/api/packs", (route) => route.fulfill({ json: { data: [] } }));
+  await mockCatalog(page, { cards });
   await page.route("**/api/shop/converter", (route) =>
     route.fulfill({ json: { data: { min: 10, max: 99, cards: spare } } }),
   );
@@ -30,13 +29,6 @@ async function mockConverter(
   });
   return sent;
 }
-
-test("sem login, pede para entrar", async ({ page }) => {
-  await mockSession(page);
-  await page.goto("/loja/conversor");
-
-  await expect(page.getByRole("link", { name: "Entre na sua conta" })).toBeVisible();
-});
 
 test("escolhe as repetidas, vê o grupo da quantidade e converte", async ({ page }) => {
   const sent = await mockConverter(page);

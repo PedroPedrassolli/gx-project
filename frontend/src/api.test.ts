@@ -2,7 +2,6 @@ import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { ApiError, forgetCsrfToken, getSession, NetworkError, request } from "./api.ts";
 
-// fetch falso: cada chamada leva a próxima resposta da fila e fica gravada.
 type Call = {
   url: string;
   method: string;
@@ -13,7 +12,6 @@ type Call = {
 let calls: Call[] = [];
 let replies: Response[] = [];
 
-// A chamada número `index` (falha o teste se ela não aconteceu).
 function call(index: number): Call {
   const found = calls[index];
   assert.ok(found, `chamada ${index} não aconteceu`);

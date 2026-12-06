@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { announceOptions, freeZones, searchCards } from "./announce.ts";
 
 test("as zonas livres saem do flag, dos dois lados, com o nome de cada uma", () => {
-  // Livres: a zona de monstro 3 de quem escolhe (bit 2) e a de campo do oponente (bit 29).
   const flag = 0xffffffff & ~(1 << 2) & ~(1 << 29);
   const zones = freeZones({ type: "select_disfield", player: 1, count: 1, flag });
   assert.deepEqual(zones, [

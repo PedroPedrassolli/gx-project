@@ -1,9 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { mockSession } from "./support.ts";
+import { mockSession, apiError } from "./support.ts";
 
-// Todas as páginas, do celular de 320 ao computador: nada mais largo que a tela, o menu do
-// topo numa linha só, a marca e a conta sem se sobrepor e nenhum painel parado mais alto que
-// a tela sem rolar (pedido do Pedro: nada de quebra de layout de um aparelho para o outro).
 const WIDTHS = [320, 390, 768, 1024, 1280];
 
 const CARDS = [
@@ -24,7 +21,6 @@ const PACKS = Array.from({ length: 20 }, (_, index) => ({
   cover: 1,
   cover_image: 46986414,
 }));
-// A loja: um pacote liberado, sem DP para comprar 10, e um bloqueado com a barra.
 const SHOP = {
   balance: 120,
   level: 3,
@@ -42,7 +38,6 @@ const SHOP = {
     new: index === 0,
   })),
 };
-// Os três jeitos de um personagem aparecer, com nome e descrição longos.
 const CHARACTERS = (["beaten", "unlocked", "locked"] as const).map((status, index) => ({
   id: `personagem-${index}`,
   position: index + 1,
@@ -124,7 +119,6 @@ const ROOM = {
   seats: 2,
   players: [{ seat: 0, user_id: 1, nickname: "JadenYuki", ready: false, deck_chosen: false }],
 };
-// O deck com cartas no Main e no Extra: a grade, os botões e o Destiny em toda largura.
 const DECK = {
   id: 7,
   name: "Heróis",
@@ -164,7 +158,6 @@ const MATCH_LIST = [
   },
 ];
 
-// Uma resposta para cada rota da API que as páginas pedem.
 const ADMIN_USER = {
   id: 2,
   nickname: "WWWWWWWWWWWWWWWWWWWW",
@@ -328,11 +321,10 @@ async function mockApi(page: Page, delay = 0) {
       return route.fulfill({ json: { data: [ACTION], meta: { next: null } } });
     }
     if (path in data) return route.fulfill({ json: { data: data[path] } });
-    return route.fulfill({ status: 503, json: { error: { status: 503, message: "Desligado." } } });
+    return route.fulfill(apiError(503, "Desligado."));
   });
 }
 
-// O que o verificador acusa numa página, já aberta na largura certa.
 function problems(page: Page) {
   return page.evaluate(() => {
     const found: string[] = [];
@@ -345,8 +337,6 @@ function problems(page: Page) {
       if (tall && !["auto", "scroll"].includes(style.overflowY))
         found.push(`painel parado mais alto que a tela: ${element.className}`);
     }
-    // Um <dialog> fechado não aparece: uma classe com display (como a de outra tela com o
-    // mesmo nome) tirava o "display: none" do navegador e deixava uma caixa vazia na mesa.
     for (const dialog of document.querySelectorAll("dialog:not([open])")) {
       if (getComputedStyle(dialog).display !== "none")
         found.push(`diálogo fechado aparecendo: ${dialog.className}`);
@@ -498,31 +488,30 @@ for (const [path, name, account] of PAGES) {
   });
 }
 
-test("com conta, nenhuma página pula enquanto os dados chegam (CLS até 0,1)", async ({ page }) => {
-  test.setTimeout(120_000);
-  await mockSession(page, { loggedIn: true });
-  await mockApi(page, 400);
-  await page.addInitScript(() => {
-    const shifts = { total: 0 };
-    Object.assign(window, { shifts });
-    new PerformanceObserver((list) => {
-      for (const entry of list.getEntries() as (PerformanceEntry & {
-        value: number;
-        hadRecentInput: boolean;
-      })[]) {
-        if (!entry.hadRecentInput) shifts.total += entry.value;
-      }
-    }).observe({ type: "layout-shift", buffered: true });
-  });
-  await page.setViewportSize({ width: 390, height: 844 });
-  for (const [path, name, account] of PAGES) {
-    if (account !== true) continue;
+for (const [path, name, account] of PAGES) {
+  if (account !== true) continue;
+  test(`com conta, ${name} não pula enquanto os dados chegam (CLS até 0,1)`, async ({ page }) => {
+    await mockSession(page, { loggedIn: true });
+    await mockApi(page, 400);
+    await page.addInitScript(() => {
+      const shifts = { total: 0 };
+      Object.assign(window, { shifts });
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries() as (PerformanceEntry & {
+          value: number;
+          hadRecentInput: boolean;
+        })[]) {
+          if (!entry.hadRecentInput) shifts.total += entry.value;
+        }
+      }).observe({ type: "layout-shift", buffered: true });
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(path);
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(300);
     const shift = await page.evaluate(
       () => (window as unknown as { shifts: { total: number } }).shifts.total,
     );
-    expect(shift, name).toBeLessThanOrEqual(0.1);
-  }
-});
+    expect(shift).toBeLessThanOrEqual(0.1);
+  });
+}

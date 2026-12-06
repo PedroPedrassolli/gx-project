@@ -1,5 +1,6 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { request } from "../api.ts";
+import { queryKeys } from "../queryKeys.ts";
 
 export type Against = "" | "player" | "character";
 
@@ -20,7 +21,7 @@ type Page = { data: MatchSummary[]; meta: { next: number | null; keep_days: numb
 
 export function useMatchList(against: Against, enabled: boolean) {
   return useInfiniteQuery({
-    queryKey: ["matches", against],
+    queryKey: queryKeys.replays(against),
     queryFn: ({ pageParam }) => {
       const params = new URLSearchParams();
       if (against) params.set("against", against);

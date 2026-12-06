@@ -2,9 +2,6 @@ import { displayName, type CardSummary, type Language } from "../catalog/cards.t
 import type { ChainLink, DuelEvent } from "./api.ts";
 import { describe } from "./log.ts";
 
-// Ao lado da mesa: a corrente aberta e o histórico do duelo (escopo 4: "Pilha da cadeia.
-// Log." e "o log é lido por leitor de tela").
-
 type Props = {
   you: number;
   names: string[];
@@ -12,7 +9,6 @@ type Props = {
   language: Language;
 };
 
-// O elo mais alto em cima, como numa pilha: é ele que resolve primeiro.
 export function ChainStack(props: Props & { chain: ChainLink[] }) {
   if (props.chain.length === 0) return null;
   const owner = (team: number) =>
@@ -37,10 +33,7 @@ export function ChainStack(props: Props & { chain: ChainLink[] }) {
   );
 }
 
-// Uma linha por evento, a mais nova em cima. A lista avisa o leitor de tela das linhas
-// novas (aria-live).
 export function DuelLog(props: Props & { events: DuelEvent[] }) {
-  // O nome da carta pode terminar em ponto ("Guerreiro D.D."): um ponto só no fim da linha.
   const lines = props.events.flatMap((event) => {
     const text = describe(event, props);
     return text ? [{ id: event.id, text: text.replace(/\.\.$/, ".") }] : [];

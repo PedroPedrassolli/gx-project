@@ -1,12 +1,9 @@
-// Rótulos em português dos valores que a API manda em inglês, com os termos das cartas
-// impressas em português.
 export const CARD_TYPES: Record<string, string> = {
   Monster: "Monstro",
   Spell: "Magia",
   Trap: "Armadilha",
 };
 
-// Como aparece depois de "Magia" ou "Armadilha": "Magia de Campo", "Armadilha Contínua".
 export const PROPERTIES: Record<string, string> = {
   Normal: "Normal",
   Continuous: "Contínua",
@@ -80,7 +77,6 @@ export const BANLIST: Record<string, string> = {
   semi_limited: "Semilimitada",
 };
 
-// Rótulo de um valor; o que não está na tabela aparece como veio.
 export function label(table: Record<string, string>, value: string | undefined): string {
   return value === undefined ? "" : (table[value] ?? value);
 }

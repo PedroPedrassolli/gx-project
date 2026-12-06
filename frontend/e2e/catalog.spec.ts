@@ -1,7 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { expectAccessible, mockSession } from "./support.ts";
+import { expectAccessible, mockSession, apiError } from "./support.ts";
 
-// A API é simulada: o "vite preview" só serve o front.
 const cards = [
   {
     id: 1,
@@ -45,18 +44,15 @@ async function mockApi(page: Page) {
       const data = url.searchParams.get("pack") ? [{ ...cards[0], rarity: "ultra_rare" }] : cards;
       return route.fulfill({ json: { data } });
     }
-    // O detalhe de todas as cartas vem num pedido só (GXP-121); o de uma carta sozinha fica
-    // para quando ele ainda não chegou.
     if (url.pathname === "/api/cards/details") {
       const { text, text_pt, packs, source, passcode } = detail;
       return route.fulfill({ json: { data: { 1: { text, text_pt, packs, source, passcode } } } });
     }
     if (url.pathname === "/api/cards/1") return route.fulfill({ json: { data: detail } });
-    return route.fulfill({ status: 404, json: { error: { status: 404 } } });
+    return route.fulfill(apiError(404));
   });
 }
 
-// Imagens simuladas: a do Pote da Ganância nunca carrega, para ver a face no lugar dela.
 const PIXEL = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=",
   "base64",
@@ -86,7 +82,6 @@ test("lista as cartas e busca pelo nome em português", async ({ page }) => {
 
 test("filtra pelo tipo de carta e pelo pacote, com a raridade", async ({ page }) => {
   await page.goto("/cartas");
-  // Sem filtro, não há o que limpar.
   await expect(page.getByRole("button", { name: "Limpar filtros" })).toBeDisabled();
   await page.getByRole("radio", { name: "Magia" }).check();
   await expect(page.getByRole("button", { name: /Pote da Ganância/ })).toContainText("Proibida");
@@ -206,7 +201,6 @@ test("avisa quando o texto em português é tradução nossa, não a oficial", a
 
 test("mostra a miniatura e a imagem da carta; sem imagem, o verso", async ({ page }) => {
   await page.goto("/cartas?carta=1");
-  // A conexão com o site das imagens abre junto com a página, antes de a lista chegar.
   await expect(
     page.locator('link[rel="preconnect"][href="https://gx-project-imagens.pages.dev"]'),
   ).toHaveCount(1);
@@ -215,16 +209,13 @@ test("mostra a miniatura e a imagem da carta; sem imagem, o verso", async ({ pag
   await expect(thumb).not.toHaveAttribute("loading", "lazy");
   await expect(thumb).toHaveAttribute("fetchpriority", "high");
   await expect(page.getByRole("img", { name: "Imagem da carta Mago Negro" })).toBeVisible();
-  // Por baixo da imagem grande, a que já veio com a grade aparece na hora.
   await expect(page.locator(".detail-image-thumb")).toHaveAttribute(
     "src",
     /\/cards\/m\/46986414\.webp$/,
   );
-  // A que falha mostra o verso na hora e tenta de novo por trás; sem jeito, o verso fica.
   const failed = page.getByRole("button", { name: /Pote da Ganância/ });
   await expect(failed.locator(".card-placeholder")).toBeVisible();
   await expect(failed.locator("img")).toHaveCount(0);
-  // A carta sem imagem nenhuma mostra o verso desde o começo, também no detalhe.
   const anime = page.getByRole("button", { name: /Força Espelho/ });
   await expect(anime.locator("img")).toHaveCount(0);
   await expect(anime.locator(".card-placeholder")).toBeVisible();
@@ -307,14 +298,12 @@ test("no celular, o detalhe abre por cima da lista e fecha no mesmo lugar", asyn
 test("na volta ao site, a lista e o texto vêm da cópia guardada, sem esperar o servidor", async ({
   page,
 }) => {
-  // Primeira visita: o catálogo e os textos chegam do servidor e ficam guardados.
   await page.goto("/cartas?carta=1");
   await expect(page.getByRole("region", { name: "Mago Negro" })).toContainText("O mago definitivo");
   await expect
     .poll(() => page.evaluate(async () => (await (await caches.open("gx-dados-v1")).keys()).length))
     .toBe(2);
 
-  // Na volta, o servidor está acordando e não responde: a tela não espera por ele.
   await page.route(/\/api\/(cards|packs)/, () => undefined);
   await page.reload();
   await expect(page.getByRole("button", { name: /Mago Negro/ })).toBeVisible();
