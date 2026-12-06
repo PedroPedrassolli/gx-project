@@ -54,7 +54,7 @@ module Duel
       Thread.current[:duel_engine]&.record_error(text) if type == LOG_ERROR
     end
 
-    attr_reader :status, :errors
+    attr_reader :status, :errors, :deck_reversed
 
     def initialize(seed:, decks:, flags: MODE_MR1, starting_lp: 8000, destiny_draw: true)
       raise ArgumentError, "são 2 decks (1x1) ou 4 (Tag), não #{decks.size}" unless [ 2, 4 ].include?(decks.size)
@@ -65,6 +65,7 @@ module Duel
       @starting_lp = starting_lp
       @destiny_draw = destiny_draw
       @errors = []
+      @deck_reversed = false
     end
 
     def start
@@ -92,6 +93,7 @@ module Duel
           break unless @status == STATUS_CONTINUE
         end
       end
+      @deck_reversed ^= messages.count { |message| message.type == MessageParser::REVERSE_DECK }.odd?
       messages
     end
 

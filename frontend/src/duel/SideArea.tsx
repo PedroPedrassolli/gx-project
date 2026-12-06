@@ -1,4 +1,5 @@
 import { CardImage } from "../catalog/CardImage.tsx";
+import { displayName } from "../catalog/cards.ts";
 import type { DuelEvent, HandCard, Side } from "./api.ts";
 import { targetPlaces } from "./actionable.ts";
 import type { Pile, Props } from "./boardTypes.ts";
@@ -72,9 +73,13 @@ export function SideArea(
         className="zone pile pile-deck"
         role="group"
         data-actionable={lit("1")}
-        aria-label={`${label("Deck", "Seu deck")}, ${count(side.deck)}`}
+        aria-label={`${label("Deck", "Seu deck")}, ${count(side.deck)}${deckTop(props, side.deck_top)}`}
       >
-        {side.deck > 0 && <span className="card back" aria-hidden="true" />}
+        {side.deck_top ? (
+          <TopCard {...props} code={side.deck_top} />
+        ) : (
+          side.deck > 0 && <span className="card back" aria-hidden="true" />
+        )}
         <span className="pile-count" aria-hidden="true">
           {side.deck}
         </span>
@@ -189,6 +194,12 @@ function PileButton(
       </span>
     </button>
   );
+}
+
+function deckTop(props: Props, code: number | undefined) {
+  if (!code) return "";
+  const card = props.cards.get(code);
+  return `, virado com a face para cima: ${card ? displayName(card, props.language) : `carta ${code}`} no topo`;
 }
 
 function TopCard(props: Props & { code: number }) {

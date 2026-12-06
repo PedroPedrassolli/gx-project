@@ -41,6 +41,7 @@ class Duel::ViewTest < ActiveSupport::TestCase
       [ 1, Duel::Query::HAND ] => [ { code: 13, public: true }, { code: 14, public: false } ]
     }
     fake = Object.new
+    fake.define_singleton_method(:deck_reversed) { false }
     fake.define_singleton_method(:query_field) { [ { lp: 8000, deck: 30, extra: 0 }, { lp: 7000, deck: 31, extra: 0 } ] }
     fake.define_singleton_method(:query_location) { |team, location| cards.fetch([ team, location ], []) }
     mine, theirs = Duel::View.new(fake, 0).sides
@@ -100,6 +101,7 @@ class Duel::ViewTest < ActiveSupport::TestCase
     Catalog::Snapshot.reset!
     monsters = [ { code: 46986414, position: 0x1, atk: 2500, def: 2100 }, { code: 46173680, position: 0x8, atk: 0, def: 0 } ]
     fake = Object.new
+    fake.define_singleton_method(:deck_reversed) { false }
     fake.define_singleton_method(:query_field) { [ { lp: 8000, deck: 30, extra: 0 }, { lp: 8000, deck: 30, extra: 0 } ] }
     fake.define_singleton_method(:query_location) { |team, location| team.zero? && location == Duel::Query::MONSTERS ? monsters : [] }
     events = [ { type: "draw", team: 0, codes: [ 33900648 ] }, { type: "set", controller: 1, code: 0, location: 0x4, sequence: 0 } ]

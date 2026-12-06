@@ -215,7 +215,7 @@
   texto_pt: "Os Atributos dos monstros definem o efeito sobre o controlador deles.\n● LUZ: você precisa jogar com a mão revelada.\n● TREVAS: você não pode declarar ataques.\n● TERRA: destrua 1 monstro que você controla durante a sua Fase Final.\n● ÁGUA: descarte 1 card da sua mão durante a sua Fase Final.\n● FOGO: sofra 1000 de dano durante a sua Fase Final.\n● VENTO: você não pode ativar Cards de Magia."
 - nome: "Convulsion of Nature"
   texto: "As long as this card remains face-up on the field, both players must turn their respective Decks upside down and proceed with the current Duel."
-  texto_pt: "Enquanto este card estiver com a face para cima no campo, os dois duelistas devem virar o Deck de cabeça para baixo e continuar o Duelo assim."
+  texto_pt: "Enquanto este card estiver com a face para cima no campo, os dois duelistas jogam com o Deck virado com a face para cima: a carta do topo de cada Deck fica à mostra."
 - nome: "Gem Flash Energy"
   texto: "During each of your Standby Phases, inflict damage to your opponent equal to the number of face-up Continuous Spell Cards on the field x 300."
   texto_pt: "Durante cada uma das suas Fases de Apoio, cause ao seu oponente dano igual ao número de Magias Contínuas com a face para cima no campo x 300."
