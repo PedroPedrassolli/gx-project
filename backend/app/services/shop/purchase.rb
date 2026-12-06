@@ -30,7 +30,8 @@ module Shop
       seed = SecureRandom.random_number(2**62)
       rng = Random.new(seed)
       by_rarity = @pack.pack_cards.pluck(:rarity, :card_id).group_by(&:first).transform_values { |rows| rows.map(&:last) }
-      drawn = Array.new(@count) { Draw.call(by_rarity, @pack.cards_per_pack, rng) }
+      owned = @user.collection_cards.where(card_id: by_rarity.values.flatten).pluck(:card_id).to_set
+      drawn = Array.new(@count) { Draw.call(by_rarity, @pack.cards_per_pack, rng, owned:) }
       mark_new(drawn)
       CollectionCard.add!(@user, drawn.flatten.pluck(:id).tally)
       drawn.each_with_index.map do |cards, position|

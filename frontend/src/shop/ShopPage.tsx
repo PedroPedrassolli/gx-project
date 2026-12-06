@@ -65,9 +65,12 @@ export function ShopPage() {
     <main className="page shop-page">
       <h1>Loja</h1>
       {shop.data && (
-        <p className="shop-balance">
-          Você tem <strong>{formatNumber(shop.data.balance)} DP</strong>. Nível {shop.data.level}.
-        </p>
+        <>
+          <p className="shop-balance">
+            Você tem <strong>{formatNumber(shop.data.balance)} DP</strong>. Nível {shop.data.level}.
+          </p>
+          <p className="hint">Nos pacotes, carta que você ainda não tem sai 3 vezes mais.</p>
+        </>
       )}
       {shop.isError && (
         <LoadError what="a loja" error={shop.error} onRetry={() => void shop.refetch()} />

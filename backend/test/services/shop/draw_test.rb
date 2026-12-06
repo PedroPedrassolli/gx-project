@@ -47,4 +47,20 @@ class Shop::DrawTest < ActiveSupport::TestCase
     assert_equal %w[rare ultra_rare], cards.pluck(:rarity).uniq.sort
     assert_equal [ 3, 5 ], cards.pluck(:id).uniq.sort
   end
+
+  it "carta que o jogador ainda não tem sai 3 vezes mais; quem tem todas ou nenhuma vê chances iguais" do
+    pair = { "common" => [ 1, 2 ] }
+    share = ->(owned) { Array.new(4_000) { |seed| Shop::Draw.call(pair, 1, Random.new(seed), owned: owned.dup).sole[:id] }.count(2) / 4_000.0 }
+
+    assert_in_delta 0.75, share.call(Set[1]), 0.03
+    assert_in_delta 0.5, share.call(Set[1, 2]), 0.03
+    assert_in_delta 0.5, share.call(Set.new), 0.03
+  end
+
+  it "a carta que sai conta como do jogador no resto da compra" do
+    owned = Set.new
+    drawn = Shop::Draw.call(BY_RARITY, 5, Random.new(11), owned:)
+
+    assert_equal drawn.pluck(:id).to_set, owned
+  end
 end
