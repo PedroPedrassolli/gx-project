@@ -6,7 +6,7 @@ module Duel
     BATTLE = 0x08 | 0x10 | 0x20 | 0x40 | 0x80
     PROMPT_LISTS = %i[summonable spsummonable repositionable msetable ssetable activatable attackable
                       cards must selectable unselectable chains].freeze
-    CODE_KEYS = %i[code codes].freeze
+    CODE_KEYS = %i[code codes deck_top].freeze
 
     def initialize(engine, viewer)
       @engine = engine
@@ -49,7 +49,7 @@ module Duel
       mine = team == @viewer
       spells = @engine.query_location(team, Query::SPELLS)
       {
-        team:, lp: counts[:lp], deck: counts[:deck], extra: counts[:extra],
+        team:, lp: counts[:lp], deck: counts[:deck], deck_top: deck_top(team), extra: counts[:extra],
         hand: @engine.query_location(team, Query::HAND).map { |card| hand_card(card, mine) },
         monsters: @engine.query_location(team, Query::MONSTERS).first(5).map { |card| field_card(card, mine) },
         spells: spells.first(5).map { |card| field_card(card, mine, monster: false) },
@@ -59,6 +59,8 @@ module Duel
         extra_cards: (@engine.query_location(team, Query::EXTRA).map { |card| { code: card[:code] } } if mine)
       }.compact
     end
+
+    def deck_top(team) = (@engine.query_location(team, Query::DECK).last&.dig(:code) if @engine.deck_reversed)
 
     def hand_card(card, mine)
       return { hidden: true } unless mine || card[:public]

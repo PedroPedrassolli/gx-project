@@ -5,6 +5,7 @@ module Duel
     RETRY = 1
     HINT = 2
     WIN = 5
+    REVERSE_DECK = 37
     NEW_TURN = 40
     NEW_PHASE = 41
     DRAW = 90

@@ -140,6 +140,27 @@ test("mostra os dois lados da mesa, escondendo o que é do outro", async ({ page
   await expectAccessible(page);
 });
 
+test("com o Deck virado (Convulsion of Nature), o monte mostra a carta do topo para os dois", async ({
+  page,
+}) => {
+  const match = await mockMatch(page);
+  const reversed = structuredClone(STATE);
+  reversed.view.sides = reversed.view.sides.map((side) => ({ ...side, deck_top: 46986414 }));
+  match.set(reversed);
+  await page.goto("/duelo/5");
+
+  const deck = page.getByRole("group", {
+    name: "Deck de Syrus, 31 cartas, virado com a face para cima: Mago Negro no topo",
+  });
+  await expect(deck.locator("img")).toHaveAttribute("src", /46986414/);
+  await expect(
+    page.getByRole("group", {
+      name: "Seu deck, 30 cartas, virado com a face para cima: Mago Negro no topo",
+    }),
+  ).toBeVisible();
+  await expectAccessible(page);
+});
+
 test("clicar numa carta mostra o detalhe dela", async ({ page }) => {
   await mockMatch(page);
   await page.goto("/duelo/5");

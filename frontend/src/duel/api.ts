@@ -19,6 +19,7 @@ export type Side = {
   team: number;
   lp: number;
   deck: number;
+  deck_top?: number;
   extra: number;
   hand: HandCard[];
   monsters: (FieldCard | null)[];
