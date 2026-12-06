@@ -14,7 +14,6 @@ import { App } from "./App.tsx";
 import { Layout, NotFound } from "./Layout.tsx";
 import { catalogQuery, restoreCatalog } from "./catalog/data.ts";
 import { ApiError } from "./api.ts";
-import { SESSION_KEY } from "./account/session.ts";
 import { recordPageErrors } from "./report/collect.ts";
 import { watchInstall } from "./install/install.ts";
 import { ErrorBoundary } from "./report/ErrorBoundary.tsx";
@@ -24,6 +23,7 @@ import { ErrorBoundary } from "./report/ErrorBoundary.tsx";
 import "@fontsource-variable/hanken-grotesk/wght.css";
 import "@fontsource-variable/oxanium/index.css";
 import "./styles.css";
+import { queryKeys } from "./queryKeys.ts";
 
 // Cada página vira um arquivo JS baixado só quando a pessoa abre: a página inicial não
 // carrega o código do catálogo nem do Deck Edit. O Layout mostra "Carregando…" enquanto isso.
@@ -109,7 +109,7 @@ const queryClient = new QueryClient({
   mutationCache: new MutationCache({
     onError: (error) => {
       if (error instanceof ApiError && error.status === 503) {
-        void queryClient.invalidateQueries({ queryKey: SESSION_KEY });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.session });
       }
     },
   }),

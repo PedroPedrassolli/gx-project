@@ -1,6 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
-import { request } from "./api.ts";
 import { useSession } from "./account/session.ts";
 import { CardImage } from "./catalog/CardImage.tsx";
 import type { CardSummary } from "./catalog/cards.ts";
@@ -10,10 +8,9 @@ import { useCollection } from "./collection/api.ts";
 import { useShop } from "./shop/api.ts";
 import { currentPhase, PHASES } from "./roadmap.ts";
 import { InstallApp } from "./install/InstallApp.tsx";
+import { useChallenges } from "./challenges/api.ts";
 
 type Duel = { match_id: number; room_code: string | null };
-type ChallengeCount = { done: number; total: number };
-
 // Início (ADR 0015). Com conta, a próxima ação vem primeiro (o duelo em andamento ou o próximo
 // personagem) e depois o progresso: coleção, desafios e a loja. Sem conta, o que é o jogo e
 // como começar.
@@ -34,10 +31,7 @@ export function App() {
 function PlayerHome({ nickname, duel }: { nickname: string; duel: Duel | null }) {
   const characters = useCharacters(!duel);
   const collection = useCollection(true);
-  const challenges = useQuery({
-    queryKey: ["challenges"],
-    queryFn: async () => (await request<{ data: ChallengeCount }>("GET", "/api/challenges")).data,
-  });
+  const challenges = useChallenges(true);
   const shop = useShop(true);
   const total = collection.data?.meta.total;
   const newPacks = shop.data?.packs.filter((pack) => pack.new).length ?? 0;

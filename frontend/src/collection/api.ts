@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { request } from "../api.ts";
+import { queryKeys } from "../queryKeys.ts";
 
 // Coleção do jogador pela API (escopo 3.2): as cartas, com quantidade e data de obtenção,
 // e quanto do pool e de cada pacote ele já tem.
@@ -10,14 +11,12 @@ export type Collection = {
   meta: { total: Progress; packs: (Progress & { id: number })[] };
 };
 
-const collectionKey = ["collection"];
-
 // Marca como vistas essas cartas (sem a lista, todas). A tela muda na hora; se o servidor
 // recusar, a coleção é buscada de novo.
 export function useMarkSeen() {
   const client = useQueryClient();
   return (cardIds?: number[]) => {
-    client.setQueryData<Collection>(collectionKey, (old) =>
+    client.setQueryData<Collection>(queryKeys.collection, (old) =>
       old
         ? {
             ...old,
@@ -28,14 +27,14 @@ export function useMarkSeen() {
         : old,
     );
     request("POST", "/api/collection/seen", cardIds ? { card_ids: cardIds } : {}).catch(() =>
-      client.invalidateQueries({ queryKey: collectionKey }),
+      client.invalidateQueries({ queryKey: queryKeys.collection }),
     );
   };
 }
 
 export function useCollection(enabled: boolean) {
   return useQuery({
-    queryKey: collectionKey,
+    queryKey: queryKeys.collection,
     queryFn: () => request<Collection>("GET", "/api/collection"),
     enabled,
   });

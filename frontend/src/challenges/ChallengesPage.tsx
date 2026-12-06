@@ -3,9 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useSession } from "../account/session.ts";
 import { request } from "../api.ts";
 import { LoadError, SignInFirst } from "../PageNotice.tsx";
+import { queryKeys } from "../queryKeys.ts";
+import { useChallenges } from "./api.ts";
 
-type Challenge = { number: number; label: string; done: boolean; possible: boolean };
-type Challenges = { done: number; total: number; challenges: Challenge[] };
 type Mission = {
   id: string;
   name: string;
@@ -25,14 +25,10 @@ export function ChallengesPage() {
   const session = useSession();
   const user = session.data?.user;
   const [onlyMissing, setOnlyMissing] = useState(false);
-  const challenges = useQuery({
-    queryKey: ["challenges"],
-    queryFn: async () => (await request<{ data: Challenges }>("GET", "/api/challenges")).data,
-    enabled: Boolean(user),
-  });
+  const challenges = useChallenges(Boolean(user));
 
   const missions = useQuery({
-    queryKey: ["missions"],
+    queryKey: queryKeys.missions,
     queryFn: async () => (await request<{ data: Mission[] }>("GET", "/api/missions")).data,
     enabled: Boolean(user),
   });

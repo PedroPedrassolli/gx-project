@@ -5,7 +5,6 @@ import { LoadError, PageNotice } from "../PageNotice.tsx";
 import { REASONS, reasonLabel } from "../report/reasons.ts";
 import { AdminNav, AdminOnly } from "./AdminPages.tsx";
 import {
-  bugReportKey,
   updateBugReport,
   useBugReport,
   useBugReports,
@@ -15,6 +14,7 @@ import {
 } from "./api.ts";
 import { moment } from "../dates.ts";
 import { issueMarkdown, reportChange, STATES } from "./format.ts";
+import { queryKeys } from "../queryKeys.ts";
 
 const ADMIN_NOTE_LIMIT = 2000;
 
@@ -204,8 +204,8 @@ function ReportView({ report }: { report: BugReportDetail }) {
   const save = useMutation({
     mutationFn: () => updateBugReport(report.id, { state, admin_note: note }),
     onSuccess: (saved) => {
-      client.setQueryData(bugReportKey(String(report.id)), saved);
-      void client.invalidateQueries({ queryKey: ["admin", "bug_reports"] });
+      client.setQueryData(queryKeys.admin.report(String(report.id)), saved);
+      void client.invalidateQueries({ queryKey: queryKeys.admin.reports });
     },
   });
   const markdown = issueMarkdown(report, location.origin);

@@ -7,8 +7,9 @@ import { CardTile } from "../catalog/parts.tsx";
 import { useCatalog } from "../catalog/data.ts";
 import { useCardLanguage } from "../catalog/language.ts";
 import { LoadError, SignInFirst } from "../PageNotice.tsx";
-import { converterKey, convertCards, useConverter, useConverterGroup, useRetryKey } from "./api.ts";
+import { convertCards, useConverter, useConverterGroup, useRetryKey } from "./api.ts";
 import { FeaturedCard } from "./Featured.tsx";
+import { queryKeys } from "../queryKeys.ts";
 
 // O conversor de cartas (escopo 3.4; GXP-90): o jogador escolhe de 10 a 99 cópias repetidas
 // e troca por 1 carta sorteada do grupo dessa quantidade. Só aparecem as cópias que dá para
@@ -28,7 +29,7 @@ export function ConverterPage() {
     onSuccess: () => {
       conversionKey.done();
       setChosen({});
-      for (const key of [converterKey, ["collection"]]) {
+      for (const key of [queryKeys.converter, queryKeys.collection]) {
         client.invalidateQueries({ queryKey: key });
       }
     },

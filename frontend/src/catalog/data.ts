@@ -4,6 +4,7 @@ import { request } from "../api.ts";
 import { type CardDetail, type CardSummary, type Pack } from "./cards.ts";
 import { readStored, writeStored } from "./stored.ts";
 import { noteCatalogVersion } from "../report/journal.ts";
+import { queryKeys } from "../queryKeys.ts";
 
 // Dados do catálogo pela API (ADR 0007), guardados pelo TanStack Query: o catálogo, a
 // coleção e o Deck Edit usam as mesmas cartas sem buscar de novo.
@@ -30,7 +31,7 @@ function buildCatalog(cards: CardSummary[], packs: Pack[]) {
 
 // gcTime infinito: o catálogo fica na memória a visita inteira, mesmo nas telas que não o usam.
 export const catalogQuery = queryOptions({
-  queryKey: ["catalog"],
+  queryKey: queryKeys.catalog,
   queryFn: async () => {
     const [catalog, packs] = await Promise.all([
       request<{ data: CardSummary[]; meta?: { version?: string } }>("GET", "/api/cards"),
@@ -46,7 +47,7 @@ export const catalogQuery = queryOptions({
 });
 
 export const packsQuery = queryOptions({
-  queryKey: ["packs"],
+  queryKey: queryKeys.packs,
   queryFn: () => data<Pack[]>("/api/packs"),
   staleTime: HOUR,
 });
@@ -75,7 +76,7 @@ export const NO_PACKS = new Map<number, string>();
 // Raridade de cada carta no pacote escolhido ("" = nenhum pacote).
 export function usePackRarities(pack: string) {
   return useQuery({
-    queryKey: ["pack", pack],
+    queryKey: queryKeys.pack(pack),
     queryFn: async () => {
       const cards = await data<CardSummary[]>(`/api/cards?pack=${pack}`);
       return new Map(cards.map((card) => [card.id, card.rarity ?? ""]));
@@ -95,7 +96,7 @@ function buildDetails(extras: Record<string, CardExtra>) {
 
 // O detalhe de todas as cartas num pedido só (GXP-121), com cache na CDN como o catálogo.
 const detailsQuery = queryOptions({
-  queryKey: ["card-details"],
+  queryKey: queryKeys.cardDetails,
   queryFn: async () => {
     const extras = await data<Record<string, CardExtra>>("/api/cards/details", "low");
     writeStored(STORED_DETAILS, extras);
@@ -136,7 +137,7 @@ function restoreDetails(client: QueryClient) {
 // A carta sozinha: o plano B enquanto o pedido de todas não chegou (a primeira visita).
 const cardDetailQuery = (id: number) =>
   queryOptions({
-    queryKey: ["card", id],
+    queryKey: queryKeys.card(id),
     queryFn: () => data<CardDetail>(`/api/cards/${id}`),
     retry: 2,
     staleTime: HOUR,

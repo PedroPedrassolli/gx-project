@@ -13,6 +13,7 @@ import { PhaseTrack } from "./PhaseTrack.tsx";
 import { DuelDetail } from "./DuelDetail.tsx";
 import { withEngineCards } from "./engineCards.ts";
 import { ChainStack, DuelLog } from "./DuelSide.tsx";
+import { queryKeys } from "../queryKeys.ts";
 
 // Replay do duelo (escopo 3.7): um turno por vez, a mesa de quem assiste depois de cada lance
 // e o histórico do turno até ali. "Reproduzir" passa sozinho; "Pausar" para.
@@ -45,7 +46,7 @@ export function ReplayPage() {
   const [playing, setPlaying] = useState(false);
   const [stepMs, setStepMs] = useState(NORMAL_STEP_MS);
   const replay = useQuery({
-    queryKey: ["replay", id, turn, side],
+    queryKey: queryKeys.replay(id, turn, side),
     queryFn: async () => {
       const params = new URLSearchParams({ turn: String(turn), ...(side && { team: side }) });
       return (await request<{ data: ReplayTurn }>("GET", `/api/matches/${id}/replay?${params}`))

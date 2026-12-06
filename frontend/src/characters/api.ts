@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { request } from "../api.ts";
+import { queryKeys } from "../queryKeys.ts";
 
 // Duelos contra personagens (escopo 3.10; ADR 0013): a lista na ordem de liberar, com o que o
 // jogador já venceu, e o começo do duelo.
@@ -20,8 +21,6 @@ export type Character = {
 };
 export type Characters = { characters: Character[] };
 
-export const charactersKey = ["characters"];
-
 // O próximo desafiante: o primeiro liberado que o jogador ainda não venceu (a lista já vem na
 // ordem da escada). Sem nenhum, ele venceu todos.
 export function nextCharacter(characters: Character[]) {
@@ -30,7 +29,7 @@ export function nextCharacter(characters: Character[]) {
 
 export function useCharacters(enabled: boolean) {
   return useQuery({
-    queryKey: charactersKey,
+    queryKey: queryKeys.characters,
     queryFn: async () => (await request<{ data: Characters }>("GET", "/api/characters")).data,
     enabled,
   });

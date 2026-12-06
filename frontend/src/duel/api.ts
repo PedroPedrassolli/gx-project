@@ -3,6 +3,7 @@ import { request } from "../api.ts";
 import type { CardDetail } from "../catalog/cards.ts";
 import type { ChainMode } from "./chainSetting.ts";
 import { POLL_MS, type RealtimeMode } from "../realtime/useRealtime.ts";
+import { queryKeys } from "../queryKeys.ts";
 
 // A partida pela API (ADR 0011). A mesa vem pronta do servidor, já sem o que o jogador não
 // pode ver: a tela só desenha. Carta sem "code" está virada para baixo (ou é do outro).
@@ -113,13 +114,11 @@ export type MatchState = {
   frames?: Frame[];
 };
 
-export const matchKey = (id: string) => ["match", id];
-
 // Ao vivo, a mesa muda pelos avisos (duel.updated) e confere de vez em quando; sem tempo
 // real, consulta a cada POLL_MS.
 export function useMatch(id: string, mode: RealtimeMode, enabled: boolean) {
   return useQuery({
-    queryKey: matchKey(id),
+    queryKey: queryKeys.match(id),
     queryFn: async () => (await request<{ data: MatchState }>("GET", `/api/matches/${id}`)).data,
     // Com o prazo vencido, consulta logo: é a consulta que encerra a partida no servidor.
     refetchInterval: (query) => {

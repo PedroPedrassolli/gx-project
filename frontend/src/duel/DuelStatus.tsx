@@ -5,10 +5,11 @@ import { ApiError } from "../api.ts";
 import { displayName } from "../catalog/cards.ts";
 import { useCardLanguage } from "../catalog/language.ts";
 import { Thumb } from "../catalog/parts.tsx";
-import { roomAction, roomKey } from "../rooms/api.ts";
+import { roomAction } from "../rooms/api.ts";
 import type { MatchState, RewardLine, Rewards } from "./api.ts";
 import { clock } from "./time.ts";
 import { formatNumber } from "../format.ts";
+import { queryKeys } from "../queryKeys.ts";
 
 // A barra do duelo, em cima da mesa (GXP-99): de quem é a vez e quanto tempo falta (escopo
 // 3.7), os botões (frases, mais e desistir) e, no fim, o resultado num modal, com o caminho
@@ -322,7 +323,7 @@ function BackToRoom({ code, matchId }: { code?: string | null; matchId: number }
   const rematch = useMutation({
     mutationFn: () => roomAction(code ?? "", "ready", { ready: true }),
     onSuccess: (room) => {
-      if (room) client.setQueryData(roomKey(room.code), room);
+      if (room) client.setQueryData(queryKeys.room(room.code), room);
       navigate(`/salas/${code}`);
     },
   });

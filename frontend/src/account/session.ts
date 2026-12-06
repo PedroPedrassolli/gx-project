@@ -1,20 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getSession, request, type User } from "../api.ts";
-import { forgetPersonalData, isPersonalQuery } from "../browserData.ts";
+import { forgetPersonalData } from "../browserData.ts";
+import { isPersonalQuery, queryKeys } from "../queryKeys.ts";
 
 // A sessão (quem está logado e o token CSRF) fica guardada pelo TanStack Query: todas as
 // telas leem dela, e entrar ou sair manda buscar de novo.
-export const SESSION_KEY = ["session"];
-
 export function useSession() {
-  return useQuery({ queryKey: SESSION_KEY, queryFn: getSession, staleTime: 5 * 60 * 1000 });
+  return useQuery({ queryKey: queryKeys.session, queryFn: getSession, staleTime: 5 * 60 * 1000 });
 }
 
 function useRefreshSession() {
   const client = useQueryClient();
   return () => {
     client.removeQueries({ predicate: (query) => isPersonalQuery(query.queryKey) });
-    return client.invalidateQueries({ queryKey: SESSION_KEY });
+    return client.invalidateQueries({ queryKey: queryKeys.session });
   };
 }
 
