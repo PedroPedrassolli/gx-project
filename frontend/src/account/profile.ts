@@ -77,5 +77,5 @@ export function levelProgress(next: Profile["next_level"]) {
   if (!next) return null;
   const span = next.to - next.from;
   const done = Math.min(Math.max(next.earned - next.from, 0), span);
-  return { done, span, missing: span - done };
+  return { done, span, missing: Math.max(next.to - next.earned, 0) };
 }

@@ -36,11 +36,10 @@ class Economy::DuelRewardsTest < ActiveSupport::TestCase
     assert_equal({ "prize" => 300, "win_prize" => 200, "level" => 2, "turns" => 12, "network_win" => 50, "duelist" => 90,
                    "no_spells" => 15, "no_traps" => 15, "no_special" => 10 },
                  won["lines"].to_h { |line| line.values_at("key", "dp") })
-    assert_equal [ 894, [], 894, 3 ], won.values_at("total", "cuts", "balance", "level")
+    assert_equal [ 694, [], 694, 1 ], won.values_at("total", "cuts", "balance", "level")
     assert_equal({ "prize" => 300, "level" => 2, "loss" => 10, "turns" => 6 }, rewards(syrus, played)["lines"].to_h { |line| line.values_at("key", "dp") })
-    assert_equal [ 418, 418, 2 ], rewards(syrus, played).values_at("total", "balance", "level")
-    assert_equal [ [ "duel", "partida:#{played.id}", 694 ], [ "level_up", "nivel:3", 200 ] ],
-                 jaden.dp_transactions.order(:id).map { |line| [ line.reason, line.key, line.amount ] }
+    assert_equal [ 318, 318, 1 ], rewards(syrus, played).values_at("total", "balance", "level")
+    assert_equal [ [ "duel", "partida:#{played.id}", 694 ] ], jaden.dp_transactions.order(:id).map { |line| [ line.reason, line.key, line.amount ] }
   end
 
   it "contra o computador: o bônus do personagem na vitória; desistir paga como duelo curto" do
@@ -86,13 +85,22 @@ class Economy::DuelRewardsTest < ActiveSupport::TestCase
     assert_equal [ [], data["lines"].sum { |line| line["dp"] } ], [ data["cuts"], data["total"] - data["level_ups"].sum { |line| line["dp"] } ]
   end
 
-  it "o DP de duelo sobe o nível, cada nível novo paga 100, e esse DP não conta para o nível" do
-    jaden.update!(dp_earned: 290)
+  it "o DP de duelo sobe o nível a cada 1.200, cada nível novo paga 100, e esse DP não conta para o nível" do
+    jaden.update!(dp_earned: 2_300)
     played = match
     surrender(played)
 
-    assert_equal [ { "key" => "level_up", "label" => "Subiu para o nível 4", "dp" => 300 } ], rewards(jaden, played)["level_ups"]
-    assert_equal [ 994, 4, 994, 984 ], [ rewards(jaden, played)["total"], jaden.reload.level, Economy::Ledger.balance(jaden), jaden.dp_earned ]
+    assert_equal [ { "key" => "level_up", "label" => "Subiu para o nível 3", "dp" => 200 } ], rewards(jaden, played)["level_ups"]
+    assert_equal [ 894, 3, 894, 2_994 ], [ rewards(jaden, played)["total"], jaden.reload.level, Economy::Ledger.balance(jaden), jaden.dp_earned ]
+  end
+
+  it "quem está acima da curva não desce de nível e volta a subir quando o DP alcança" do
+    syrus.update!(level: 20, dp_earned: 6_000)
+    jaden.update!(level: 20, dp_earned: 23_500)
+    surrender(match)
+
+    assert_equal [ 20, 21 ], [ syrus.reload.level, jaden.reload.level ]
+    assert_equal [ [], [ "Subiu para o nível 21" ] ], [ syrus, jaden ].map { |user| rewards(user, Match.last)["level_ups"].pluck("label") }
   end
 
   it "as contas do duelo viram bônus, com o nome das cartas invocadas e usadas" do
@@ -153,6 +161,6 @@ class Economy::DuelRewardsTest < ActiveSupport::TestCase
     surrender(played)
 
     assert_nil played.players.find_by(team: 1).rewards
-    assert_equal 894, rewards(jaden, played)["total"]
+    assert_equal 694, rewards(jaden, played)["total"]
   end
 end

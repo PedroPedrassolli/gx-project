@@ -25,7 +25,7 @@ class Api::MeProfileTest < ActionDispatch::IntegrationTest
     get profile_api_me_path, as: :json
 
     assert_equal [ "Jaden", nil, 1, 0, jaden.created_at.as_json ], data.values_at("nickname", "avatar", "level", "dp", "member_since")
-    assert_equal({ "earned" => 0, "from" => 0, "to" => 300 }, data["next_level"])
+    assert_equal({ "earned" => 0, "from" => 0, "to" => 1_200 }, data["next_level"])
     assert_equal({ "player" => { "wins" => 0, "losses" => 0, "draws" => 0 }, "character" => { "wins" => 0, "losses" => 0, "draws" => 0 },
                    "surrenders" => 0, "streak" => 0, "best_streak" => 0 }, data["record"])
     assert_equal [ 0, Characters::Roster.all.size, [] ], data["characters"].values_at("beaten", "total", "cards")
@@ -46,7 +46,7 @@ class Api::MeProfileTest < ActionDispatch::IntegrationTest
     get profile_api_me_path, as: :json
 
     assert_equal({ "key" => "character:chumley", "image" => oz.image_code }, data["avatar"])
-    assert_equal({ "earned" => 700, "from" => 600, "to" => 900 }, data["next_level"])
+    assert_equal({ "earned" => 700, "from" => 2_400, "to" => 3_600 }, data["next_level"])
     assert_equal [ { "wins" => 3, "losses" => 1, "draws" => 0 }, { "wins" => 2, "losses" => 0, "draws" => 0 }, 1, 2, 3 ],
                  data["record"].values_at("player", "character", "surrenders", "streak", "best_streak")
     assert_equal [ 1, [ { "name" => "Master of Oz", "image" => oz.image_code } ] ], data["characters"].values_at("beaten", "cards")
