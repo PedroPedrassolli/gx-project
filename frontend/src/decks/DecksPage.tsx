@@ -53,7 +53,7 @@ export function DecksPage() {
 
   if (user && decks.isPending) {
     return (
-      <main className="page">
+      <main className="page decks-page">
         <h1>Decks</h1>
         <p role="status">Carregando os decks…</p>
       </main>
@@ -61,7 +61,7 @@ export function DecksPage() {
   }
 
   return (
-    <main className="page">
+    <main className="page decks-page">
       <h1>Decks</h1>
       {failure && (
         <p role="alert" className="form-error">

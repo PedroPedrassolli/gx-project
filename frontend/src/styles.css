@@ -110,6 +110,10 @@ h2 {
   max-width: 54rem;
 }
 
+.page.play {
+  max-width: 64rem;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -1509,8 +1513,17 @@ input[type="file"]::file-selector-button {
   cursor: pointer;
 }
 
+.decks-page {
+  max-width: 64rem;
+
+  .form {
+    max-width: 28rem;
+  }
+}
+
 .deck-list {
   display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
   gap: 0.5rem;
   padding: 0;
   list-style: none;
@@ -2081,6 +2094,10 @@ html:has(.deck-bar) {
   margin: 0.75rem 0;
   padding: 0;
   list-style: none;
+
+  @media (width >= 56rem) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .room-card {
@@ -2482,11 +2499,26 @@ html:has(.deck-bar) {
   }
 }
 
+.challenges-page {
+  max-width: 72rem;
+
+  > p,
+  .hint {
+    max-width: 44rem;
+  }
+}
+
 .challenges {
   padding-left: 2.25rem;
+
+  @media (width >= 64rem) {
+    columns: 2;
+    column-gap: 3.5rem;
+  }
 }
 
 .challenges li {
+  break-inside: avoid;
   padding: 0.35rem 0;
   border-bottom: 1px solid var(--color-border);
   color: var(--color-muted);
@@ -4919,7 +4951,23 @@ button.pile-card {
 }
 
 .profile-page {
-  max-width: 48rem;
+  max-width: 72rem;
+
+  @media (width >= 64rem) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 3rem;
+    align-content: start;
+    align-items: start;
+
+    > * {
+      grid-column: 1 / -1;
+    }
+
+    > .profile-section {
+      grid-column: auto;
+    }
+  }
 }
 
 .profile-more {
@@ -5041,7 +5089,7 @@ button.pile-card {
 }
 
 .replays-page {
-  max-width: 48rem;
+  max-width: 64rem;
 }
 
 .replay-filters {
@@ -5095,6 +5143,14 @@ button.pile-card {
   .cta {
     grid-column: 1 / -1;
     justify-self: start;
+  }
+
+  @media (width >= 40rem) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+
+    .cta {
+      grid-column: auto;
+    }
   }
 }
 
