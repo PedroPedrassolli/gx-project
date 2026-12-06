@@ -214,17 +214,17 @@ React (Vercel) ──HTTP /api──▶ Rails 8 API (container na Vercel) ──
 ```
 - **Imagens das cartas:** Cloudflare Pages, direto para o navegador (ADR 0004).
 - **Mesmo domínio:** o `vercel.json` repassa `/api/*` para o Rails, então o cookie de sessão é do próprio site.
-- **Sem worker:** o timeout é cobrado pelo oponente (o front dele chama a API depois do prazo); limpezas rodam numa Action agendada. Contra personagem, o computador responde na mesma requisição do jogador.
+- **Sem worker:** o prazo vencido é cobrado na consulta seguinte à partida (a tela de quem espera consulta a API, e o `Matches::Clock` encerra quem estourou); as limpezas (salas e partidas abandonadas, reports antigos) rodam junto de outra ação, ao começar um duelo ou mandar um report. Contra personagem, o computador responde na mesma requisição do jogador.
 
 ### 5.2 Módulos do backend (POROs simples, um por arquivo)
-- **Contas:** `Accounts` (cadastro, sessão, verificação, LGPD, idade); `Social` (amigos, bloqueio, denúncia).
-- **Cartas e decks:** `Catalog` (cartas, pacotes, banlists, grupos do conversor, deck inicial, desafios e tabela de bônus; dados versionados em `db/seeds/*.yml`); `Decks` (`DeckValidator`, importação/exportação).
-- **Economia:** `Economy::Ledger` (débito e crédito atômicos); `BonusCalculator` (puro: estatísticas → linhas de bônus); `LevelService`; `ChallengeEvaluator`; `AntiFarm`.
-- **Loja:** `Shop::Availability` (dia, nível, %, código, desafio); `Shop::PackOpener` (sorteio com semente); `Shop::Converter`.
-- **Partidas:** `Rooms` e `Matches`; contra personagem, um jogador que responde pela engine (F5).
-- **Duelo:** `Duel::Engine` (wrapper FFI); `Duel::Session` (reconstrói pelo replay; cache LRU no processo); `Duel::MessageParser` (bytes → eventos tipados); `Duel::ViewProjector` (visão por jogador); `Duel::ResponseGuard` (sequência e formato); `Duel::StatsCollector` (alimenta bônus e desafios); `Duel::Timeouts`.
-- **Realtime:** interface `Publisher` com `AblyPublisher` (produção) e `MemoryPublisher` (dev e CI), e o endpoint de token.
-- **Ops:** reports de problema → admin e aviso no Slack (ADR 0017); tarefas de limpeza.
+- **Contas:** `Accounts` (cadastro, faixa de idade, filtro de apelido, e-mails, perfil, avatar, exportação dos dados pela LGPD). O social (amigos, bloqueio, denúncia) ficou para depois da F7.
+- **Cartas e decks:** `Catalog` (`Importer` grava no banco os YAML de `db/seeds/jogo`; `Snapshot` serve cartas, pacotes e banlist); `Decks` (`Validator`, `Editor`, importação e exportação em `.ydk` e texto, deck inicial, receitas dos personagens); `Collections` (progresso da coleção).
+- **Economia:** `Economy::Ledger` (débito e crédito atômicos); `BonusCalculator` (estatísticas → linhas de bônus); `Level`; `Challenges` e `ChallengeProgress`; `Missions`; `DuelRewards`; `AntiFarm`.
+- **Loja:** `Shop::Availability` (dia, nível, %, código, desafio); `Shop::Purchase` e `Shop::Draw` (sorteio com semente); `Shop::Code`; `Shop::Converter`.
+- **Partidas:** `Rooms` (`Opening`, `Departure`, `Broadcast`, `View`, `Cleanup`) e `Matches` (`Start`, `Game`, `Clock`, `AutoPlace`, `Replay`, `Frames`, `Listing`, `Cleanup`); contra personagem, `Characters` e `Bots::Player`, que responde pela engine.
+- **Duelo:** `Duel::Engine` (wrapper FFI, em `Duel::Native`); `Duel::Session` (reconstrói pelo replay, com as engines quentes no `Duel::EngineCache`); `Duel::MessageParser` e `Duel::Events` (bytes → eventos); `Duel::View` (visão por jogador); `Duel::ResponseEncoder` (resposta → bytes); `Duel::Stats` (alimenta bônus e desafios); `Duel::HealthCheck` (o `/up/engine`).
+- **Realtime:** `Realtime::Publisher` (manda depois do commit) com `AblyPublisher` (produção) e `MemoryPublisher` (dev e CI), e o `TokenRequest` do endpoint de token.
+- **Ops:** reports de problema → admin e aviso no Slack (`BugReports`, ADR 0017); `Admin`; os valores do jogo no admin (`GameSettings`); o fechamento da API de dados do Supabase (`banco:fechar_api`).
 
 ### 5.3 Engine
 - Fonte: `ygopro-core` do Project Ignis (fork do edo9300) + `CardScripts`, fixados num commit e compilados no `Dockerfile.vercel`. O banco das cartas da engine (`BabelCDB`, em SQLite) entra junto, só como referência (ver o ADR da engine).
@@ -235,36 +235,36 @@ React (Vercel) ──HTTP /api──▶ Rails 8 API (container na Vercel) ──
 - Perguntas da engine que viram prompt na tela (lista fechada pelo header fixado): `SELECT_IDLECMD`, `SELECT_BATTLECMD`, `SELECT_CHAIN`, `SELECT_EFFECTYN`, `SELECT_YESNO`, `SELECT_OPTION`, `SELECT_CARD`, `SELECT_UNSELECT_CARD`, `SELECT_TRIBUTE`, `SELECT_SUM`, `SELECT_PLACE`, `SELECT_DISFIELD`, `SELECT_POSITION`, `SELECT_COUNTER`, `SORT_CARD`, `SORT_CHAIN`, `ANNOUNCE_RACE`, `ANNOUNCE_ATTRIB`, `ANNOUNCE_CARD`, `ANNOUNCE_NUMBER`, `ROCK_PAPER_SCISSORS`.
 
 ### 5.4 Fluxo de uma ação
-1. O front envia `POST /api/matches/:id/responses` com `{seq, resposta}`.
-2. O Rails trava a partida (`SELECT … FOR UPDATE`) e confere o `seq`.
-3. `Duel::Session` reconstrói o duelo (ou usa o cache), aplica a resposta e processa até a próxima pergunta.
-4. A resposta é gravada em `match_responses`. O `ViewProjector` gera a visão de cada jogador, e o `Publisher` manda **uma mensagem por jogador** com os eventos agrupados.
+1. O front envia `POST /api/matches/:id/responses` com `{seq, response}`.
+2. O Rails trava a partida (`SELECT … FOR UPDATE`) e confere o `seq` (quantas respostas já foram gravadas).
+3. `Duel::Session` reconstrói o duelo (ou pega a engine quente do `EngineCache`), aplica a resposta e processa até a próxima pergunta.
+4. A resposta é gravada em `match_responses`. O `Duel::View` gera a visão de cada jogador, e o `Realtime::Publisher` manda, depois do commit, **uma mensagem por jogador** (`duel.updated`, com o estado inteiro).
 5. Se o duelo acabou, os bônus, o nível, os desafios e o DP são calculados e creditados numa transação.
 
 ### 5.5 Contrato do realtime
 - Um canal por jogador: `private:user:{id}`. O token do Ably, emitido pelo Rails, só permite assinar esse canal.
-- Eventos: `room.updated`, `invite.received`; `duel.delta` (`seq`, `events[]`, `prompt?`, `timers`); `duel.ended` (resultado + bônus).
-- Se faltar um `seq` no meio, o front chama `GET /api/matches/:id/state` e continua de lá.
-- O cliente só abre a conexão dentro de sala ou duelo, e fecha depois de 2 min com a aba oculta. Se o Ably estourar o limite, o front cai para polling a cada 2 s.
+- Eventos: `room.updated`, `room.kicked`, `room.closed` e `match.started` (sala); `duel.updated` (o estado inteiro da partida para aquele jogador, com o `seq`, a pergunta e os prazos; no fim, o resultado e os bônus) e `duel.emote` (frase da mesa).
+- Cada evento traz o estado inteiro: o front troca o cache da partida pelo que chegou, sem buraco de `seq` para recuperar.
+- O cliente só abre a conexão dentro de sala ou duelo, e fecha depois de 2 min com a aba oculta (o plano grátis do Ably tem 200 conexões ao mesmo tempo). Sem o tempo real, a tela consulta a API a cada 2 s.
 
 ### 5.6 API (REST JSON, prefixo `/api`)
-- **Contas:** `session`, `registrations`, `passwords`, `me` (+ `export`, `destroy`).
-- **Social:** `friends`, `blocks`, `reports`.
-- **Cartas e decks:** `cards` (com busca e filtros), `collection`, `decks` (CRUD + `validate`, `import`, `export`).
-- **Loja:** `shop/packs` (disponibilidade de hoje), `shop/purchases`, `shop/codes`, `converter`.
-- **Partidas:** `queue` (entrar, sair); `rooms` (CRUD, `join`, `ready`, `kick`); `matches/:id` (`state`, `responses`, `timeout_claim`, `surrender`, `side_deck`, `replay`).
-- **Outros:** `realtime/token`, `challenges`, `bug_reports`, `profile/:apelido`, `admin/*`.
+- **Contas:** `session`, `registrations`, `email_verification`, `password`, `me` (`export`, `profile`, `avatar`, `dp` e a exclusão da conta).
+- **Cartas e decks:** `cards` (+ `details`, os textos), `packs`, `banlists` (o catálogo inteiro, com cache na CDN: ADR 0007), `collection` (+ `seen`), `decks` (CRUD + `validate`, `import`, `export`).
+- **Loja:** `shop` (o que está à venda hoje, `purchases`, `codes`, `seen`, `converter`, `converter/groups/:amount`, `conversions`).
+- **Partidas:** `rooms` (lista, criar, `join`, `leave`, `ready`, `hand`, `first`, `kick`); `matches` (a lista dos replays, o estado, `responses`, `surrender`, `emotes`, `settings`, `replay`); `characters` (`duels`, `recipe`).
+- **Outros:** `realtime/token`, `challenges`, `missions`, `bug_reports`, `admin/*` (`users` com `ban`, `unban` e `dp`; `matches/:id/finish`; `actions`; `bug_reports`; `settings`; `confirmation`).
 
 ### 5.7 Modelo de dados
-- **Contas:** `users` (email, apelido, faixa_idade, nível, dp_ganho_total, role, banned_at); `friendships`, `blocks`, `reports`.
-- **Catálogo:** `cards` (passcode, nomes, textos, tipo, atributo, raça, nível, atk, def, flags); `packs` (nome, preço, regra_disponibilidade jsonb, ordem); `pack_cards` (raridade, peso); `banlists` + `banlist_entries`; `converter_groups` + `converter_group_cards`; `challenges`, `bonus_rules` (seed YAML).
-- **Coleção:** `collections` (user, card, qtd, obtida_em); `decks` + `deck_cards` (secao main/extra, destiny bool); `user_challenges`.
-- **Economia:** `dp_transactions` (motivo, valor, saldo_apos, ref polimórfica), `pack_openings` (semente, cartas).
-- **Partidas:** `rooms` (código, pública, modo, formato, opções jsonb); `queue_entries`; `matches` (sala, modo, formato, semente, status, vencedor, duel_no, iniciado/terminado); `match_players` (time, posição, deck snapshot jsonb); `match_responses` (seq, player, bytes); `match_stats` (jsonb por jogador).
+- **Contas:** `users` (e-mail, apelido, faixa de idade, nível, DP ganho, papel, banimento); `sessions`; `player_records` (vitórias, derrotas e empates contra jogadores e personagens, desistências); `character_wins`.
+- **Catálogo:** `cards` (passcode, nomes, textos, tipo, atributo, raça, nível, ATK, DEF); `packs` (nome, preço, regra de disponibilidade, ordem); `pack_cards` (raridade); `banlists` + `banlist_entries`; `converter_groups` + `converter_group_cards`; `game_settings` (os valores do jogo no admin). Os desafios e a tabela de bônus ficam no código (`Economy::Challenges` e `BonusCalculator`), e as missões em `db/seeds/missoes.yml`.
+- **Coleção:** `collection_cards` (jogador, carta, quantidade); `decks` + `deck_cards` (Main e Extra, Destiny); `user_challenges`, `mission_completions` e `code_unlocks`.
+- **Economia:** `dp_transactions` (`reason`, `amount`, `balance_after`, `ref` polimórfica, `key`); `pack_openings` (semente, cartas); `card_conversions`.
+- **Partidas:** `rooms` + `room_players`; `matches` (sala, semente, status, vencedor, início e fim); `match_players` (time, deck do duelo); `match_responses` (`seq`, jogador, bytes).
+- **Operação:** `bug_reports`, `admin_actions` e `solid_cache_entries` (o cache do Rails no banco).
 
 ### 5.8 Front
-- React + Vite + TypeScript. React Router. TanStack Query para os dados da API.
-- O estado do duelo fica num `useReducer` que aplica os `duel.delta` em ordem de `seq`.
+- React 19 + Vite + TypeScript, com o React Compiler. React Router (roteador de dados). TanStack Query para os dados da API.
+- O estado do duelo é o cache do TanStack Query da partida (chaves em `src/queryKeys.ts`): cada `duel.updated` e a resposta de cada jogada trazem o estado inteiro e trocam o cache.
 - Imagens: miniatura na lista, normal no campo, grande no zoom. Lazy load. As cartas do próprio deck são pré-carregadas antes do duelo.
 - Animações 2D com CSS e a Web Animations API, com controle de velocidade.
 - Ação que não faz sentido agora fica com o botão desativado (apagado) e, quando o motivo não é óbvio, ele aparece em texto ao lado: falta de DP na loja, deck incompleto na sala e contra personagem, sala cheia, 3 cópias ou seção cheia no Deck Edit, máximo do conversor, limite de 50 decks (GXP-117).

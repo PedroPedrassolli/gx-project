@@ -59,6 +59,7 @@ git clone --recurse-submodules --shallow-submodules https://github.com/PedroPedr
 cd backend
 bin/setup            # instala as gems, compila a engine e prepara o banco
 bin/rails test       # testes, com cobertura mínima de 100%
+bin/ci               # os passos do backend na CI: estilo, segurança, testes e seeds
 
 # Frontend (porta 5173; /api e /up vão para o Rails)
 cd frontend
@@ -66,6 +67,7 @@ npm ci
 npm run dev
 npm test             # testes unitários
 npm run test:e2e     # navegador + acessibilidade (axe)
+npm run build && npm run budget   # build de produção e orçamento de tamanho
 ```
 
 ## Backup do banco
@@ -88,7 +90,9 @@ pg_restore --clean --if-exists --no-owner --dbname=gx_restaurado banco.dump
 
 - [Especificação](docs/ESCOPO.md): regras do produto, arquitetura, fases e dados a levantar.
 - [Decisões (ADRs)](docs/adr/): engine, tempo real, licença, hospedagem e planos gratuitos,
-  economia, dados do jogo, API do catálogo, contas, decks, salas e partidas.
+  economia, dados do jogo, API do catálogo, contas, decks, salas, partidas, abuso,
+  personagens, textos em português, front, admin, reports de problema, perfil, instalar na
+  tela inicial, infraestrutura, código sem comentários e as convenções de código.
 - [Segredos](docs/SEGREDOS.md): onde cada um fica, como trocar e o que fazer se vazar.
 - [Segurança](SECURITY.md): como avisar de uma falha.
 
