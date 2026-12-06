@@ -11,7 +11,7 @@ export const SECTIONS: Record<Section, { title: string; min: number; max: number
   main: { title: "Main Deck", min: 40, max: 60 },
   extra: { title: "Extra Deck", min: 0, max: 15 },
 };
-export const MAX_COPIES = 3;
+const MAX_COPIES = 3;
 const BANLIST_COPIES = { forbidden: 0, limited: 1, semi_limited: 2 };
 const EXTRA_DECK_TYPES = ["Fusion", "Synchro"];
 

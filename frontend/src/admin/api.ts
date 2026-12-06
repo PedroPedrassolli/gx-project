@@ -2,7 +2,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { request } from "../api.ts";
 import type { ReportContext } from "../report/journal.ts";
 
-export type Ban = { at: string; until: string | null; reason: string };
+type Ban = { at: string; until: string | null; reason: string };
 
 export type AdminUser = {
   id: number;
@@ -32,7 +32,7 @@ export type AdminAction = {
   bug_report_id?: number | null;
 };
 
-export type AdminMatch = {
+type AdminMatch = {
   id: number;
   status: "dueling" | "finished";
   finish_reason: string | null;

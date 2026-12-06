@@ -94,7 +94,7 @@ function buildDetails(extras: Record<string, CardExtra>) {
 }
 
 // O detalhe de todas as cartas num pedido só (GXP-121), com cache na CDN como o catálogo.
-export const detailsQuery = queryOptions({
+const detailsQuery = queryOptions({
   queryKey: ["card-details"],
   queryFn: async () => {
     const extras = await data<Record<string, CardExtra>>("/api/cards/details", "low");

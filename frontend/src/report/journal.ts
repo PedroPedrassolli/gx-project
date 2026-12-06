@@ -7,7 +7,7 @@ export type FailedRequest = {
   at: string;
 };
 
-export type ConsoleError = { message: string; at: string };
+type ConsoleError = { message: string; at: string };
 
 export type DuelInfo = {
   match_id: number;

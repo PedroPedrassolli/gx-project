@@ -4,7 +4,7 @@ import type { Prompt } from "./api.ts";
 // carta (GXP-99): a carta que dá para usar brilha na mesa, e tocar nela abre as ações dela.
 // A chave da carta é "time-local-posição", a mesma das zonas da mesa (actionable.ts).
 
-export type CommandCard = {
+type CommandCard = {
   code: number;
   controller: number;
   location: number;
@@ -40,7 +40,7 @@ const BATTLE: Group[] = [
 export const isCommandPrompt = (prompt?: Prompt) =>
   prompt?.type === "select_idlecmd" || prompt?.type === "select_battlecmd";
 
-export const placeKey = (card: Pick<CommandCard, "controller" | "location" | "sequence">) =>
+const placeKey = (card: Pick<CommandCard, "controller" | "location" | "sequence">) =>
   `${card.controller}-${card.location}-${card.sequence}`;
 
 // Todas as ações sobre cartas, na ordem da pergunta (invocar, baixar, ativar...).

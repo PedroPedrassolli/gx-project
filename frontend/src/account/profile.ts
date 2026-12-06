@@ -3,7 +3,7 @@ import { request, type Avatar, type User } from "../api.ts";
 
 type Results = { wins: number; losses: number; draws: number };
 
-export type AvatarChoice = {
+type AvatarChoice = {
   key: string;
   label: string;
   unlocked: boolean;
