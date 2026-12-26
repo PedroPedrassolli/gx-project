@@ -19,22 +19,6 @@ class PlayerRecord < ApplicationRecord
     end
   end
 
-  def self.rebuild!
-    delete_all
-    against_character = MatchPlayer.where.not(character: nil).pluck(:match_id).to_set
-    rows = MatchPlayer.joins(:match).where(matches: { status: "finished" }).where.not(user_id: nil)
-                      .where(Match.arel_table[:finish_reason].is_distinct_from("admin"))
-                      .order("matches.finished_at", "matches.id")
-                      .pluck(:user_id, :team, :match_id, "matches.winner_team", "matches.finish_reason")
-    rows.group_by(&:first).each do |user_id, games|
-      record = new(user_id:)
-      games.each do |_, team, match_id, winner, reason|
-        record.add(against: against_character.include?(match_id) ? "character" : "player", **outcome(winner, reason, team))
-      end
-      record.save!
-    end
-  end
-
   def self.count_mission!(user, result:, counts:)
     record = create_or_find_by!(user_id: user.id)
     record.with_lock do

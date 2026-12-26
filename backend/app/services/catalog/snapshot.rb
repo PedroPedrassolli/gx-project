@@ -17,7 +17,7 @@ module Catalog
         next @current if @current&.checked_recently?
 
         stamp = self.stamp
-        next @current.checked! if @current&.stamp == stamp
+        next @current.checked! if @current && @current.stamp == stamp
 
         @current = new(stamp)
       end
@@ -25,13 +25,7 @@ module Catalog
 
     def self.reset! = @current = nil
 
-    def self.stamp
-      ApplicationRecord.connection.select_rows(<<~SQL).first
-        SELECT (SELECT max(updated_at) FROM cards), (SELECT max(updated_at) FROM packs),
-               (SELECT max(updated_at) FROM pack_cards), (SELECT max(updated_at) FROM banlist_entries),
-               (SELECT count(*) FROM pack_cards), (SELECT count(*) FROM banlist_entries)
-      SQL
-    end
+    def self.stamp = BanlistEntry.maximum(:id)
 
     def self.warm_up
       Rails.application.executor.wrap { current }
@@ -42,7 +36,7 @@ module Catalog
     def initialize(stamp)
       @stamp = stamp
       @checked_at = Time.current
-      @pack_cards = PackCard.pluck(:card_id, :pack_id, :rarity).group_by(&:first)
+      @pack_cards = PackCard.order(:id).pluck(:card_id, :pack_id, :rarity).group_by(&:first)
       @statuses = default_banlist_statuses
       index_cards(card_rows)
       @used_covers = Set.new
@@ -131,7 +125,7 @@ module Catalog
     end
 
     def banlist_row(banlist)
-      entries = banlist.entries.select { |entry| @by_id.key?(entry.card_id) }
+      entries = banlist.entries.sort_by(&:id).select { |entry| @by_id.key?(entry.card_id) }
       { id: banlist.id, name: banlist.name, entries: entries.map { |entry| { card_id: entry.card_id, status: entry.status } } }
     end
 

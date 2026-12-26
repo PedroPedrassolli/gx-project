@@ -94,9 +94,12 @@ class Duel::SessionTest < ActiveSupport::TestCase
         assert_equal [ Duel::MessageParser::WIN, true ], [ messages.last.type, subject.finished? ]
       end
 
-      it "não guarda a engine no cache" do
+      it "deixa a mesa final à mão, sem refazer o duelo" do
+        table = ->(engine) { [ 0, 1 ].map { |team| engine.query_location(team, Duel::Query::MONSTERS) } }
+        expected = session(responses, id: "referência").with_engine(&table)
         subject.respond(responses.last)
-        assert_equal 0, cache.size
+        Duel::Engine.expects(:new).never
+        assert_equal expected, subject.with_engine(&table)
       end
     end
   end
