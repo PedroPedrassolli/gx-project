@@ -9,12 +9,11 @@ module Decks
 
     attr_reader :text, :names, :amount
 
-    def initialize(text, amount: nil, level: nil)
+    def initialize(text, amount: nil)
       around = text.gsub(CardFilter::QUOTED, "")
       words = around.gsub(OTHERS, "").scan(/[A-Z][\w-]+/).map(&:singularize)
       @text = text
       @amount = amount || text[/\A\d+/].to_i.clamp(1, Needs::MOST)
-      @level = level
       @names = Traits.quoted(text)
       @family = around.match?(FAMILY)
       @kinds = KINDS.select { |_kind, pattern| around.match?(pattern) }.keys
@@ -24,12 +23,22 @@ module Decks
       @force = around.match(FORCE)&.captures
     end
 
-    def at(level, amount: 1) = self.class.new(text, amount:, level:)
+    def at(level, amount: 1)
+      dup.tap do |same|
+        same.level = level
+        same.amount = amount
+      end
+    end
+
     def specific? = names.any?
     def key = [ text, @level ]
     def exact? = specific? && !@family
     def extra? = @types.intersect?(Validator::EXTRA_DECK_TYPES)
     def met_by?(traits) = fits?(traits) && (@level.nil? || traits.level == @level) && named?(traits) && @filter.accepts?(traits) && strong?(traits)
+
+    protected
+
+    attr_writer :level, :amount
 
     private
 

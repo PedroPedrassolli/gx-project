@@ -9,7 +9,9 @@ module Decks
 
     def all = @all ||= Duel::Engine.scripts.read(FILE).scan(LINE).to_h { |name, code| [ name, code.hex ] }
 
-    def of(name)
+    def of(name) = (@of ||= {})[name] ||= find(name)
+
+    def find(name)
       key = name.upcase.scan(/[A-Z0-9]+/).join("_")
       all.values_at(key, *ALSO[key]).compact
     end

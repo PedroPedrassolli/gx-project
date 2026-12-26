@@ -45,21 +45,19 @@ module Decks
     def rituals = @seeds.select(&:ritual?).flat_map { |seed| best(@main.select { |other| seed.partner?(other) }).first(RITUALS) }
 
     def fusion_materials
-      recipes = extra_seeds("Fusion").map { |seed| Materials.new(seed) }.select { |materials| materials.in?(monsters) }
+      recipes = extra_seeds("Fusion").map(&:parts).select { |materials| materials.in?(monsters) }
       recipes.flat_map { |materials| materials.pieces(monsters).flat_map { |amount, choices| best(choices).first(amount) } }
     end
 
     def xyz_materials
       extra_seeds("Xyz").flat_map do |seed|
-        materials = Materials.new(seed)
-        best(monsters.select { |traits| traits.card.level == seed.card.level && materials.accepts?(traits) }).first(XYZ_MATERIALS)
+        best(monsters.select { |traits| traits.card.level == seed.card.level && seed.parts.accepts?(traits) }).first(XYZ_MATERIALS)
       end
     end
 
     def synchro_pieces
       extra_seeds("Synchro").flat_map do |seed|
-        materials = Materials.new(seed)
-        tuners, others = [ :tuner?, :other? ].map { |piece| best(monsters.select { |traits| materials.public_send(piece, traits) }).first(CHOICES) }
+        tuners, others = [ :tuner?, :other? ].map { |piece| best(monsters.select { |traits| seed.parts.public_send(piece, traits) }).first(CHOICES) }
         pairs = tuners.product(others).select { |tuner, other| tuner.card.level + other.card.level == seed.card.level }
         pairs.max_by { |pair| pair.sum { |traits| worth(traits) } }.to_a
       end

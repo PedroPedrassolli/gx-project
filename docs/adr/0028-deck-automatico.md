@@ -549,8 +549,9 @@ pediu.
 
 ## Consequências
 
-- Montar custa em média 0,7 s com uma coleção de 3.000 cartas e 1,5 s com as 8.408, e a mudança de 26/12 não alterou isso. Há limite
-  de 20 montagens por minuto por IP.
+- Montar custa em média 0,5 s com uma coleção de 3.000 cartas e 0,9 s com as 8.408. Era 0,7 e 1,5 s até o GXP-417, que passou a ler
+  os materiais de cada carta do Extra Deck uma vez só por montagem (224 decks conferidos iguais). Há limite de 20 montagens por minuto
+  por IP.
 - Carta de época nova numa coleção quase toda antiga vence só um terço dos duelos: os personagens da época
   dela são mais fortes que as cartas em volta.
 - O computador não joga como uma pessoa. Um deck de sequência longa pode ser melhor na mão de um

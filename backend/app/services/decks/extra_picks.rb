@@ -18,8 +18,8 @@ module Decks
 
     private
 
-    def choices(target) = varied?(target) ? Materials.new(target).choices : []
-    def varied?(target) = target.materials.exclude?(VARIED) || @main.keys.select { |traits| Materials.new(target).accepts?(traits) }.map { |traits| traits.card.card_attribute }.uniq.many?
+    def choices(target) = varied?(target) ? target.parts.choices : []
+    def varied?(target) = target.materials.exclude?(VARIED) || @main.keys.select { |traits| target.parts.accepts?(traits) }.map { |traits| traits.card.card_attribute }.uniq.many?
     def found(request) = @found[request.key] ||= @main.select { |traits, _copies| request.met_by?(traits) }
     def chance(requests) = requests.reduce(1.0) { |all, request| all * Needs.chance(request.amount, found(request).values.sum) }
 
