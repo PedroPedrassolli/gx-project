@@ -3,6 +3,8 @@ login = ->(request) { request.post? && request.path == "/api/session" }
 client_ip = ->(request) { request.get_header("HTTP_X_REAL_IP").presence || request.ip }
 sign_up = ->(request) { request.post? && request.path == "/api/registrations" }
 
+account = ->(request) { ActionDispatch::Request.new(request.env).cookie_jar.signed[:session_id] }
+
 email = lambda do |request|
   ActionDispatch::Request.new(request.env).params["email"].to_s.strip.downcase.presence
 rescue ActionController::BadRequest, ActionDispatch::Http::Parameters::ParseError, Rack::BadRequest
@@ -97,11 +99,10 @@ Rack::Attack.throttle("reports por IP", limit: 10, period: 1.hour) do |request|
 end
 
 Rack::Attack.throttle("reports sem login por IP", limit: 3, period: 1.hour) do |request|
-  client_ip.call(request) if bug_report.call(request) && request.cookies["session_id"].blank?
+  client_ip.call(request) if bug_report.call(request) && account.call(request).nil?
 end
 
 writes = ->(request) { !reads.call(request) && request.path.start_with?("/api/") }
-account = ->(request) { request.cookies["session_id"].presence }
 delete_account = ->(request) { request.delete? && request.path == "/api/me" }
 
 Rack::Attack.throttle("escritas por IP", limit: 300, period: 1.minute) do |request|
