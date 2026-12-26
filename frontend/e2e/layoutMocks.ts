@@ -378,7 +378,10 @@ export async function mockApi(page: Page, delay = 0, overrides: Record<string, u
         challenges: { done: 50, total: 102 },
         collection: { owned: 1200, cards: 3548, percent: 33.8 },
         decks: 12,
-        avatars: [{ key: "red", label: "Dormitório vermelho", unlocked: true }],
+        avatars: [
+          { key: "red", label: "Dormitório vermelho", unlocked: true },
+          { key: "yellow", label: "Dormitório amarelo", unlocked: true },
+        ],
       },
       "/api/matches/5/replay": {
         id: 5,
