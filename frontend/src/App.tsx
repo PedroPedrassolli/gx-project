@@ -273,7 +273,7 @@ function VisitorHome() {
       <ul className="home-features">
         <li>
           <h2>Contra os personagens</h2>
-          <p>O computador joga com os decks do anime, do Chumley ao último chefe.</p>
+          <p>O computador joga com os decks do anime, do primeiro rival ao último chefe.</p>
         </li>
         <li>
           <h2>Com os amigos</h2>
