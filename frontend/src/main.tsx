@@ -1,4 +1,4 @@
-import { lazy, StrictMode } from "react";
+import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -12,6 +12,7 @@ import {
 } from "react-router";
 import { App } from "./App.tsx";
 import { Layout } from "./Layout.tsx";
+import { lazyPage } from "./lazyPage.ts";
 import { NotFound } from "./NotFound.tsx";
 import { catalogQuery, restoreCatalog } from "./catalog/api.ts";
 import { ApiError } from "./api.ts";
@@ -24,86 +25,39 @@ import "@fontsource/marcellus-sc/latin-400.css";
 import "./styles.css";
 import { queryKeys } from "./queryKeys.ts";
 
-const Catalog = lazy(() => import("./catalog/Catalog.tsx").then((m) => ({ default: m.Catalog })));
-const PlayPage = lazy(() => import("./play/PlayPage.tsx").then((m) => ({ default: m.PlayPage })));
-const CollectionPage = lazy(() =>
-  import("./collection/CollectionPage.tsx").then((m) => ({ default: m.CollectionPage })),
+const Catalog = lazyPage(() => import("./catalog/Catalog.tsx"), "Catalog");
+const PlayPage = lazyPage(() => import("./play/PlayPage.tsx"), "PlayPage");
+const CollectionPage = lazyPage(() => import("./collection/CollectionPage.tsx"), "CollectionPage");
+const PacksPage = lazyPage(() => import("./collection/PacksPage.tsx"), "PacksPage");
+const ChallengesPage = lazyPage(() => import("./challenges/ChallengesPage.tsx"), "ChallengesPage");
+const CharactersPage = lazyPage(() => import("./characters/CharactersPage.tsx"), "CharactersPage");
+const ShopPage = lazyPage(() => import("./shop/ShopPage.tsx"), "ShopPage");
+const ConverterPage = lazyPage(() => import("./shop/ConverterPage.tsx"), "ConverterPage");
+const DecksPage = lazyPage(() => import("./decks/DecksPage.tsx"), "DecksPage");
+const DeckEditPage = lazyPage(() => import("./decks/DeckEditPage.tsx"), "DeckEditPage");
+const LogInPage = lazyPage(() => import("./account/LogInPage.tsx"), "LogInPage");
+const SignUpPage = lazyPage(() => import("./account/SignUpPage.tsx"), "SignUpPage");
+const ReplaysPage = lazyPage(() => import("./duel/ReplaysPage.tsx"), "ReplaysPage");
+const ProfilePage = lazyPage(() => import("./account/ProfilePage.tsx"), "ProfilePage");
+const ForgotPasswordPage = lazyPage(
+  () => import("./account/ForgotPasswordPage.tsx"),
+  "ForgotPasswordPage",
 );
-const PacksPage = lazy(() =>
-  import("./collection/PacksPage.tsx").then((m) => ({ default: m.PacksPage })),
-);
-const ChallengesPage = lazy(() =>
-  import("./challenges/ChallengesPage.tsx").then((m) => ({ default: m.ChallengesPage })),
-);
-const CharactersPage = lazy(() =>
-  import("./characters/CharactersPage.tsx").then((m) => ({ default: m.CharactersPage })),
-);
-const ShopPage = lazy(() => import("./shop/ShopPage.tsx").then((m) => ({ default: m.ShopPage })));
-const ConverterPage = lazy(() =>
-  import("./shop/ConverterPage.tsx").then((m) => ({ default: m.ConverterPage })),
-);
-const DecksPage = lazy(() =>
-  import("./decks/DecksPage.tsx").then((m) => ({ default: m.DecksPage })),
-);
-const DeckEditPage = lazy(() =>
-  import("./decks/DeckEditPage.tsx").then((m) => ({ default: m.DeckEditPage })),
-);
-const LogInPage = lazy(() =>
-  import("./account/LogInPage.tsx").then((m) => ({ default: m.LogInPage })),
-);
-const SignUpPage = lazy(() =>
-  import("./account/SignUpPage.tsx").then((m) => ({ default: m.SignUpPage })),
-);
-const ReplaysPage = lazy(() =>
-  import("./duel/ReplaysPage.tsx").then((m) => ({ default: m.ReplaysPage })),
-);
-const ProfilePage = lazy(() =>
-  import("./account/ProfilePage.tsx").then((m) => ({ default: m.ProfilePage })),
-);
-const ForgotPasswordPage = lazy(() =>
-  import("./account/ForgotPasswordPage.tsx").then((m) => ({ default: m.ForgotPasswordPage })),
-);
-const NewPasswordPage = lazy(() =>
-  import("./account/NewPasswordPage.tsx").then((m) => ({ default: m.NewPasswordPage })),
-);
-const VerifyEmailPage = lazy(() =>
-  import("./account/VerifyEmailPage.tsx").then((m) => ({ default: m.VerifyEmailPage })),
-);
-const RoomsPage = lazy(() =>
-  import("./rooms/RoomsPage.tsx").then((m) => ({ default: m.RoomsPage })),
-);
-const RoomPage = lazy(() => import("./rooms/RoomPage.tsx").then((m) => ({ default: m.RoomPage })));
-const DuelPage = lazy(() => import("./duel/DuelPage.tsx").then((m) => ({ default: m.DuelPage })));
-const ReplayPage = lazy(() =>
-  import("./duel/ReplayPage.tsx").then((m) => ({ default: m.ReplayPage })),
-);
-const AdminUsersPage = lazy(() =>
-  import("./admin/AdminUsersPage.tsx").then((m) => ({ default: m.AdminUsersPage })),
-);
-const AdminUserPage = lazy(() =>
-  import("./admin/AdminUserPage.tsx").then((m) => ({ default: m.AdminUserPage })),
-);
-const AdminGamePage = lazy(() =>
-  import("./admin/AdminGamePage.tsx").then((m) => ({ default: m.AdminGamePage })),
-);
-const AdminReportsPage = lazy(() =>
-  import("./admin/AdminReportsPage.tsx").then((m) => ({ default: m.AdminReportsPage })),
-);
-const AdminReportPage = lazy(() =>
-  import("./admin/AdminReportPage.tsx").then((m) => ({ default: m.AdminReportPage })),
-);
-const AdminActionsPage = lazy(() =>
-  import("./admin/AdminActionsPage.tsx").then((m) => ({ default: m.AdminActionsPage })),
-);
-const AdminVitalsPage = lazy(() =>
-  import("./admin/AdminVitalsPage.tsx").then((m) => ({ default: m.AdminVitalsPage })),
-);
-const TermsPage = lazy(() =>
-  import("./legal/TermsPage.tsx").then((m) => ({ default: m.TermsPage })),
-);
-const PrivacyPage = lazy(() =>
-  import("./legal/PrivacyPage.tsx").then((m) => ({ default: m.PrivacyPage })),
-);
+const NewPasswordPage = lazyPage(() => import("./account/NewPasswordPage.tsx"), "NewPasswordPage");
+const VerifyEmailPage = lazyPage(() => import("./account/VerifyEmailPage.tsx"), "VerifyEmailPage");
+const RoomsPage = lazyPage(() => import("./rooms/RoomsPage.tsx"), "RoomsPage");
+const RoomPage = lazyPage(() => import("./rooms/RoomPage.tsx"), "RoomPage");
+const DuelPage = lazyPage(() => import("./duel/DuelPage.tsx"), "DuelPage");
+const ReplayPage = lazyPage(() => import("./duel/ReplayPage.tsx"), "ReplayPage");
+const AdminUsersPage = lazyPage(() => import("./admin/AdminUsersPage.tsx"), "AdminUsersPage");
+const AdminUserPage = lazyPage(() => import("./admin/AdminUserPage.tsx"), "AdminUserPage");
+const AdminGamePage = lazyPage(() => import("./admin/AdminGamePage.tsx"), "AdminGamePage");
+const AdminReportsPage = lazyPage(() => import("./admin/AdminReportsPage.tsx"), "AdminReportsPage");
+const AdminReportPage = lazyPage(() => import("./admin/AdminReportPage.tsx"), "AdminReportPage");
+const AdminActionsPage = lazyPage(() => import("./admin/AdminActionsPage.tsx"), "AdminActionsPage");
+const AdminVitalsPage = lazyPage(() => import("./admin/AdminVitalsPage.tsx"), "AdminVitalsPage");
+const TermsPage = lazyPage(() => import("./legal/TermsPage.tsx"), "TermsPage");
+const PrivacyPage = lazyPage(() => import("./legal/PrivacyPage.tsx"), "PrivacyPage");
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },

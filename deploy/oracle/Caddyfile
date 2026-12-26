@@ -27,16 +27,28 @@
 			X-Frame-Options "DENY"
 			-Server
 		}
-		header /assets/* Cache-Control "public, max-age=31536000, immutable"
-		header /icones/* Cache-Control "public, max-age=31536000, immutable"
-		header /manifest.webmanifest {
-			Content-Type "application/manifest+json"
-			Cache-Control "public, max-age=3600"
-		}
 		header ?Cache-Control "no-cache"
-		try_files {path} /index.html
-		file_server {
-			precompressed br gzip
+
+		@versioned path /assets/* /icones/*
+		handle @versioned {
+			@found file
+			header @found Cache-Control "public, max-age=31536000, immutable"
+			@missing not file
+			respond @missing 404
+			file_server {
+				precompressed br gzip
+			}
+		}
+
+		handle {
+			header /manifest.webmanifest {
+				Content-Type "application/manifest+json"
+				Cache-Control "public, max-age=3600"
+			}
+			try_files {path} /index.html
+			file_server {
+				precompressed br gzip
+			}
 		}
 	}
 }
