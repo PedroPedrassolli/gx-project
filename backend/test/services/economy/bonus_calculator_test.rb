@@ -62,6 +62,18 @@ class Economy::BonusCalculatorTest < ActiveSupport::TestCase
     assert_equal [ 50, 100 ], [ dp(win_reason: 0x10)["exodia"], dp(win_reason: 0x15)["destiny_board"] ]
   end
 
+  it "o valor exato do limite: menos de 1.000 e de 100 PV, mais de 20.000 PV e menos de 10 cartas não contam o próprio número" do
+    assert_equal [ nil, nil ], dp(lp: 1_000).values_at("low_lp", "very_low_lp")
+    assert_equal [ 20, nil ], dp(lp: 100).values_at("low_lp", "very_low_lp")
+    assert_nil dp(lp: 20_000)["high_lp"]
+    assert_equal [ 20, nil ], [ dp(deck: 9)["low_deck"], dp(deck: 10)["low_deck"] ]
+    assert_nil dp(turns: 6)["quick"]
+  end
+
+  it "o Duelista paga 90 a cada faixa de 10 níveis do oponente: 1 a 10, 11 a 20, até 91 a 99" do
+    assert_equal [ 90, 90, 180, 180, 270, 900 ], [ 1, 10, 11, 20, 21, 99 ].map { |level| dp(opponent_level: level)["duelist"] }
+  end
+
   it "as formas de vencer que saem das contas do duelo" do
     assert_equal 20, dp(duel: { "reversal" => true })["reversal"]
     assert_equal 10, dp(duel: { "damage_taken" => 0 })["no_damage"]
@@ -101,6 +113,13 @@ class Economy::BonusCalculatorTest < ActiveSupport::TestCase
               "coin_streak" => 1, "spell_counters_added" => 4 }
 
     assert_equal %w[level loss turns], dp(result: :loss, duel: small).keys
+  end
+
+  it "os feitos no mínimo exato já pagam" do
+    least = { "max_chain" => 3, "max_atk" => 3_000, "max_attack_damage" => 3_000, "max_reflected" => 100, "coin_streak" => 2, "max_lp_deficit" => 5_000 }
+
+    assert_equal({ "chain" => 6, "max_atk" => 6, "max_damage" => 12, "reflected" => 1, "luck" => 4, "lp_deficit" => 20 },
+                 dp(duel: least).slice("chain", "max_atk", "max_damage", "reflected", "luck", "lp_deficit"))
   end
 
   it "invocou ou usou certas cartas" do

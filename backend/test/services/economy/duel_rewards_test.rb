@@ -193,6 +193,16 @@ class Economy::DuelRewardsTest < ActiveSupport::TestCase
     assert_empty syrus.user_challenges
   end
 
+  it "o desafio que pede uma carta reconhece a carta usada no duelo" do
+    Card.create!(engine_code: 990_001, name: "Huge Revolution", card_type: "Trap", source_page: 1)
+    won = match
+    won.update!(status: "finished", winner_team: 0, finish_reason: "duel", win_reason: 1, finished_at: Time.current,
+                stats: { "teams" => [ { "used" => [ 990_001 ] }, {} ], "state" => { "turn_lp" => [ 8000, 8000 ] } })
+    Economy::DuelRewards.new(won, [ { lp: 8000, deck: 30 }, { lp: 0, deck: 30 } ]).call
+
+    assert_includes rewards(jaden, won)["challenges"].pluck("label"), "Usar Enorme Revolução e vencer"
+  end
+
   it "a vitória conta para missão sempre que o duelo não é curto, mesmo contra a mesma pessoa" do
     Economy::Missions.any_instance.expects(:award).times(4).returns([ { name: "Torneio Slifer Vermelho", card: nil, packs: [ "Test of Luck" ] } ])
     surrender(match(turns: 2))

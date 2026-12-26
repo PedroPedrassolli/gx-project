@@ -117,6 +117,16 @@ class Api::ShopControllerTest < ActionDispatch::IntegrationTest
     assert_operator openings.index { |cards| cards.any? { |card| card["rarity"] == "ultra_rare" } }, :<=, 4
   end
 
+  it "a ultra rara garantida zera o contador na mesma compra: as outras nove voltam à chance normal" do
+    Economy::Ledger.post!(user, 600, reason: "duel", key: "partida:1")
+    19.times { |index| user.pack_openings.create!(pack: pack_a, purchase_key: "antiga-#{index}", position: 0, seed: 1, cards: [ { id: 1, rarity: "rare" } ]) }
+    streaks = []
+    Shop::Draw.stubs(:call).with { |*_args, pity:, **| streaks << pity }.returns([ { id: pack_a.pack_cards.first.card_id, rarity: "ultra_rare" } ], [ { id: pack_a.pack_cards.first.card_id, rarity: "common" } ])
+
+    buy(count: 10)
+    assert_equal [ 20, *1..9 ], streaks
+  end
+
   it "o sorteio da compra recebe as cartas do pacote que o jogador já tem" do
     Economy::Ledger.post!(user, 600, reason: "duel", key: "partida:1")
     owned_card = pack_a.pack_cards.first.card_id

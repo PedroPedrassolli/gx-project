@@ -78,6 +78,7 @@ class Api::RegistrationsControllerTest < ActionDispatch::IntegrationTest
     sign_up
 
     assert_response :unprocessable_content
+    _(response.parsed_body.dig("error", "message")).must_equal "Confira os campos."
     _(User.count).must_equal 0
   end
 

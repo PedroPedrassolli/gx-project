@@ -9,6 +9,13 @@ class RoomTest < ActiveSupport::TestCase
     assert(codes.all? { |code| code.match?(/\A[A-HJ-NP-Z2-9]{6}\z/) })
   end
 
+  it "o código é obrigatório e único, e os tempos podem ficar sem limite" do
+    Room.create!(owner:, code: "ABC234", decision_seconds: nil, duel_minutes: nil)
+
+    assert_equal [ false, false, true ], [ nil, "ABC234", "DEF567" ].map { |code| Room.new(owner:, code:).valid? }
+    assert_not Room.new(owner:, code: "DEF567", decision_seconds: 7).valid?
+  end
+
   it "não guarda best_of: não há melhor de 3 (GXP-129)" do
     _(Room.connection.column_exists?(:rooms, :best_of)).must_equal false
   end
