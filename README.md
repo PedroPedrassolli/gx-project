@@ -17,16 +17,18 @@ prontas (F0 a F7). O que entra agora são ajustes pedidos depois dos testes com 
 
 - **Duelar com amigos:** sala pública ou privada (código de 6 caracteres), em tempo real, com
   tempo por turno, reconexão, revanche com um clique e as opções de banlist e Destiny Draw.
-- **Duelar contra os personagens:** 62 personagens do anime em quatro trilhas (GX, 5D's, ZEXAL e
-  Arc-V), cada um com o deck dele e numa ordem para liberar. Vencer com um deck de uma época mais
-  antiga paga mais. O computador joga pela mesma engine e só vê o que um
-  jogador veria. A primeira vitória contra cada um dá a carta-símbolo dele.
+- **Duelar contra os personagens:** 82 personagens do anime em cinco trilhas (DM, GX, 5D's, ZEXAL
+  e Arc-V), cada um com o deck dele e numa ordem para liberar. Vencer com um deck de uma época mais
+  antiga paga mais. O computador joga pela mesma engine e só vê o que um jogador veria. A primeira
+  vitória contra cada um dá a carta-símbolo dele.
 - **Montar a coleção:** DP a cada duelo, com cada bônus na tela do resultado, nível, missões
-  de hoje e mais de 100 desafios. A loja vende os pacotes do jogo, com ultra rara garantida em
-  até 20 pacotes do mesmo tipo, e o conversor troca cartas repetidas por outras.
+  de hoje e mais de 100 desafios. Cada época tem um deck inicial de presente. A loja vende os
+  pacotes por época, com ultra rara garantida em até 20 pacotes do mesmo tipo, e o conversor troca
+  cartas repetidas por outras.
 - **Montar decks:** catálogo com busca e filtros, em português ou inglês, e Deck Edit com Main,
   Extra e Destiny, validação ao vivo e `.ydk` para importar e exportar. O deck de um personagem
-  vencido vira um deck seu, com o aviso do que falta antes de criar.
+  vencido vira um deck seu, com o aviso do que falta antes de criar, e o deck automático monta um
+  em volta da carta que você escolher.
 - **Rever duelos:** replays dos últimos 7 dias, turno a turno.
 - **Cuidar da conta:** perfil com avatar, histórico de DP e progresso, e os direitos da LGPD
   (baixar os dados e excluir a conta). Dá para instalar o site na tela inicial do celular ou
@@ -118,8 +120,9 @@ pg_restore --clean --if-exists --no-owner --dbname=gx_restaurado banco.dump
 - [Decisões (ADRs)](docs/adr/): engine, tempo real, licença, hospedagem e planos gratuitos,
   economia, dados do jogo, API do catálogo, contas, decks, salas, partidas, abuso,
   personagens, textos em português, front, admin, reports de problema, perfil, instalar na
-  tela inicial, infraestrutura, código sem comentários, as convenções de código e o Web Vitals
-  em campo.
+  tela inicial, infraestrutura, código sem comentários, as convenções de código, o Web Vitals
+  em campo, os servidores (Oracle e Cloud Run), as épocas novas e a do DM, como o computador
+  joga, o deck automático e a banlist.
 - [Segredos](docs/SEGREDOS.md): onde cada um fica, como trocar e o que fazer se vazar.
 - [Segurança](SECURITY.md): como avisar de uma falha.
 

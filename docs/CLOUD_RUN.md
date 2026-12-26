@@ -59,8 +59,9 @@ GiB-segundo nas regiões mais baratas):
 | **Total** | **6** | **3 GiB** |
 
 - Só as instâncias ligadas e paradas: 6 × 2.592.000 s × 0,0000025 + 3 × 2.592.000 s ×
-  0,0000025 = **US$ 58 por mês, uns US$ 175 nos 90 dias**. São Paulo fica na segunda faixa de
-  preço do Cloud Run, mais cara: a conta real fica acima disso.
+  0,0000025 = US$ 58 por mês. São Paulo fica na segunda faixa de preço do Cloud Run, mais cara:
+  com ela, a conta refeita em 22/12/2026 dá **uns US$ 84 por mês, de US$ 255 a US$ 272 até
+  18/03/2027**. O gasto real só aparece no painel do Google Cloud.
 - O tempo atendendo pedidos custa quase 10 vezes mais por vCPU-segundo. Duas horas de duelo
   por dia no `duel-project` somam uns US$ 9 por mês.
 - O nível gratuito mensal (180 mil vCPU-segundos e 360 mil GiB-segundos) desconta só uns
