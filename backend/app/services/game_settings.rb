@@ -43,14 +43,6 @@ module GameSettings
     end
   end
 
-  def adopt_new_defaults(key, old_defaults)
-    row = GameSetting.find_by(key:)
-    return unless row
-
-    value = row.value.to_h { |name, number| [ name, old_defaults[name] == number ? DEFAULTS.dig(key, name) : number ] }
-    row.update!(value:, version: row.version + 1) unless value == row.value
-  end
-
   def update!(key, value, admin:, reason:, version:)
     value = normalize(key, value || {})
     write(key, admin:, reason:, version:) do |row, before|

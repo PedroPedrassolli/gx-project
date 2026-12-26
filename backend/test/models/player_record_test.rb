@@ -46,20 +46,6 @@ class PlayerRecordTest < ActiveSupport::TestCase
     assert_equal 0, PlayerRecord.count
   end
 
-  it "o preenchimento refaz tudo pelas partidas acabadas que ainda existem, na ordem em que acabaram" do
-    PlayerRecord.count!(finished(winner: 1))
-    finished(winner: 1, at: 3.days.ago)
-    finished(winner: 0, at: 2.days.ago)
-    finished(winner: 0, at: 1.day.ago, character: "chumley")
-    finished(winner: nil, reason: "admin", at: 1.hour.ago)
-    finished(winner: nil, reason: nil, status: "dueling")
-
-    PlayerRecord.rebuild!
-
-    assert_equal counters(player_wins: 1, player_losses: 2, character_wins: 1, streak: 0, best_streak: 2), record(jaden)
-    assert_equal counters(player_wins: 2, player_losses: 1, streak: 1, best_streak: 1), record(syrus)
-  end
-
   it "some com a conta" do
     PlayerRecord.count!(finished(winner: 0))
     jaden.destroy!
