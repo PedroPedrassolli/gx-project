@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { mockSession, PLAYER } from "./support.ts";
 import { CARDS, CHARACTERS, PROFILE, PURCHASE, buyTen, mockApi } from "./layoutMocks.ts";
-import { DM_DATA } from "./dmMocks.ts";
+import { ERA_DATA } from "./eraMocks.ts";
 import { expectLoaded, layoutProblems } from "./layoutCheck.ts";
 
 const LONG_NAME = "W".repeat(20);
@@ -63,7 +63,9 @@ for (const [size, expected] of [
   [5, { 768: [3, 2], 1024: [5], 1440: [5] }],
 ] as const) {
   test(`grupo de ${size} personagens não deixa um cartão sozinho na linha`, async ({ page }) => {
-    await open(page, "/personagens", { "/api/characters": { characters: group(size) } });
+    await open(page, "/personagens", {
+      "/api/characters": { characters: group(size), starters: [] },
+    });
     for (const [width, lines] of Object.entries(expected)) {
       await page.setViewportSize({ width: Number(width), height: 800 });
       expect(await rows(page.locator(".characters > li")), `${width}px`).toEqual(lines);
@@ -73,7 +75,7 @@ for (const [size, expected] of [
 
 test("no celular, o quinto personagem ocupa a linha inteira", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
-  await open(page, "/personagens", { "/api/characters": { characters: group(5) } });
+  await open(page, "/personagens", { "/api/characters": { characters: group(5), starters: [] } });
   const width = (item: Locator) => item.evaluate((element) => element.clientWidth);
   const cards = page.locator(".characters > li");
   expect(await width(cards.last())).toBeGreaterThan(1.9 * (await width(cards.first())));
@@ -89,7 +91,7 @@ test("no celular, a aba do grupo aberto aparece inteira", async ({ page }) => {
     }),
   );
   await page.setViewportSize({ width: 390, height: 800 });
-  await open(page, "/personagens", { "/api/characters": { characters } });
+  await open(page, "/personagens", { "/api/characters": { characters, starters: [] } });
   await expect(page.getByRole("button", { name: /^Chefes/ })).toBeInViewport({ ratio: 1 });
   await page.setViewportSize({ width: 768, height: 900 });
   expect(await rows(page.locator(".group-tabs button"))).toEqual([3, 2]);
@@ -134,16 +136,10 @@ test("no celular, as 7 cores de verso ficam em 4 e 3", async ({ page }) => {
 });
 
 test("ao lado do deck, o baú mostra os filtros e as épocas por inteiro", async ({ page }) => {
-  await mockApi(page, 0, DM_DATA);
-  await page.route("**/api/session", (route) =>
-    route.fulfill({
-      json: { user: PLAYER, csrf_token: "t", new_eras: true, dm_era: true },
-    }),
-  );
+  await open(page, "/decks/7", ERA_DATA);
+  const chest = page.locator(".chest");
   for (const width of [960, 1024, 1280, 1920]) {
     await page.setViewportSize({ width, height: 800 });
-    await page.goto("/decks/7");
-    const chest = page.locator(".chest");
     await expect(chest.getByRole("button", { name: "Arc-V" })).toBeVisible();
     const hidden = await chest.evaluate((element) => element.scrollWidth - element.clientWidth);
     expect(hidden, `${width}px`).toBe(0);
@@ -158,6 +154,22 @@ test("os avatares trancados têm todos a mesma altura", async ({ page }) => {
   await page.getByRole("button", { name: "Trocar avatar" }).click();
   const hints = page.getByRole("dialog").getByText("Vença para liberar");
   expect(await heights(hints)).toHaveLength(1);
+});
+
+test("no celular, as escolhas de quem já está numa sala têm a mesma largura", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await mockSession(page, {
+    loggedIn: true,
+    room: { code: "ABC234", owner: true, status: "waiting" },
+  });
+  await mockApi(page);
+  await page.goto("/personagens?duelar=personagem-0");
+  const choices = page.getByRole("dialog").locator(".actions > *");
+  await expect(choices).toHaveCount(3);
+  const sizes = await choices.evaluateAll((items) =>
+    items.map((item) => `${item.clientWidth}x${item.clientHeight}`),
+  );
+  expect(new Set(sizes).size).toBe(1);
 });
 
 test("texto de botão largo fica no meio dele", async ({ page }) => {

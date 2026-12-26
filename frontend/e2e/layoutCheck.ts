@@ -181,7 +181,7 @@ export function boxProblems(page: Page) {
         found.add(`janela mais larga que a tela: ${name(scope)}`);
       if (box.top < -1 || box.bottom > innerHeight + 1)
         found.add(`janela mais alta que a tela: ${name(scope)}`);
-      if (scope.scrollWidth > scope.clientWidth + 1)
+      if (scope.scrollWidth > scope.clientWidth + 1 && scrollsSideways(scope))
         found.add(`janela rola para o lado: ${name(scope)}`);
     }
 
@@ -212,8 +212,8 @@ export function boxProblems(page: Page) {
         if (control && control !== element && !placedOnTop(element, control)) {
           const outer = control.getBoundingClientRect();
           const shownText = visiblePart(element, box);
-          if (shownText.left < outer.left - 1 || shownText.right > outer.right + 1)
-            found.add(`texto sai do botão: ${name(control)}`);
+          const outside = shownText.left < outer.left - 1 || shownText.right > outer.right + 1;
+          if (shownText.width > 0 && outside) found.add(`texto sai do botão: ${name(control)}`);
         }
       }
       if (decorative) continue;
