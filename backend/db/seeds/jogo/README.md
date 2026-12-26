@@ -25,7 +25,8 @@ arquivos de nomes, frases e fichas em português são escritos à mão. As decis
 | `fichas.yml` | nome e texto das 115 fichas que as cartas criam e, em 18 delas, a imagem ou o desenho que substitui a do YGOPRODeck (escrito à mão; ADRs 0006 e 0014) | — |
 | `nomes_dos_pacotes.yml` | o nome em português dos 48 pacotes do jogo de referência (escrito à mão; ADR 0014) | — |
 | `novas_eras.yml` | 4.921 cartas que vêm depois do jogo, até o fim do Arc-V, escondidas até a chave do admin abrir (ADR 0026): 110 que faltavam até julho de 2008, 1.452 do 5D's, 1.593 do ZEXAL e 1.766 do Arc-V (gerado por `bin/rails dados:novas_eras`) | — |
-| `cartas_do_dm.yml` | as 2.072 cartas da era DM, pelo nome: as que a Konami numerou até o fim de 2004. As outras antigas são do GX, e um pacote é do DM quando pelo menos metade das cartas dele é (ADR 0030; gerado por `bin/rails dados:cartas_do_dm`) | — |
+| `cartas_do_dm.yml` | as 2.072 cartas da era DM, pelo nome: as que a Konami numerou até o fim de 2004. As outras antigas são do GX (ADR 0030; gerado por `bin/rails dados:cartas_do_dm`) | — |
+| `pacotes_por_epoca.yml` | como a loja fica com a era DM aberta: a época e a capa de cada pacote do DM e do GX, e os 30 pacotes novos com as cartas que mudaram de lugar (escrito à mão; ADR 0030) | — |
 | `temas_dos_pacotes.yml` | os temas dos pacotes novos: a época, a faixa, as famílias de cartas de cada um e o personagem que abre os do topo (escrito à mão) | — |
 | `novos_pacotes.yml` | os 77 pacotes novos, com o preço, o jeito de abrir e cada carta com a raridade (gerado por `bin/rails dados:novos_pacotes`) | — |
 | `decks_prontos.yml` | 91 decks que a Konami vendeu, com as cartas do nosso pool; a montagem automática lê deles o que joga junto com uma carta sem família (ADR 0028; gerado por `bin/rails dados:decks_prontos`) | — |
