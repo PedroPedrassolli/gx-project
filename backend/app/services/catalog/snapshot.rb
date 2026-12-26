@@ -12,29 +12,20 @@ module Catalog
 
     attr_reader :version, :stamp, :packs, :banlists, :codes
 
-    def self.current(upcoming: NewEras.open?, dm: DmEra.open?)
+    def self.current
       LOCK.synchronize do
-        @current ||= {}
-        shown = [ upcoming, dm ]
-        snapshot = @current[shown]
-        next snapshot if snapshot&.checked_recently?
+        next @current if @current&.checked_recently?
 
         stamp = self.stamp
-        next snapshot.checked! if snapshot&.stamp == stamp
+        next @current.checked! if @current && @current.stamp == stamp
 
-        @current[shown] = new(stamp, upcoming:, dm:)
+        @current = new(stamp)
       end
     end
 
     def self.reset! = @current = nil
 
-    def self.stamp
-      ApplicationRecord.connection.select_rows(<<~SQL).first
-        SELECT (SELECT max(updated_at) FROM cards), (SELECT max(updated_at) FROM packs),
-               (SELECT max(updated_at) FROM pack_cards), (SELECT max(updated_at) FROM banlist_entries),
-               (SELECT count(*) FROM pack_cards), (SELECT count(*) FROM banlist_entries)
-      SQL
-    end
+    def self.stamp = BanlistEntry.maximum(:id)
 
     def self.warm_up
       Rails.application.executor.wrap { current }
@@ -42,16 +33,14 @@ module Catalog
       Rails.logger.warn("O catálogo não aqueceu: #{error.class}: #{error.message}")
     end
 
-    def initialize(stamp, upcoming:, dm:)
+    def initialize(stamp)
       @stamp = stamp
-      @dm = dm
-      @shown = { upcoming: [ false, upcoming ] }
       @checked_at = Time.current
-      @pack_cards = PackCard.on_shelf(dm).joins(:card, :pack).merge(Pack.on_shelf(dm)).where(cards: @shown, packs: @shown).pluck(:card_id, :pack_id, :rarity).group_by(&:first)
+      @pack_cards = PackCard.order(:id).pluck(:card_id, :pack_id, :rarity).group_by(&:first)
       @statuses = default_banlist_statuses
       index_cards(card_rows)
       @used_covers = Set.new
-      @packs = Pack.where(@shown).on_shelf(dm).order(:position, :id).map { |pack| pack_row(pack) }
+      @packs = Pack.on_sale.order(:position, :id).map { |pack| pack_row(pack) }
       @banlists = Banlist.order(:id).includes(:entries).map { |banlist| banlist_row(banlist) }
       @version = Digest::SHA256.hexdigest(JSON.generate([ @cards, @extras, @packs, @banlists ]))[0, 16]
     end
@@ -86,7 +75,7 @@ module Catalog
       BanlistEntry.joins(:banlist).where(banlists: { name: Importer::DEFAULT_BANLIST }).pluck(:card_id, :status).to_h
     end
 
-    def card_rows = Card.where(@shown).order(:name, :id).pluck(*COLUMNS).map { |values| COLUMNS.zip(values).to_h }
+    def card_rows = Card.order(:name, :id).pluck(*COLUMNS).map { |values| COLUMNS.zip(values).to_h }
 
     def index_cards(rows)
       @cards = rows.map { |card| summary(card) }
@@ -98,12 +87,10 @@ module Catalog
 
     def summary(card)
       { id: card[:id], code: card[:engine_code], name: card[:name], name_pt: card[:name_pt],
-        era: era(card[:era]), card_type: card[:card_type],
+        era: card[:era], card_type: card[:card_type],
         property: card[:property], attribute: card[:card_attribute], race: card[:race], monster_types: card[:monster_types].presence,
         level: card[:level], scale: card[:scale], atk: card[:attack], def: card[:defense], banlist: @statuses[card[:id]], image: card[:image_code] }.compact
     end
-
-    def era(stored) = (DmEra.shown(stored, @dm) if @shown[:upcoming].last)
 
     def extra(card)
       packs = @pack_cards.fetch(card[:id], []).map { |_card, pack_id, rarity| { id: pack_id, rarity: } }
@@ -115,14 +102,14 @@ module Catalog
     def source(card) = card[:source_page] ? format(PAGE, card[:source_page]) : format(REVISION, card[:source_revision])
 
     def pack_row(pack)
-      cover = dm_cover(pack) || cover(pack.id)
-      { id: pack.id, name: pack.title, era: era(pack.era), position: pack.position, price: pack.price, cards_per_pack: pack.cards_per_pack,
+      cover = chosen_cover(pack) || cover(pack.id)
+      { id: pack.id, name: pack.title, era: pack.era, position: pack.position, price: pack.price, cards_per_pack: pack.cards_per_pack,
         card_count: pack_rarities(pack.id).size, cover:, cover_image: cover && @by_id[cover][:image],
         card_ids: pack_rarities(pack.id).keys.sort }.compact
     end
 
-    def dm_cover(pack)
-      choice = pack_rarities(pack.id).keys.find { |card_id| @by_id[card_id][:code] == pack.dm_cover } if @dm && pack.dm_cover
+    def chosen_cover(pack)
+      choice = pack_rarities(pack.id).keys.find { |card_id| @by_id[card_id][:code] == pack.cover_code } if pack.cover_code
       @used_covers << choice if choice
       choice
     end
@@ -138,7 +125,7 @@ module Catalog
     end
 
     def banlist_row(banlist)
-      entries = banlist.entries.select { |entry| @by_id.key?(entry.card_id) }
+      entries = banlist.entries.sort_by(&:id).select { |entry| @by_id.key?(entry.card_id) }
       { id: banlist.id, name: banlist.name, entries: entries.map { |entry| { card_id: entry.card_id, status: entry.status } } }
     end
 

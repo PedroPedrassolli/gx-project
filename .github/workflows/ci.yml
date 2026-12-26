@@ -255,6 +255,9 @@ jobs:
           rota=$(curl -fsS -D - -o /dev/null -H "Accept-Encoding: gzip" http://localhost:8080/cartas)
           grep -qi "^content-encoding: gzip" <<< "$rota"
           grep -qi "^cache-control: no-cache" <<< "$rota"
+          antigo=$(curl -sS -D - -o /dev/null http://localhost:8080/assets/tela-antiga.js)
+          grep -q "^HTTP/1.1 404" <<< "$antigo"
+          grep -qi "^cache-control: no-cache" <<< "$antigo"
 
       - name: Conferir que o endereço antigo leva ao novo
         run: |

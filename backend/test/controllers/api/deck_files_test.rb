@@ -13,19 +13,19 @@ class Api::DeckFilesTest < ActionDispatch::IntegrationTest
 
   before do
     load_starter_deck_cards
-    Decks::StarterDeck.give_to(user)
+    Decks::EraStarter.give_first(user)
     post api_session_path, params: { email: user.email, password: "duelista123" }, as: :json
   end
 
   it "importa .ydk: pula carta fora do pool e corta em 3 cópias, avisando; o Side fica de fora" do
-    ninja = card("Armed Ninja").passcode
-    import "#main\n#{ninja}\n#{ninja}\n#{ninja}\n#{ninja}\n12345\n!side\n#{card("Millennium Shield").passcode}\n99999\n", kind: "ydk"
+    kuriboh = card("Kuriboh").passcode
+    import "#main\n#{kuriboh}\n#{kuriboh}\n#{kuriboh}\n#{kuriboh}\n12345\n!side\n#{card("Trap Hole").passcode}\n99999\n", kind: "ydk"
 
     assert_response :created
-    _(rows(user.decks.find(data["id"]))).must_equal [ [ "Armed Ninja", "main", 3, false ] ]
+    _(rows(user.decks.find(data["id"]))).must_equal [ [ "Kuriboh", "main", 3, false ] ]
     _(response.parsed_body["meta"]["warnings"]).must_equal [ "O Side Deck do arquivo ficou de fora: aqui o deck tem só Main e Extra.",
                                                              "O código 12345 não está no pool.",
-                                                             "Armed Ninja: o arquivo tinha 4 cópias; ficaram 3." ]
+                                                             "Kuriboh: o arquivo tinha 4 cópias; ficaram 3." ]
     _(data["valid"]).must_equal false
   end
 
@@ -35,25 +35,25 @@ class Api::DeckFilesTest < ActionDispatch::IntegrationTest
         .each_with_index.map { |(name, monster_types), index| Card.create!(name:, passcode: 700_000_001 + index, engine_code: 700_000_001 + index, card_type: "Monster", monster_types:) }
     end
     let(:pendulum) { Card.create!(name: "Mago do Pêndulo", passcode: 700_000_010, engine_code: 700_000_010, card_type: "Monster", monster_types: %w[Pendulum Effect]) }
-    let(:ninja) { card("Armed Ninja") }
-    let(:expected) { [ [ "Armed Ninja", "main", 1, false ], [ "Mago do Pêndulo", "main", 1, false ], *extra.map { |row| [ row.name, "extra", 1, false ] } ] }
+    let(:kuriboh) { card("Kuriboh") }
+    let(:expected) { [ [ "Kuriboh", "main", 1, false ], [ "Mago do Pêndulo", "main", 1, false ], *extra.map { |row| [ row.name, "extra", 1, false ] } ] }
 
     def imported = rows(user.decks.find(data["id"]))
 
     it "decide pelo tipo da carta quando o arquivo não separa as seções" do
-      import [ ninja, pendulum, *extra ].map { |row| "1 #{row.name}" }.join("\n"), kind: "text"
+      import [ kuriboh, pendulum, *extra ].map { |row| "1 #{row.name}" }.join("\n"), kind: "text"
       _(imported).must_equal expected
       _(response.parsed_body["meta"]["warnings"]).must_be_empty
 
-      import [ ninja, pendulum, *extra ].map(&:passcode).join("\n"), kind: "ydk"
+      import [ kuriboh, pendulum, *extra ].map(&:passcode).join("\n"), kind: "ydk"
       _(imported).must_equal expected
     end
 
     it "corrige a carta que veio na seção errada" do
-      import "Main Deck\n#{extra.map { |row| "1 #{row.name}" }.join("\n")}\nExtra Deck\n1 Armed Ninja\n1 #{pendulum.name}\n", kind: "text"
+      import "Main Deck\n#{extra.map { |row| "1 #{row.name}" }.join("\n")}\nExtra Deck\n1 Kuriboh\n1 #{pendulum.name}\n", kind: "text"
       _(imported.sort).must_equal expected.sort
 
-      import "#main\n#{extra.map(&:passcode).join("\n")}\n#extra\n#{ninja.passcode}\n#{pendulum.passcode}\n", kind: "ydk"
+      import "#main\n#{extra.map(&:passcode).join("\n")}\n#extra\n#{kuriboh.passcode}\n#{pendulum.passcode}\n", kind: "ydk"
       _(imported.sort).must_equal expected.sort
     end
 
@@ -67,21 +67,31 @@ class Api::DeckFilesTest < ActionDispatch::IntegrationTest
   end
 
   it "importa a carta pelo código impresso e pelo da engine, que mudam em algumas" do
-    ninja = card("Armed Ninja").tap { |row| row.update!(engine_code: 511_000_000) }
-    import "#main\n#{ninja.passcode}\n#{ninja.engine_code}\n", kind: "ydk"
+    kuriboh = card("Kuriboh").tap { |row| row.update!(engine_code: 511_000_000) }
+    import "#main\n#{kuriboh.passcode}\n#{kuriboh.engine_code}\n", kind: "ydk"
 
     assert_response :created
-    _(rows(user.decks.find(data["id"]))).must_equal [ [ "Armed Ninja", "main", 2, false ] ]
+    _(rows(user.decks.find(data["id"]))).must_equal [ [ "Kuriboh", "main", 2, false ] ]
+    _(response.parsed_body["meta"]["warnings"]).must_be_empty
+  end
+
+  it "importa a arte alternativa como a carta original, somando as cópias das duas" do
+    raigeki, other_raigeki = 12_580_477, 12_580_478
+    Card.create!(name: "Raigeki", passcode: raigeki, engine_code: raigeki, card_type: "Spell")
+    import "#main\n#{raigeki}\n#{other_raigeki}\n", kind: "ydk"
+
+    assert_response :created
+    _(rows(user.decks.find(data["id"]))).must_equal [ [ "Raigeki", "main", 2, false ] ]
     _(response.parsed_body["meta"]["warnings"]).must_be_empty
   end
 
   it "importa texto com nome em português ou inglês, sem diferenciar maiúsculas" do
-    card("Armed Ninja").update!(name_pt: "Ninja Armado")
-    import "Main Deck\n2 NINJA ARMADO\n1 d.d. assailant (Destiny)\nSó texto\n1 Carta Inventada\nSide Deck\n1 Millennium Shield\n", kind: "text", name: ""
+    card("Kuriboh").update!(name_pt: "Bolinha Peluda")
+    import "Main Deck\n2 BOLINHA PELUDA\n1 dark hole (Destiny)\nSó texto\n1 Carta Inventada\nSide Deck\n1 Trap Hole\n", kind: "text", name: ""
 
     assert_response :created
     _(data["name"]).must_equal "Deck importado"
-    _(rows(user.decks.find(data["id"]))).must_equal [ [ "Armed Ninja", "main", 2, false ], [ "D.D. Assailant", "main", 1, true ] ]
+    _(rows(user.decks.find(data["id"]))).must_equal [ [ "Kuriboh", "main", 2, false ], [ "Dark Hole", "main", 1, true ] ]
     _(response.parsed_body["meta"]["warnings"]).must_equal [ "Linha 4: não entendi \"Só texto\".",
                                                              "O Side Deck do arquivo ficou de fora: aqui o deck tem só Main e Extra.",
                                                              "\"Carta Inventada\" não está no pool." ]
@@ -98,19 +108,19 @@ class Api::DeckFilesTest < ActionDispatch::IntegrationTest
   end
 
   it "arquivo hostil: linha gigante, lixo e código repetido viram avisos curtos, no máximo 20" do
-    import "3 Armed Ninja\n1 #{"A" * 40_000}\n#{"?" * 9_000}\n", kind: "text", name: "\u202ENinja\u200B\u0007"
+    import "3 Kuriboh\n1 #{"A" * 40_000}\n#{"?" * 9_000}\n", kind: "text", name: "\u202ENinja\u200B\u0007"
     assert_response :created
     _(response.parsed_body["meta"]["warnings"]).must_equal [ "Linha 3: não entendi \"#{"?" * 57}...\".",
                                                              "\"#{"A" * 57}...\" não está no pool." ]
     _(data["name"]).must_equal "Ninja"
 
-    import "3 Armed Ninja\n#{"?\n" * 30}", kind: "text"
+    import "3 Kuriboh\n#{"?\n" * 30}", kind: "text"
     warnings = response.parsed_body["meta"]["warnings"]
     _([ warnings.size, warnings.first, warnings.last ]).must_equal [ 21, "Linha 2: não entendi \"?\".", "E mais 10 avisos." ]
 
-    import "#main\n#{"#{card("Armed Ninja").passcode}\n" * 5_000}", kind: "ydk"
+    import "#main\n#{"#{card("Kuriboh").passcode}\n" * 5_000}", kind: "ydk"
     assert_response :created
-    _(response.parsed_body["meta"]["warnings"]).must_equal [ "Armed Ninja: o arquivo tinha 5000 cópias; ficaram 3." ]
+    _(response.parsed_body["meta"]["warnings"]).must_equal [ "Kuriboh: o arquivo tinha 5000 cópias; ficaram 3." ]
 
     import "\u0001\u00FF\uFFFD" * 2_000, kind: "ydk"
     assert_response :unprocessable_content
@@ -126,7 +136,7 @@ class Api::DeckFilesTest < ActionDispatch::IntegrationTest
 
   it "respeita o limite de decks ao importar" do
     Deck.insert_all!(49.times.map { |n| { user_id: user.id, name: "Deck #{n}" } })
-    import "1 Armed Ninja", kind: "text"
+    import "1 Kuriboh", kind: "text"
 
     _(response.parsed_body["error"]["message"]).must_equal "Você chegou ao limite de 50 decks."
   end
@@ -135,17 +145,17 @@ class Api::DeckFilesTest < ActionDispatch::IntegrationTest
     get export_api_deck_path(starter, format: :ydk)
 
     assert_response :success
-    _(response.headers["Content-Disposition"]).must_include "filename=\"Deck inicial.ydk\""
+    _(response.headers["Content-Disposition"]).must_include "filename=\"Mago e Cavaleiro.ydk\""
     _(response.body.lines.first(2)).must_equal [ "#created by Duel Project\n", "#main\n" ]
-    _(response.body.lines.count { |line| line.match?(/\A\d+\n\z/) }).must_equal 40
-    _(Decks::Ydk.parse(response.body).sum { |row| row[:quantity] }).must_equal 40
+    _(response.body.lines.count { |line| line.match?(/\A\d+\n\z/) }).must_equal 42
+    _(Decks::Ydk.parse(response.body).sum { |row| row[:quantity] }).must_equal 42
   end
 
   it "exporta texto, com as Destiny marcadas, e o import lê de volta igual" do
     get export_api_deck_path(starter, format: :txt)
 
-    _(response.headers["Content-Disposition"]).must_include "filename=\"Deck inicial.txt\""
-    _(response.body).must_include "1 D.D. Assailant (Destiny)\n"
+    _(response.headers["Content-Disposition"]).must_include "filename=\"Mago e Cavaleiro.txt\""
+    _(response.body).must_include "1 Dark Hole (Destiny)\n"
 
     import response.body, kind: "text"
     _(rows(user.decks.find(data["id"]))).must_equal rows(starter)

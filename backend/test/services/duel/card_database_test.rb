@@ -23,6 +23,16 @@ class Duel::CardDatabaseTest < ActiveSupport::TestCase
     end
   end
 
+  describe "#other_arts" do
+    it "leva a arte alternativa ao código da carta original, e deixa de fora outra carta que só usa o nome dela" do
+      dark_magician, red_dark_magician, umi, magellanica = 46986414, 36996508, 22702055, 26534688
+
+      assert_equal({ 46986415 => dark_magician, red_dark_magician => dark_magician }, subject.other_arts.slice(46986415, red_dark_magician, dark_magician))
+      assert_equal umi, subject.find(magellanica).alias_code
+      assert_not subject.other_arts.key?(magellanica)
+    end
+  end
+
   describe "#find" do
     it "traz os dados de um monstro Normal" do
       card = subject.find(46986414)

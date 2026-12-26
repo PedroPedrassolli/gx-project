@@ -11,20 +11,6 @@ class GameSettingsTest < ActiveSupport::TestCase
     assert_equal({}, GameSettings.maintenance)
   end
 
-  it "valor salvo que ainda está no padrão antigo passa para o novo; o que o admin mudou fica" do
-    GameSettings.adopt_new_defaults("anti_farm", { "short_minutes" => 2, "daily_cap" => 15_000 })
-    assert_nil GameSetting.find_by(key: "anti_farm")
-
-    change("anti_farm", { "short_turns" => 4, "short_minutes" => 2, "short_dp" => 10, "daily_cap" => 15_000 })
-    GameSettings.adopt_new_defaults("anti_farm", { "short_minutes" => 2, "daily_cap" => 15_000 })
-    row = GameSetting.find_by!(key: "anti_farm")
-    assert_equal [ { "short_turns" => 4, "short_minutes" => 1, "short_dp" => 10, "daily_cap" => 50_000 }, 2 ], [ row.value, row.version ]
-
-    change("anti_farm", { "short_turns" => 4, "short_minutes" => 5, "short_dp" => 10, "daily_cap" => 20_000 }, version: 2)
-    GameSettings.adopt_new_defaults("anti_farm", { "short_minutes" => 2, "daily_cap" => 15_000 })
-    assert_equal [ { "short_turns" => 4, "short_minutes" => 5, "short_dp" => 10, "daily_cap" => 20_000 }, 3 ], row.reload.values_at(:value, :version)
-  end
-
   it "o valor mudado vale na hora, com quem mudou, e a mudança vai para a auditoria" do
     change("rarity_weights", { "common" => 70, "rare" => 20, "super_rare" => 6, "ultra_rare" => 4 })
 
@@ -32,27 +18,6 @@ class GameSettingsTest < ActiveSupport::TestCase
     assert_equal [ admin.id, 1 ], GameSetting.sole.values_at(:updated_by_id, :version)
     action = AdminAction.sole
     assert_equal [ "setting", 75, 70 ], [ action.kind, action.before.dig("rarity_weights", "common"), action.after.dig("rarity_weights", "common") ]
-  end
-
-  it "a banlist fica mais solta para os rivais do DM só enquanto a era está aberta para todos" do
-    forbidden = [ "Temple of the Kings", "Exchange of the Spirit", "Pot of Greed" ].each_with_index.map do |name, index|
-      Card.create!(engine_code: 990_100 + index, name:, card_type: "Spell", source_page: 1)
-    end
-    Catalog::BanlistImport.new.call
-    list = -> { forbidden.map { |card| BanlistEntry.find_by(card:)&.status } }
-    closed = %w[forbidden forbidden forbidden]
-    assert_equal closed, list.call
-
-    change("new_eras", { "access" => "everyone" })
-    lists = %w[admins everyone admins].each_with_index.map do |access, version|
-      change("dm_era", { "access" => access }, version:)
-      list.call
-    end
-    assert_equal [ closed, [ nil, "limited", "forbidden" ], closed ], lists
-
-    change("dm_era", { "access" => "everyone" }, version: 3)
-    GameSettings.reset!("new_eras", admin:, reason: "Teste", version: 1)
-    assert_equal closed, list.call
   end
 
   it "recusa peso fora de 0 a 100, soma diferente de 100 e pacote sem nenhuma rara" do
@@ -82,36 +47,13 @@ class GameSettingsTest < ActiveSupport::TestCase
     assert_raises(GameSettings::Invalid) { change("tema", {}) }
   end
 
-  it "as novas eras nascem desligadas e só aceitam uma das três posições" do
-    assert_equal [ "off", false, false ], [ NewEras.access, NewEras.open?, NewEras.open_to?(admin) ]
-    error = assert_raises(GameSettings::Invalid) { change("new_eras", { "access" => "testers" }) }
-    assert_equal "Escolha quem vê as novas eras.", error.message
+  it "o prêmio por época nasce em 50% e aceita de 0 a 200" do
+    assert_equal 50, GameSettings.era_bonus
 
-    change("new_eras", { "access" => "admins", "message" => "não entra" })
-    assert_equal({ "access" => "admins", "bonus_percent" => 50 }, GameSetting.sole.value)
-    assert_equal [ false, false, false, true ], [ NewEras.open?, NewEras.open_to?(nil), NewEras.open_to?(User.new), NewEras.open_to?(admin) ]
-    change("new_eras", { "access" => "everyone" }, version: 1)
-    assert_equal [ true, true ], [ NewEras.open?, NewEras.open_to?(nil) ]
-  end
-
-  it "a era DM nasce desligada e só aceita uma das três posições" do
-    error = assert_raises(GameSettings::Invalid) { change("dm_era", { "access" => "testers" }) }
-    assert_equal "Escolha quem vê a era DM.", error.message
-
-    change("dm_era", { "access" => "admins", "bonus_percent" => 10 })
-    assert_equal({ "access" => "admins" }, GameSetting.sole.value)
-    GameSettings.reset!("dm_era", admin:, reason: "Volta", version: 1)
-    assert_equal "off", DmEra.access
-  end
-
-  it "o prêmio por época nasce em 50%, aceita de 0 a 200, e a chave salva antes dele fica com o padrão" do
-    GameSetting.create!(key: "new_eras", value: { access: "admins" }, version: 1)
-    assert_equal [ 50, { "access" => "admins", "bonus_percent" => 50 } ], [ NewEras.bonus_percent, GameSettings.listing.find { |item| item[:key] == "new_eras" }[:value] ]
-
-    error = assert_raises(GameSettings::Invalid) { change("new_eras", { "access" => "admins", "bonus_percent" => 201 }, version: 1) }
+    error = assert_raises(GameSettings::Invalid) { change("era_bonus", { "percent" => 201 }) }
     assert_equal "Prêmio por época: use um número inteiro de 0 a 200.", error.message
-    change("new_eras", { "access" => "admins", "bonus_percent" => "80" }, version: 1)
-    assert_equal 80, NewEras.bonus_percent
+    change("era_bonus", { "percent" => "80", "access" => "não entra" })
+    assert_equal [ 80, { "percent" => 80 } ], [ GameSettings.era_bonus, GameSetting.sole.value ]
   end
 
   it "quem editou uma versão velha recebe o conflito, e voltar ao padrão apaga a mudança e audita" do

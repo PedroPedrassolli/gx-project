@@ -140,10 +140,4 @@ describe GameData::Wikitext do
   it "lista os títulos dos links" do
     _(wikitext.links("* [[Clear Cube (X)|Clear Cube]] e [[ Trap Hole ]]")).must_equal [ "Clear Cube (X)", "Trap Hole" ]
   end
-
-  it "acha as cartas marcadas como Destiny no deck" do
-    text = "* [[D.D. Assailant]] ([[Destiny Draw (rule)|D]])\n* [[X-Saber Anu Piranha|X-Saber Anapelera]]"
-
-    _(wikitext.destiny_cards(text)).must_equal [ "D.D. Assailant" ]
-  end
 end

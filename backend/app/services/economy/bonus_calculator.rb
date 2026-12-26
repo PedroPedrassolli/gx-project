@@ -78,7 +78,7 @@ module Economy
       behind = Decks::Era.behind(character[:deck_era], character[:era])
       eras = behind == 1 ? "1 época de diferença" : "#{behind} épocas de diferença"
       add("era", "Deck do #{Card::ERA_NAMES[character[:deck_era]]} contra o #{Card::ERA_NAMES[character[:era]]}: #{eras}",
-          (character[:bonus] * behind * NewEras.bonus_percent / 100.0).round)
+          (character[:bonus] * behind * GameSettings.era_bonus / 100.0).round)
     end
 
     def feats

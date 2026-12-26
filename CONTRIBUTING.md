@@ -181,10 +181,13 @@ O que cada um faz, quando roda e do que precisa (antes nos comentários deles; A
   descrição das perguntas, como a do Destiny Draw.
 - **Cobertura no topo do `test_helper.rb`**: ela começa antes de carregar o app, senão os
   arquivos já lidos ficam de fora.
-- **Testes num processo só**: com processos paralelos, o Rails precisa de um banco por
-  processo e a cobertura precisa ser juntada no fim; com mais de 50 testes, o paralelo
-  travou antes de começar (07/11/2026). O token CSRF fica desligado nos testes, como o
-  padrão do Rails, e o teste de CSRF liga de novo.
+- **Testes em paralelo**: um processo por núcleo, cada um com o próprio banco (`gx_test_0`,
+  `gx_test_1`...), e a cobertura é juntada no fim. O Rails manda a classe do teste de um processo
+  para o outro pelo nome, e as dos blocos `describe` não têm nome: o `NamedSpecs` do
+  `test_helper.rb` dá um. Teste que grava em arquivo usa um nome só dele. Um teste de mais de um
+  minuto segura a fila no fim: divida em partes.
+- **CSRF nos testes**: o token fica desligado, como no padrão do Rails, e o teste de CSRF liga
+  de novo.
 - **Bullet nos testes de API**: uma consulta por item da lista (N+1) ou um `includes` que
   ninguém usa derruba a requisição no teste. Ele só enxerga o N+1 quando a lista tem pelo
   menos dois itens, então teste de rota que lista coisas precisa de dois ou mais. Nos testes

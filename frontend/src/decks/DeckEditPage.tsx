@@ -10,6 +10,9 @@ import {
 } from "react-router";
 import { ApiError } from "../api.ts";
 import { useSession } from "../account/api.ts";
+import { LoadError } from "../LoadError.tsx";
+import { PageNotice } from "../PageNotice.tsx";
+import { SignInFirst } from "../SignInFirst.tsx";
 import { displayName, type Language } from "../catalog/cards.ts";
 import { type CardSummary, type Pack, useCatalog } from "../catalog/api.ts";
 import { CardPanel } from "../catalog/CardPanel.tsx";
@@ -38,8 +41,7 @@ import {
   type DeckEdit,
   type DeckRow,
 } from "./deck.ts";
-import { newestEra } from "../eras/eras.ts";
-import { useEraName } from "../eras/useEras.ts";
+import { eraName, newestEra } from "../eras/eras.ts";
 import "./decks.css";
 import { PlainDialog } from "../PlainDialog.tsx";
 import { queryKeys } from "../queryKeys.ts";
@@ -47,27 +49,34 @@ import { BusyButton } from "../BusyButton.tsx";
 
 export function DeckEditPage() {
   const id = Number(useParams().id);
-  const user = useSession().data?.user;
+  const session = useSession();
+  const user = session.data?.user;
   const deck = useDeck(id);
   const catalog = useCatalog();
   const collection = useCollection(Boolean(user));
   const [language, setLanguage] = useCardLanguage();
 
-  if (deck.isError) {
+  if (session.isSuccess && !user) {
+    return <SignInFirst title="Editar deck" reason="para montar seus decks" />;
+  }
+  if (deck.error instanceof ApiError && deck.error.status === 404) {
     return (
-      <main className="page narrow">
-        <h1>Deck não encontrado</h1>
+      <PageNotice title="Deck não encontrado">
         <p>
           <Link to="/decks">Voltar para os decks</Link>
         </p>
-      </main>
+      </PageNotice>
     );
   }
   if (!deck.data || !catalog.data || !collection.data) {
+    const failed = deck.isError || catalog.isError || collection.isError;
     return (
-      <main className="page">
-        <p role="status">Carregando o deck…</p>
-      </main>
+      <PageNotice title="Editar deck">
+        <LoadError what="o deck" query={deck} />
+        <LoadError what="as cartas" query={catalog} />
+        <LoadError what="a sua coleção" query={collection} />
+        {!failed && <p role="status">Carregando o deck…</p>}
+      </PageNotice>
     );
   }
 
@@ -79,7 +88,6 @@ export function DeckEditPage() {
       deck={deck.data}
       cards={cards}
       packs={catalog.data.packs}
-      eras={catalog.data.eras}
       owned={owned}
       language={language}
       onLanguage={setLanguage}
@@ -91,14 +99,12 @@ type EditorProps = {
   deck: Deck;
   cards: Map<number, CardSummary>;
   packs: Pack[];
-  eras: boolean;
   owned: Map<number, number>;
   language: Language;
   onLanguage: (language: Language) => void;
 };
 
-function Editor({ deck, cards, packs, eras, owned, language, onLanguage }: EditorProps) {
-  const eraName = useEraName();
+function Editor({ deck, cards, packs, owned, language, onLanguage }: EditorProps) {
   const [rows, setRows] = useState<DeckRow[]>(deck.cards);
   const [selected, setSelected] = useState(0);
   const [tab, setTab] = useState<"deck" | "chest">("deck");
@@ -174,7 +180,7 @@ function Editor({ deck, cards, packs, eras, owned, language, onLanguage }: Edito
   };
   const selectedCard = cards.get(selected);
   const mainCount = sectionCount(rows, "main");
-  const era = eraName(newestEra(rows.map((row) => cards.get(row.card_id))));
+  const era = newestEra(rows.map((row) => cards.get(row.card_id)));
   const extraCount = sectionCount(rows, "extra");
   const finishRename = () => {
     if (name.trim() === "") setName(deck.name);
@@ -223,7 +229,7 @@ function Editor({ deck, cards, packs, eras, owned, language, onLanguage }: Edito
             {errors.length === 0
               ? `Válido · ${mainCount} no Main`
               : `${errors.length} ${errors.length === 1 ? "problema" : "problemas"}`}
-            {era && ` · ${era}`}
+            {era && ` · ${eraName(era)}`}
           </p>
         </div>
         <div className="deck-tools">
@@ -445,7 +451,6 @@ function Editor({ deck, cards, packs, eras, owned, language, onLanguage }: Edito
           <Chest
             cards={cardList}
             packs={packs}
-            eras={eras}
             owned={owned}
             rows={rows}
             language={language}

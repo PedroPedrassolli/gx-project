@@ -18,9 +18,9 @@ contada nelas na hora de mostrar.
    vitória contra o personagem), com a linha travada. O duelo encerrado pelo admin não conta.
    Empate e derrota zeram a sequência; a melhor fica.
 2. **Desistência** conta para quem desistiu (a derrota por prazo não é desistência).
-3. **Preenchimento:** a migração refaz os contadores com as partidas acabadas que ainda estão no
-   banco, na ordem em que acabaram (`PlayerRecord.rebuild!`). O que já tinha saído do banco
-   não volta.
+3. **Preenchimento:** em 29/11/2026, uma migração refez os contadores com as partidas acabadas que
+   ainda estavam no banco, na ordem em que acabaram. O que já tinha saído do banco não voltou. O
+   código dela saiu em 26/12/2026 (GXP-410), porque já tinha rodado.
 4. **Avatar** (`users.avatar`): as três cores dos dormitórios (`red`, `yellow` e `blue`, sempre
    liberadas) ou a carta-símbolo de um personagem já vencido (`character:<id>`, imagem do nosso
    servidor de imagens). Sem escolha, ou com um personagem que saiu da lista ou que a conta não

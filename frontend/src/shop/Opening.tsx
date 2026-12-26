@@ -9,6 +9,7 @@ import { type DrawnCard, type ShopPack } from "./api.ts";
 import { RANK, summarize } from "./summary.ts";
 import { formatNumber } from "../format.ts";
 import { BusyButton } from "../BusyButton.tsx";
+import { LoadError } from "../LoadError.tsx";
 import { savedMotion } from "../duel/motionSetting.ts";
 
 export type Opened = { pack: ShopPack; openings: DrawnCard[][]; balance: number; number: number };
@@ -135,11 +136,12 @@ function Packs(props: { opened: Opened; buying: boolean; error?: string; onBuyAg
       </header>
       <p role="status" className={byId ? "visually-hidden" : "muted"}>
         {!byId
-          ? "Carregando as cartas…"
+          ? !catalog.isError && "Carregando as cartas…"
           : summary
             ? `Todas as ${total} cartas da compra.`
             : `${flipped.size} de ${cards.length} cartas viradas.`}
       </p>
+      <LoadError what="as cartas" query={catalog} />
 
       {summary ? (
         <PurchaseSummary

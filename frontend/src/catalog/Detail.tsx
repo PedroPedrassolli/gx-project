@@ -11,7 +11,7 @@ import {
   pendulumText,
   typeLine,
 } from "./cards.ts";
-import { useEraName } from "../eras/useEras.ts";
+import { eraName } from "../eras/eras.ts";
 import { label, ATTRIBUTES, BANLIST, RARITIES } from "./labels.ts";
 import { ExternalLink } from "../ExternalLink.tsx";
 import { Choices } from "./Choices.tsx";
@@ -31,7 +31,6 @@ export function Detail({
   onLanguage?: (language: Language) => void;
   now?: ReactNode;
 }) {
-  const eraName = useEraName();
   const name = displayName(card, language);
   const other = language === "pt" ? card.name : card.name_pt;
   const monster = card.card_type === "Monster";

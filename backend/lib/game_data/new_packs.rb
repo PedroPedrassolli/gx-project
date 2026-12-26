@@ -12,7 +12,7 @@ module GameData
     SHARES = { "ultra_rara" => 0.10, "super_rara" => 0.13, "rara" => 0.18 }.freeze
     PRINTED = { /Ultra|Secret|Ultimate|Gold/ => 3, /Super/ => 2, /\A(Kaiba Corporation |Millennium )?Rare|Rare Parallel Rare/ => 1 }.freeze
     PERCENT = 50
-    HEADER = [ "Pacotes com as cartas que entram depois do jogo de referência (ADR 0026), escondidos até a chave do admin abrir.",
+    HEADER = [ "Pacotes com as cartas que entram depois do jogo de referência (ADR 0026).",
                "Os temas de cada um são escritos à mão no temas_dos_pacotes.yml.",
                "raridade: as cartas do pacote em ordem da raridade impressa na primeira coleção japonesa, com as mesmas",
                "partes dos pacotes do jogo: 10% Ultra raras, 13% Super raras, 18% Raras e o resto Comum.",
