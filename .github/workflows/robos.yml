@@ -77,28 +77,26 @@ jobs:
 
   avisar:
     needs: duelos
-    if: always() && needs.duelos.result != 'cancelled'
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
+      contents: read
       issues: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - name: Abrir, atualizar ou fechar a issue
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-          RESULT: ${{ needs.duelos.result }}
-          DETAILS: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          FALHOU: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+          DETALHES: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          issue=$(gh issue list --label robos --state open --json number --jq '.[0].number')
-          if [ "$RESULT" = success ]; then
-            [ -z "$issue" ] || gh issue close "$issue" --comment "Os 1.000 duelos desta noite terminaram sem erro: $DETAILS"
-            exit 0
-          fi
-          gh label create robos --color B60205 --description "Duelo de robô com erro" 2> /dev/null || true
-          body="$(printf 'Algum duelo dos robôs travou ou deu erro. As sementes estão nas anotações: %s' "$DETAILS")"
-          if [ -n "$issue" ]; then
-            gh issue comment "$issue" --body "$body"
+          if [ "$FALHOU" = true ]; then
+            .github/scripts/aviso.sh abrir robos "Duelo de robô com erro" "Algum duelo dos robôs travou ou deu erro. As sementes estão nas anotações: $DETALHES"
           else
-            gh issue create --label robos --title "Duelo de robô com erro" --body "$body"
+            .github/scripts/aviso.sh fechar robos "Os 1.000 duelos desta noite terminaram sem erro: $DETALHES"
           fi

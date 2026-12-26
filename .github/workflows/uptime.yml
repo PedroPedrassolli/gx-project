@@ -9,9 +9,6 @@ on:
         description: "Commit que o Cloud Run acabou de publicar"
         type: string
         default: ""
-  workflow_run: # zizmor: ignore[dangerous-triggers]
-    workflows: [Cloud Run]
-    types: [completed]
 
 permissions:
   contents: read
@@ -22,10 +19,6 @@ env:
 
 jobs:
   check:
-    if: >-
-      github.event_name != 'workflow_run' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -35,6 +28,10 @@ jobs:
       group: uptime
       cancel-in-progress: false
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - name: Conferir o site e a API
         id: check
         run: |
@@ -65,6 +62,7 @@ jobs:
 
           expect / 200 "<title>Duel Project</title>"
           expect /favicon.svg 200
+          expect /assets/tela-antiga.js 404
           expect /up 200
           expect /up/engine 200 '"ok":true'
           expect /up/db 200 "ok"
@@ -87,75 +85,28 @@ jobs:
             } >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Abrir ou atualizar a issue
+      - name: Avisar que o site tem problemas
         if: steps.check.outputs.problems != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           PROBLEMS: ${{ steps.check.outputs.problems }}
+          DETALHES: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          gh label create uptime --color B60205 --description "Monitor de disponibilidade" 2>/dev/null || true
-          body="$(printf 'Verificação de %s:\n\n%s\nExecução: %s/%s/actions/runs/%s' \
-            "$(date -u '+%Y-%m-%d %H:%M UTC')" "$PROBLEMS" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")"
-          issue=$(gh issue list --label uptime --state open --json number --jq '.[0].number')
-          if [ -n "$issue" ]; then
-            gh issue comment "$issue" --body "$body"
-          else
-            gh issue create --title "Site fora do ar ou com erro" --label uptime --body "$body"
-          fi
+          .github/scripts/aviso.sh abrir uptime "Site fora do ar ou com erro" "$PROBLEMS"$'\n'"Execução: $DETALHES"
           exit 1
 
-      - name: Fechar a issue se o site voltou
+      - name: Fechar o aviso se o site voltou
         if: steps.check.outputs.problems == ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-        run: |
-          issue=$(gh issue list --label uptime --state open --json number --jq '.[0].number')
-          if [ -n "$issue" ]; then
-            gh issue close "$issue" --comment "Tudo no ar de novo em $(date -u '+%Y-%m-%d %H:%M UTC')."
-          fi
+        run: .github/scripts/aviso.sh fechar uptime "Tudo no ar de novo."
 
-      - name: Fechar a issue de deploy com falha
-        if: (github.event_name == 'workflow_run' || inputs.publicado != '') && steps.check.outputs.problems == ''
+      - name: Fechar o aviso de deploy com falha
+        if: inputs.publicado != '' && steps.check.outputs.problems == ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-          SHA: ${{ github.event.workflow_run.head_sha || inputs.publicado }}
-        run: |
-          for issue in $(gh issue list --label deploy --state open --json number --jq '.[].number'); do
-            gh issue close "$issue" --comment "O commit ${SHA:0:7} foi publicado na produção e o site passou na verificação."
-          done
-
-  deploy-failed:
-    if: >-
-      github.event_name == 'workflow_run' &&
-      github.event.workflow_run.conclusion == 'failure' &&
-      github.event.workflow_run.head_branch == 'main'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      issues: write
-    concurrency:
-      group: deploy-failed
-      cancel-in-progress: false
-    steps:
-      - name: Abrir ou atualizar a issue
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          SHA: ${{ github.event.workflow_run.head_sha }}
-          DETAILS: ${{ github.event.workflow_run.html_url }}
-        run: |
-          gh label create deploy --color B60205 --description "Deploy de produção com falha" 2>/dev/null || true
-          short="${SHA:0:7}"
-          body="$(printf 'O Cloud Run não conseguiu publicar o commit %s na produção. O site continua na versão anterior.\n\nDetalhes e logs: %s' "$SHA" "$DETAILS")"
-          issue=$(gh issue list --label deploy --state open --json number --jq '.[0].number')
-          if [ -z "$issue" ]; then
-            gh issue create --label deploy --title "Deploy de produção falhou ($short)" --body "$body"
-          elif gh issue view "$issue" --json body,comments --jq '.body, .comments[].body' | grep -q "$SHA"; then
-            echo "A issue #$issue já fala do commit $short."
-          else
-            gh issue comment "$issue" --body "$body"
-          fi
+          SHA: ${{ inputs.publicado }}
+        run: .github/scripts/aviso.sh fechar deploy "O commit ${SHA:0:7} foi publicado e o site passou na verificação."

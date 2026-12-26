@@ -54,7 +54,7 @@ for pr in "${waiting[@]}"; do
     notice "PR #$number atualizado com a main; CI disparada."
     exit 0
   fi
-  notice "PR #$number não aceitou a main (conflito): resolva na branch."
+  notice "PR #$number não aceitou a main (conflito, ou mexe nos workflows): junte a main na branch à mão."
 done
 
 echo "Nenhum PR esperando."
