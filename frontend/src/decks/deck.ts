@@ -106,9 +106,6 @@ const EXTRA_GROUPS = [
 ];
 
 export function extraGroups(list: DeckRow[], cards: Map<number, CardSummary>): DeckGroup[] {
-  if (!list.some((row) => cards.get(row.card_id)?.era)) {
-    return [{ type: "Extra", title: "Extra", frame: "fusion", rows: list }];
-  }
   return EXTRA_GROUPS.map((group) => ({
     ...group,
     rows: list.filter((row) => cards.get(row.card_id)?.monster_types?.includes(group.type)),

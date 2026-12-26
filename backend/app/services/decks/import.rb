@@ -9,7 +9,6 @@ module Decks
 
     def initialize(user, params)
       @deck = user.decks.build
-      @cards = Card.shown_to(user)
       @name = params[:name].presence || DEFAULT_NAME
       @kind = params[:kind]
       @content = params[:content].to_s
@@ -42,7 +41,7 @@ module Decks
     def ydk_rows
       rows = without_side(Ydk.parse(@content))
       codes = rows.pluck(:code)
-      cards = @cards.where(engine_code: codes).index_by(&:engine_code).merge(@cards.where(passcode: codes).index_by(&:passcode))
+      cards = Card.where(engine_code: codes).index_by(&:engine_code).merge(Card.where(passcode: codes).index_by(&:passcode))
       rows.filter_map do |row|
         card = cards[row[:code]]
         next skip("O código #{row[:code]} não está no pool.") unless card
@@ -56,7 +55,7 @@ module Decks
       @warnings.concat(result.errors)
       rows = without_side(result.rows)
       names = rows.map { |row| row[:name].downcase }
-      cards = @cards.where("lower(name) IN (:names) OR lower(name_pt) IN (:names)", names:)
+      cards = Card.where("lower(name) IN (:names) OR lower(name_pt) IN (:names)", names:)
       by_name = cards.index_by { |card| card.name.downcase }.merge(cards.select(&:name_pt).index_by { |card| card.name_pt.downcase }) { |_, english, _| english }
       rows.filter_map do |row|
         card = by_name[row[:name].downcase]

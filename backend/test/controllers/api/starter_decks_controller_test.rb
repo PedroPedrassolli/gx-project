@@ -7,7 +7,6 @@ class Api::StarterDecksControllerTest < ActionDispatch::IntegrationTest
   def account(name, **options) = User.create!(email: "#{name.downcase}@example.com", password: "duelista123", nickname: name, age_group: "18+", **options)
 
   let(:yusei) { account("Yusei") }
-  let(:crowler) { account("Crowler", role: "admin") }
 
   before { load_era_starter_cards }
 
@@ -27,7 +26,6 @@ class Api::StarterDecksControllerTest < ActionDispatch::IntegrationTest
   end
 
   it "entrega o deck da época num toque, e o segundo toque devolve o mesmo" do
-    open_dm_era
     log_in
     receive
 
@@ -38,7 +36,6 @@ class Api::StarterDecksControllerTest < ActionDispatch::IntegrationTest
   end
 
   it "a mesma conta recebe os cinco, e a lista dos personagens mostra o que falta" do
-    open_dm_era
     log_in
     assert_equal [ %w[dm gx 5ds zexal arcv], [ false ] ], [ starters.pluck("era"), starters.pluck("received").uniq ]
 
@@ -48,22 +45,7 @@ class Api::StarterDecksControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ [ true ], 5 ], [ starters.pluck("received").uniq, yusei.decks.count ]
   end
 
-  it "com a chave fechada, ninguém vê nem recebe; só para admins, só o admin" do
-    { "off" => [], "admins" => [ crowler ], "everyone" => [ crowler, yusei ] }.each do |access, allowed|
-      open_dm_era(access)
-      [ crowler, yusei ].each do |user|
-        log_in(user)
-        receive
-
-        assert_response allowed.include?(user) ? :success : :not_found, "#{access}: #{user.nickname}"
-        assert_equal allowed.include?(user), starters.present?, "#{access}: #{user.nickname}"
-        assert_equal allowed.include?(user) ? 1 : 0, user.decks.count
-      end
-    end
-  end
-
   it "recusa época que não existe, pedido sem época e conta com os decks cheios" do
-    open_dm_era
     log_in
     receive("vrains")
     assert_response :not_found

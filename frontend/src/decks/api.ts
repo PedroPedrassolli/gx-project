@@ -2,6 +2,7 @@ import type { Sleeve } from "../sleeve.ts";
 import { useQuery } from "@tanstack/react-query";
 import { request } from "../api.ts";
 import type { DeckRow } from "./deck.ts";
+import type { EraId } from "../eras/eras.ts";
 import { queryKeys } from "../queryKeys.ts";
 
 export type DeckSummary = {
@@ -12,7 +13,7 @@ export type DeckSummary = {
   counts: { main: number; extra: number };
   valid?: boolean;
   cover?: number[];
-  era?: string;
+  era?: EraId;
 };
 export type Deck = {
   id: number;

@@ -20,7 +20,7 @@ export const ERA_CARDS: CardSummary[] = [
     race: "Spellcaster",
     monster_types: ["Normal"],
     level: 7,
-    era: "gx",
+    era: "dm",
   },
   {
     ...monster,
@@ -53,6 +53,17 @@ export const ERA_CARDS: CardSummary[] = [
     level: 7,
     scale: 4,
     era: "arcv",
+  },
+  {
+    ...monster,
+    id: 5,
+    code: 35809262,
+    name: "Elemental HERO Flame Wingman",
+    name_pt: "Homem-Alado das Chamas, o HERÓI do Elemento",
+    race: "Warrior",
+    monster_types: ["Fusion", "Effect"],
+    level: 6,
+    era: "gx",
   },
 ];
 
@@ -108,7 +119,9 @@ const rival = (id: string, name: string, era: string, position: number, more: ob
 });
 
 export const ERA_CHARACTERS = [
-  rival("yugi", "Yugi", "gx", 1, { bonus: 2070, signature: ERA_CARDS[0] }),
+  rival("tea", "Téa", "dm", 1, { bonus: 40, signature: ERA_CARDS[0], wins: 1, status: "beaten" }),
+  rival("mokuba", "Mokuba", "dm", 2, { bonus: 82, signature: ERA_CARDS[0] }),
+  rival("chumley", "Chumley", "gx", 1, { bonus: 40, signature: ERA_CARDS[4] }),
   rival("trudge", "Trudge", "5ds", 1, { bonus: 700, wins: 2, status: "beaten" }),
   rival("leo", "Leo", "5ds", 2, { bonus: 800, signature: ERA_CARDS[1] }),
   rival("bronk", "Bronk", "zexal", 1, { bonus: 850, signature: ERA_CARDS[2] }),
@@ -121,7 +134,7 @@ export const ERA_CHARACTERS = [
 ];
 
 const BEATEN_CHARACTERS = [
-  ...ERA_CHARACTERS.slice(0, 1),
+  ...ERA_CHARACTERS.slice(1, 3),
   rival("trudge", "Trudge", "5ds", 1, { wins: 2, status: "beaten" }),
   rival("leo", "Leo", "5ds", 2, { wins: 1, status: "beaten", signature: ERA_CARDS[1] }),
   rival("akiza", "Akiza", "5ds", 3, {}),
@@ -130,7 +143,7 @@ const BEATEN_CHARACTERS = [
   rival("leo_akaba", "Leo Akaba", "arcv", 2, {}),
 ];
 export const RECIPES = {
-  "/api/characters": { characters: BEATEN_CHARACTERS },
+  "/api/characters": { characters: BEATEN_CHARACTERS, starters: [] },
   "/api/characters/recipes": ["trudge", "leo", "yuya"].map((id, index) => ({
     id,
     cards: 40,
@@ -153,21 +166,25 @@ export const RECIPES = {
 };
 
 const PACK_NAMES: [string, string, string | null][] = [
-  ["Beginner Monsters", "gx", null],
+  ["Beginner Monsters", "dm", null],
   ["Armadilhas da Cidade 2", "5ds", null],
   ["Reunião da Academia 1", "5ds", "Tenha 50% das cartas de Primeira Marcha 1 (você tem 12%)."],
   ["Jardim de Espinhos", "5ds", "Vença Akiza."],
   ["Armadilhas de Heartland 1", "zexal", null],
   ["Casa Mal-Assombrada", "zexal", "Tenha 50% das cartas de Magias de Heartland 1 (você tem 0%)."],
   ["Que Comece o Show 1", "arcv", "Vença Yuya."],
+  ["Beginner Traps", "dm", "Chegue ao nível 5."],
+  ["Poder dos Heróis", "gx", null],
 ];
+
+const PACK_CARDS = [1, 2, 3, 4, 1, 2, 3, 1, 5];
 
 export const ERA_PACKS = PACK_NAMES.map(([name, era, hint], index) => ({
   ...PACKS[index],
   name,
   era,
   card_count: 1,
-  card_ids: [(index % ERA_CARDS.length) + 1],
+  card_ids: [PACK_CARDS[index] ?? 1],
   hint,
   available: hint === null,
 }));
@@ -228,7 +245,70 @@ const CHALLENGES = {
   },
 };
 
+const starter = (
+  era: string,
+  name: string,
+  owner: string,
+  mechanic: string,
+  steps: string[],
+  cover: number[],
+  received = false,
+) => ({ era, name, owner, mechanic, steps, cover, received });
+
+export const STARTERS = [
+  starter(
+    "dm",
+    "Mago e Cavaleiro",
+    "Yugi",
+    "Monstros fortes, tributos e magias clássicas.",
+    [
+      "Baixe um monstro de Nível 4 por turno e segure o campo.",
+      "Ofereça um ou dois deles como tributo para chamar um monstro maior.",
+      "Abra caminho com as magias e ataque com o Mago Negro.",
+    ],
+    [38033121, 46986414, 66889139],
+  ),
+  starter(
+    "gx",
+    "Heróis e Fusão",
+    "Jaden",
+    "Junte dois heróis com a Polimerização, e a Fusão sai do Extra Deck.",
+    [
+      "Tenha dois heróis na mão ou no campo.",
+      "Jogue a Polimerização e escolha a Fusão no Extra Deck.",
+      "Ataque: o Homem-Alado das Chamas tira PV pelo monstro que derruba.",
+    ],
+    [61204971, 35809262, 20721928],
+    true,
+  ),
+  starter(
+    "5ds",
+    "Sucata e Sincro",
+    "Yusei",
+    "Some um Regulador a outro monstro, e um Sincro sai do Extra Deck.",
+    [
+      "Invoque o Sucata Sincron: ele traz do Cemitério um monstro de Nível 2 ou menos.",
+      "Some os Níveis dos dois e chame um Sincro desse Nível.",
+      "Quando a soma der 8, o Dragão da Poeira Estelar protege o seu campo.",
+    ],
+    [63977008, 60800381, 44508094],
+  ),
+  starter(
+    "arcv",
+    "Olhos Anômalos",
+    "Yuya",
+    "Duas Escalas na mesa, e a mão inteira desce de uma vez.",
+    [
+      "Antes de baixar monstros, ponha o Mago Observador das Estrelas e o do Tempo nas Zonas de Pêndulo.",
+      "Faça a Invocação-Pêndulo: os monstros de Nível 2 a 7 da sua mão descem juntos.",
+      "Os Pêndulos derrubados vão para o Extra Deck e voltam na próxima Invocação-Pêndulo.",
+    ],
+    [1094415058, 1016178681, 1020409757],
+  ),
+];
+
 export const ERA_DATA = {
+  "/api/starter_decks": { deck_id: 9 },
   "/api/missions": MISSIONS,
   "/api/shop/converter": {
     min: 10,
@@ -236,8 +316,8 @@ export const ERA_DATA = {
     cards: ERA_CARDS.map((card) => ({ card_id: card.id, quantity: 6, kept: 1 })),
   },
   "/api/challenges": CHALLENGES,
-  "/api/rooms": [{ ...ROOM, owner: "WWWWWWWWWWWWWWWWWWWW", players: 1, max_era: "gx" }],
-  "/api/rooms/ABC234": { ...ROOM, max_era: "gx" },
+  "/api/rooms": [{ ...ROOM, owner: "WWWWWWWWWWWWWWWWWWWW", players: 1, max_era: "dm" }],
+  "/api/rooms/ABC234": { ...ROOM, max_era: "dm" },
   "/api/packs": ERA_PACKS,
   "/api/shop": {
     ...SHOP,
@@ -263,7 +343,8 @@ export const ERA_DATA = {
         return { id: pack.id, owned, cards, percent: Math.round((owned * 1000) / cards) / 10 };
       }),
       eras: [
-        progress("gx", 1100, 3597),
+        progress("dm", 700, 2072),
+        progress("gx", 400, 1525),
         progress("5ds", 80, 1452),
         progress("zexal", 20, 1593),
         progress("arcv", 4, 1766),
@@ -271,7 +352,7 @@ export const ERA_DATA = {
     },
   },
   ...RECIPES,
-  "/api/characters": { characters: ERA_CHARACTERS },
+  "/api/characters": { characters: ERA_CHARACTERS, starters: STARTERS },
   "/api/decks": [
     { ...DECK, counts: { main: 40, extra: 2 }, valid: true, era: "arcv" },
     {
@@ -280,7 +361,7 @@ export const ERA_DATA = {
       name: "Magos de sempre",
       counts: { main: 40, extra: 0 },
       valid: true,
-      era: "gx",
+      era: "dm",
     },
   ],
   "/api/decks/7": {
@@ -294,15 +375,18 @@ export const ERA_PAGES: [string, string][] = [
   ["/", "Início com a novidade"],
   ["/personagens?epoca=arcv", "Personagens"],
   ["/personagens?epoca=arcv&duelar=yuya", "Personagens com o deck"],
+  ["/personagens?epoca=gx&duelar=chumley", "Personagens com o deck velho"],
   ["/jogar", "Jogar"],
   ["/salas", "Salas com limite de época"],
   ["/salas/ABC234", "Sala com limite de época"],
   ["/loja", "Loja"],
+  ["/loja?epoca=dm", "Loja no DM"],
   ["/desafios", "Missões e desafios"],
   ["/loja/conversor", "Conversor de cartas"],
   ["/cartas?carta=4", "Cartas"],
   ["/colecao?carta=4", "Coleção"],
   ["/colecao/pacotes", "Coleção por pacote"],
+  ["/colecao/pacotes?epoca=dm", "Coleção por pacote no DM"],
   ["/colecao?pacote=2&ver=todas", "Coleção com o pacote aberto"],
   ["/decks", "Decks"],
   ["/decks/7", "Deck"],
@@ -437,7 +521,7 @@ export const ERA_STATES: OpenState[] = [
     open: async (page) => {
       await page.getByRole("button", { name: "Trocar deck" }).click();
       await page.getByRole("button", { name: "Arc-V 1 deck" }).click();
-      await expect(page.getByText("e a sala só aceita DM e GX.")).toBeVisible();
+      await expect(page.getByText("e a sala só aceita DM.")).toBeVisible();
     },
   },
   {

@@ -2,9 +2,16 @@ import { expect, type Page } from "@playwright/test";
 import { apiError } from "./support.ts";
 
 export const CARDS = [
-  { id: 1, code: 46986414, name: "Dark Magician", name_pt: "Mago Negro", card_type: "Monster" },
-  { id: 2, code: 83764718, name: "Monster Reborn", name_pt: "Renascer do Monstro" },
-  { id: 3, name: "Elemental HERO Flame Wingman", card_type: "Monster" },
+  {
+    id: 1,
+    code: 46986414,
+    name: "Dark Magician",
+    name_pt: "Mago Negro",
+    card_type: "Monster",
+    era: "dm",
+  },
+  { id: 2, code: 83764718, name: "Monster Reborn", name_pt: "Renascer do Monstro", era: "dm" },
+  { id: 3, name: "Elemental HERO Flame Wingman", card_type: "Monster", era: "gx" },
 ];
 export const DETAIL = {
   ...CARDS[0],
@@ -14,6 +21,7 @@ export const DETAIL = {
 export const PACKS = Array.from({ length: 20 }, (_, index) => ({
   id: index + 1,
   name: `Pacote com um nome bem comprido ${index + 1}`,
+  era: "dm",
   position: index + 1,
   card_count: 3,
   cover: 1,
@@ -25,6 +33,7 @@ export const SHOP = {
   packs: PACKS.slice(0, 4).map((pack, index) => ({
     id: pack.id,
     name: pack.name,
+    era: pack.era,
     price: 50,
     cards_per_pack: 5,
     available: index % 2 === 0,
@@ -44,6 +53,8 @@ export const CHARACTERS = (["beaten", "unlocked", "locked"] as const).map((statu
   id: `personagem-${index}`,
   position: index + 1,
   name: "Dr. Vellian Crowler",
+  era: "gx",
+  era_bonus: 50,
   description: "O professor. Engrenagens antigas e monstros enormes que esmagam qualquer defesa.",
   group: {
     id: index < 2 ? "alunos" : "lendas",
@@ -224,6 +235,15 @@ export const CHALLENGES = [
   },
   { number: 25, label: "Vencer uma partida melhor de três", done: false, possible: false },
 ];
+const ERA_CHALLENGES = [
+  { number: 201, label: "Fazer 3 Invocações-Sincro num duelo", done: false, possible: true },
+];
+export const NO_PROGRESS = ["dm", "gx", "5ds", "zexal", "arcv"].map((id) => ({
+  id,
+  owned: 0,
+  cards: 1500,
+  percent: 0,
+}));
 export const MISSIONS = [
   {
     id: "torneio_slifer_red",
@@ -314,8 +334,7 @@ export async function mockApi(page: Page, delay = 0, overrides: Record<string, u
         setting("rarity_weights", { common: 75, rare: 18, super_rare: 5, ultra_rare: 2 }),
         setting("anti_farm", { short_turns: 3, short_minutes: 2, short_dp: 10, daily_cap: 15000 }),
         ...["shop", "characters", "rooms", "sign_up"].map((key) => setting(key, SWITCH)),
-        setting("new_eras", { access: "off", bonus_percent: 50 }),
-        setting("dm_era", { access: "off" }),
+        setting("era_bonus", { percent: 50 }),
       ],
       "/api/admin/bug_reports/12": {
         ...REPORT,
@@ -351,14 +370,19 @@ export async function mockApi(page: Page, delay = 0, overrides: Record<string, u
       "/api/rooms": [{ ...ROOM, owner: "WWWWWWWWWWWWWWWWWWWW", players: 1 }],
       "/api/rooms/ABC234": ROOM,
       "/api/matches/5": MATCH,
-      "/api/characters": { characters: CHARACTERS },
+      "/api/characters": { characters: CHARACTERS, starters: [] },
       "/api/characters/recipes": [{ id: "personagem-0", cards: 45, owned: 44 }],
       "/api/characters/personagem-0/recipe": {
         cards: 45,
         owned: 44,
         missing: [{ card_id: 1, quantity: 1, packs: [] }],
       },
-      "/api/challenges": { done: 1, total: 104, challenges: CHALLENGES },
+      "/api/challenges": {
+        done: 1,
+        total: 104,
+        challenges: CHALLENGES,
+        eras: { done: 0, total: 1, challenges: ERA_CHALLENGES },
+      },
       "/api/admin/vitals": [VITALS],
       "/api/me/profile": {
         nickname: "WWWWWWWWWWWWWWWWWWWW",
@@ -394,7 +418,7 @@ export async function mockApi(page: Page, delay = 0, overrides: Record<string, u
       return route.fulfill({
         json: overrides[path] ?? {
           data: [],
-          meta: { total: { owned: 0, cards: 3, percent: 0 }, packs: [] },
+          meta: { total: { owned: 0, cards: 3, percent: 0 }, packs: [], eras: NO_PROGRESS },
         },
       });
     }

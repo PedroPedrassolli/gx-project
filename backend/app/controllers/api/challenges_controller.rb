@@ -2,9 +2,7 @@ class Api::ChallengesController < Api::BaseController
   before_action :require_authentication
 
   def index
-    data = list(Economy::Challenges::SHOWN)
-    data[:eras] = list(Economy::EraChallenges::LIST) if NewEras.open_to?(current_user)
-    render json: { data: }
+    render json: { data: { **list(Economy::Challenges::SHOWN), eras: list(Economy::EraChallenges::LIST) } }
   end
 
   private

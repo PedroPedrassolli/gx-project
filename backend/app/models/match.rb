@@ -16,8 +16,6 @@ class Match < ApplicationRecord
     Matches::Game.new(self).start!
   end
 
-  def new_eras? = NewEras.open? || (NewEras.for_admins? && User.exists?(id: players.map(&:user_id), role: "admin"))
-
   def dueling? = status == "dueling"
 
   def bot = players.find { |player| player.character.present? }

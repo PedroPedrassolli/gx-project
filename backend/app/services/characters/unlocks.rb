@@ -2,7 +2,7 @@ module Characters
   module Unlocks
     module_function
 
-    def keep(previous_order, roster = Roster.all(dm: false))
+    def keep(previous_order, roster = Roster.all)
       now = Time.current
       rows = CharacterWin.where(wins: 1..).pluck(:user_id, :character).group_by(&:first).flat_map do |user_id, wins|
         lost(previous_order, roster, wins.to_set(&:last)).map { |character| { user_id:, character:, created_at: now } }

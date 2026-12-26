@@ -2,20 +2,21 @@ module Shop
   class Converter
     class Invalid < StandardError; end
     RANGE = 10..99
+    FIRST_GROUP = Card::ERA_GROUPS.keys.first
 
     def self.stock(user)
-      owned = user.collection_cards.joins(:card).merge(Card.shown_to(user)).pluck(:card_id, :quantity)
+      owned = user.collection_cards.pluck(:card_id, :quantity)
       kept = Hash.new(1)
       DeckCard.joins(:deck).where(decks: { user_id: user.id }).group(:deck_id, :card_id).sum(:quantity)
               .each { |(_deck, card_id), quantity| kept[card_id] = [ kept[card_id], quantity ].max }
       owned.filter_map { |card_id, quantity| { card_id:, quantity: quantity - kept[card_id], kept: kept[card_id] } if quantity > kept[card_id] }
     end
 
-    def self.prizes(user, amount, era) = ConverterGroup.find_by!(amount:).cards.shown_to(user).where(era: DmEra.stored(era, false)).order(:id).ids
+    def self.prizes(amount, era) = ConverterGroup.find_by!(amount:).cards.where(era: Card::ERA_GROUPS.fetch(era)).order(:id).ids
 
     def self.spare(user) = stock(user).to_h { |card| card.values_at(:card_id, :quantity) }
 
-    def initialize(user, cards, key:, era: DmEra::JOINED)
+    def initialize(user, cards, key:, era: FIRST_GROUP)
       @user = user
       @cards = cards
       @key = key
@@ -44,7 +45,7 @@ module Shop
       end
 
       seed = SecureRandom.random_number(2**62)
-      card_id = self.class.prizes(@user, amount, @era).sample(random: Random.new(seed)) || raise(Invalid, "Não há carta dessa época para sair com #{amount}.")
+      card_id = self.class.prizes(amount, @era).sample(random: Random.new(seed)) || raise(Invalid, "Não há carta dessa época para sair com #{amount}.")
       new_card = !@user.collection_cards.exists?(card_id:)
       @cards.each { |id, quantity| @user.collection_cards.where(card_id: id).update_all([ "quantity = quantity - ?", quantity ]) }
       CollectionCard.add!(@user, { card_id => 1 })

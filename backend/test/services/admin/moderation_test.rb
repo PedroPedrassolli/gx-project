@@ -18,7 +18,7 @@ class Admin::ModerationTest < ActiveSupport::TestCase
     load_starter_deck_cards
     room = Room.create!(owner: jaden, code: "ABC234")
     [ jaden, syrus ].each_with_index do |user, seat|
-      Decks::StarterDeck.give_to(user)
+      Decks::EraStarter.give_first(user)
       room.players.create!(user:, seat:, deck: user.decks.sole, ready: true)
     end
     [ room, Matches::Start.new(room).call ]
@@ -58,7 +58,7 @@ class Admin::ModerationTest < ActiveSupport::TestCase
   it "o banido no duelo contra personagem perde por desistência" do
     load_starter_deck_cards
     load_character_cards("chumley")
-    Decks::StarterDeck.give_to(jaden)
+    Decks::EraStarter.give_first(jaden)
     match = Characters::Challenge.new(jaden, Characters::Roster.find("chumley"), jaden.decks.sole).call
     moderation.ban!(jaden, nil)
 

@@ -12,7 +12,7 @@ class Matches::StartTest < ActiveSupport::TestCase
   before do
     load_starter_deck_cards
     [ jaden, syrus ].each_with_index do |user, seat|
-      Decks::StarterDeck.give_to(user)
+      Decks::EraStarter.give_first(user)
       room.players.create!(user:, seat:, deck: user.decks.sole, ready: true)
     end
   end
@@ -22,10 +22,10 @@ class Matches::StartTest < ActiveSupport::TestCase
 
     assert_equal [ "dueling", "dueling", false, 4 ], [ room.reload.status, match.status, match.destiny_draw, match.seed.size ]
     assert_equal [ [ 0, 1 ], [ jaden.id, syrus.id ] ], [ match.players.map(&:team), match.players.map(&:user_id).sort ]
-    rows = jaden.decks.sole.deck_cards.includes(:card).sort_by(&:id).select { |row| row.section == "main" }
+    rows, extra = jaden.decks.sole.deck_cards.includes(:card).sort_by(&:id).partition { |row| row.section == "main" }
     deck = match.players.find_by!(user: jaden).deck
     assert_equal rows.flat_map { |row| [ row.card.engine_code ] * row.quantity }.sort, deck["main"].sort
-    assert_equal [ [], rows.select(&:destiny).map { |row| row.card.engine_code } ], deck.values_at("extra", "destiny")
+    assert_equal [ extra.map { |row| row.card.engine_code }, rows.select(&:destiny).map { |row| row.card.engine_code } ], deck.values_at("extra", "destiny")
     assert_equal [ true, true ], [ jaden, syrus ].map { |user| user.decks.sole.last_used_at&.between?(match.started_at - 1.minute, Time.current) }
   end
 

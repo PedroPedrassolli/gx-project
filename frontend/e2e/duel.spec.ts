@@ -444,19 +444,19 @@ test("o texto de todas as cartas vem num pedido só, sem esperar o toque", async
   });
   await page.goto("/duelo/5");
 
-  await expect.poll(() => asked).toEqual(["/api/cards/details"]);
+  await expect.poll(() => asked).toEqual(["/api/cards/details?era=dm"]);
   await page
     .getByRole("list", { name: "Monstros de JadenYuki" })
     .getByRole("button", { name: /Blue-Eyes White Dragon/ })
     .click();
   await expect(page.getByRole("heading", { name: "Blue-Eyes White Dragon" })).toBeVisible();
   await expect(page.getByText("Um dragão lendário.")).toBeVisible();
-  expect(asked).toEqual(["/api/cards/details"]);
+  expect(asked).toEqual(["/api/cards/details?era=dm"]);
 });
 
 test("enquanto o texto de todas não chega, a carta tocada pede o dela", async ({ page }) => {
   await mockMatch(page);
-  await page.route("**/api/cards/details", async (route) => {
+  await page.route("**/api/cards/details?*", async (route) => {
     await new Promise((done) => setTimeout(done, 4000));
     await route.fulfill({ json: { data: DETAILS } });
   });

@@ -7,8 +7,7 @@ import { BusyButton } from "../BusyButton.tsx";
 import { useDecks } from "../decks/api.ts";
 import { deckSizeProblem, deckStatus } from "../decks/deck.ts";
 import { deckArt, suggestedDeck } from "../decks/deckChoice.ts";
-import { eraLimitProblem, fitsEraLimit } from "../eras/eras.ts";
-import { useEraName } from "../eras/useEras.ts";
+import { deckEra, eraLimitProblem, eraName, fitsEraLimit } from "../eras/eras.ts";
 import { LoadError } from "../LoadError.tsx";
 import { OptionStatus } from "../OptionStatus.tsx";
 import { roomAction, type Room, type RoomPlayer } from "./api.ts";
@@ -22,7 +21,6 @@ export function RoomDeck(props: {
   onLeave: () => void;
   onUpdate: (room: Room | undefined) => unknown;
 }) {
-  const eraName = useEraName();
   const { room, me } = props;
   const query = useDecks(true);
   const decks = query.data ?? [];
@@ -39,8 +37,10 @@ export function RoomDeck(props: {
     decks.find((each) => String(each.id) === wanted) ?? suggestedDeck(decks, room.max_era);
   const chosen = String(deck?.id ?? wanted);
   const problem =
-    deck && !me.ready && (eraLimitProblem(deck.era, room.max_era) ?? deckSizeProblem(deck.counts));
-  const noneFits = deck && !decks.some((each) => fitsEraLimit(each.era, room.max_era));
+    deck &&
+    !me.ready &&
+    (eraLimitProblem(deckEra(deck), room.max_era) ?? deckSizeProblem(deck.counts));
+  const noneFits = deck && !decks.some((each) => fitsEraLimit(deckEra(each), room.max_era));
   const reason = me.ready ? "Para trocar o deck, toque antes em “Não estou pronto”." : problem;
   const refused = ready.error instanceof ApiError ? (ready.error.fields.deck ?? []) : [];
 
@@ -63,7 +63,7 @@ export function RoomDeck(props: {
           <p className="my-deck-facts">
             <OptionStatus {...roomDeckStatus(deck, room)} />
             <span>{deckStatus(deck).sizes}</span>
-            {deck.era && <span>{eraName(deck.era)}</span>}
+            <span>{eraName(deckEra(deck))}</span>
           </p>
         )}
         {noneFits && (

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import type { User } from "./api.ts";
 import { useSession } from "./account/api.ts";
-import { BRAND, useCardRange } from "./brand.ts";
+import { BRAND, CARD_RANGE } from "./brand.ts";
 import { CardImage } from "./catalog/CardImage.tsx";
 import type { CardSummary } from "./catalog/api.ts";
 import { useCharacters } from "./characters/api.ts";
@@ -243,14 +243,13 @@ const SHOWCASE: CardSummary[] = [
 ];
 
 function VisitorHome() {
-  const cards = useCardRange();
   return (
     <main className="page home">
       <section className="home-welcome" aria-labelledby="welcome-title">
         <h1 id="welcome-title">{BRAND}</h1>
         <p className="lead">
-          Monte seu deck com as cartas {cards} e duele online com os amigos ou contra os personagens
-          do anime.
+          Monte seu deck com as cartas {CARD_RANGE} e duele online com os amigos ou contra os
+          personagens do anime.
         </p>
         <p className="actions">
           <Link className="cta" to="/cadastro">
