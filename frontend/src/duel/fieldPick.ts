@@ -1,7 +1,7 @@
 import type { Prompt } from "./api.ts";
 import { list } from "./promptParts.ts";
 
-export type FieldPick = { place: string };
+type FieldPick = { place: string };
 
 const PICK_PROMPTS = ["select_card", "select_tribute", "select_sum"];
 

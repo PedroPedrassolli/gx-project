@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { apiError } from "./support.ts";
 
-export const CARDS = [
+const CARDS = [
   {
     id: 1,
     code: 46986414,
@@ -55,7 +55,7 @@ export const SHOP = {
     chances: { common: 75, rare: 18, super_rare: 5, ultra_rare: 2 },
   })),
 };
-export const CHARACTERS = (["beaten", "unlocked", "locked"] as const).map((status, index) => ({
+const CHARACTERS = (["beaten", "unlocked", "locked"] as const).map((status, index) => ({
   id: `personagem-${index}`,
   position: index + 1,
   name: "Dr. Vellian Crowler",
@@ -75,7 +75,7 @@ export const CHARACTERS = (["beaten", "unlocked", "locked"] as const).map((statu
   unlock_hint: status === "locked" ? "Vença Dr. Vellian Crowler para liberar." : undefined,
   signature: { id: 1, name: "Ancient Gear Golem", image: 83104731 },
 }));
-export const SIDE = {
+const SIDE = {
   lp: 8000,
   deck: 30,
   extra: 0,
@@ -154,7 +154,7 @@ export const DECK = {
   errors: [],
 };
 
-export const MATCH_LIST = [
+const MATCH_LIST = [
   {
     id: 30,
     result: "loss",
@@ -181,7 +181,7 @@ export const MATCH_LIST = [
   },
 ];
 
-export const ADMIN_USER = {
+const ADMIN_USER = {
   id: 2,
   nickname: "WWWWWWWWWWWWWWWWWWWW",
   email: "jaden.yuki.do.dormitorio.vermelho.da.academia@example.com",
@@ -193,7 +193,7 @@ export const ADMIN_USER = {
   email_verified: true,
   banned: { at: "2026-11-28T15:00:00Z", until: null, reason: "Usou bot nos duelos. ".repeat(6) },
 };
-export const SWITCH = { enabled: true, message: "" };
+const SWITCH = { enabled: true, message: "" };
 const setting = (key: string, value: object) => ({
   key,
   value,
@@ -202,7 +202,7 @@ const setting = (key: string, value: object) => ({
   changed_by: "Crowler",
   changed_at: "2026-11-28T15:00:00Z",
 });
-export const REPORT = {
+const REPORT = {
   id: 12,
   state: "new",
   reason: "card_rules",
@@ -212,7 +212,7 @@ export const REPORT = {
   user: { id: 3, nickname: "WWWWWWWWWWWWWWWWWWWW" },
   created_at: "2026-11-28T15:00:00Z",
 };
-export const ACTION = {
+const ACTION = {
   id: 3,
   kind: "adjust_dp",
   reason: "Compensação pelo duelo que travou no meio da corrente. ".repeat(3),
@@ -224,7 +224,7 @@ export const ACTION = {
   user_id: 2,
 };
 
-export const DP_MOVEMENT = {
+const DP_MOVEMENT = {
   id: 4,
   amount: 2849,
   balance_after: 12320,
@@ -232,7 +232,7 @@ export const DP_MOVEMENT = {
   note: null,
   created_at: "2026-11-28T15:00:00Z",
 };
-export const CHALLENGES = [
+const CHALLENGES = [
   {
     number: 1,
     label: "Causar 10.000 ou mais de dano de batalha num duelo",
@@ -244,13 +244,13 @@ export const CHALLENGES = [
 const ERA_CHALLENGES = [
   { number: 201, label: "Fazer 3 Invocações-Sincro num duelo", done: false, possible: true },
 ];
-export const NO_PROGRESS = ["dm", "gx", "5ds", "zexal", "arcv"].map((id) => ({
+const NO_PROGRESS = ["dm", "gx", "5ds", "zexal", "arcv"].map((id) => ({
   id,
   owned: 0,
   cards: 1500,
   percent: 0,
 }));
-export const MISSIONS = [
+const MISSIONS = [
   {
     id: "torneio_slifer_red",
     name: "Torneio Slifer Vermelho com um nome bem comprido",
@@ -262,7 +262,7 @@ export const MISSIONS = [
     repeats: false,
   },
 ];
-export const DAILY = [
+const DAILY = [
   {
     id: "dano_20000",
     name: "Causar 20.000 de dano",
@@ -275,7 +275,7 @@ export const DAILY = [
   },
 ];
 const metric = (p75: number) => ({ p75, count: 40 });
-export const VITALS = {
+const VITALS = {
   route: "/duelo/:id",
   visits: 105,
   metrics: {
@@ -466,7 +466,7 @@ export async function mockApi(page: Page, delay = 0, overrides: Record<string, u
 
 const rewardLine = (key: string, label: string, dp: number) => ({ key, label, dp });
 
-export const FINISHED_MATCH = {
+const FINISHED_MATCH = {
   ...MATCH,
   status: "finished",
   winner_team: 0,

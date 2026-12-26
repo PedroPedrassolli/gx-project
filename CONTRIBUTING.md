@@ -48,7 +48,7 @@ mudar o projeto sem quebrar nada.
 | `backend` | `bin/rails "dados:decks_prontos[pasta]"` | Refaz o `decks_prontos.yml`, de onde a montagem automática aprende quais cartas jogam juntas; a pasta é a mesma |
 | `backend` | `bin/rails catalogo:importar` | Grava no banco o catálogo dos YAML (cartas, pacotes, banlist e conversor); pode rodar de novo |
 | `backend` | `bin/rails banco:fechar_api` | Liga o RLS em toda tabela e tira os privilégios dos papéis da API de dados do Supabase; o workflow *Banco de produção* roda depois das migrações |
-| `frontend` | `npm test` / `npm run lint` / `npm run typecheck` / `npm run format:check` | Unitários, ESLint, tipos e Prettier |
+| `frontend` | `npm test` / `npm run lint` / `npm run knip` / `npm run typecheck` / `npm run format:check` | Unitários, ESLint, código sem uso, tipos e Prettier |
 | `frontend` | `npm run test:e2e` | Playwright + axe contra o build de produção |
 | `frontend` | `npm run build && npm run budget` | Build de produção e o orçamento de tamanho (JS da primeira tela até 140 KB, CSS até 18 KB e o maior pedaço carregado depois até 40 KB, em gzip) |
 | `frontend` | `node scripts/icones.ts` | Desenha de novo os ícones do app instalado (`public/icones/`) com o Chromium do Playwright (ADR 0019) |
