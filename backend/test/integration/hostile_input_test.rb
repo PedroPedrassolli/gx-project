@@ -144,6 +144,34 @@ class HostileInputTest < ActionDispatch::IntegrationTest
     "#{label}: #{error.class}: #{error.message[0, 160]}"
   end
 
+  it "recusa sem erro o corpo fora do formato, que a API não usa" do
+    bodies = { "multipart/form-data; boundary=" => "x", "multipart/form-data; boundary=a; boundary=b" => "x",
+               "multipart/form-data; boundary=#{"a" * 300}" => "x", "application/x-www-form-urlencoded" => "a=%FF&%=1",
+               "application/json" => "{\"a\":\xFF", "application/json; charset=utf-16" => "{}" }
+    statuses = [ api_session_path, api_registrations_path, api_bug_reports_path ].product(bodies.to_a).to_h do |path, (type, body)|
+      post path, params: body.b, headers: { "CONTENT_TYPE" => type }
+      [ [ path, type.first(60) ], response.status ]
+    end
+
+    assert_empty statuses.reject { |_request, status| [ 400, 401, 422 ].include?(status) }
+  end
+
+  it "arquivo mandado em formulário nem é gravado: a API não recebe arquivo" do
+    file = Rack::Test::UploadedFile.new(StringIO.new("x"), "text/plain", original_filename: "a.txt")
+    Tempfile.expects(:new).never
+
+    post api_session_path, params: { email: file, password: "x" }
+    assert_response :unauthorized
+  end
+
+  it "cabeçalho de rede diferente do esperado e cookie com bytes inválidos não derrubam o pedido" do
+    get api_session_path, headers: { "Client-Ip" => "200.1.1.1", "X-Forwarded-For" => "200.2.2.2" }
+    assert_response :success
+
+    post validate_api_decks_path, headers: { "Cookie" => "session_id=%FF" }, as: :json
+    assert_response :unauthorized
+  end
+
   routes.each do |verb, path, controller|
     it "#{verb} #{path} responde sem erro e sem detalhe interno a entrada hostil" do
       session = signed_in(path)

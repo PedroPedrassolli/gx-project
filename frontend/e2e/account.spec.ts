@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { layoutProblems, WIDTHS } from "./layoutCheck.ts";
 import { expectAccessible, mockSession, PASSWORD, PLAYER } from "./support.ts";
 
 const topbar = (page: import("@playwright/test").Page) =>
@@ -205,6 +206,24 @@ test.describe("cadastro", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Conta criada!" })).toBeVisible();
     await expect(page.getByRole("status")).toContainText(PLAYER.email);
     await expect(page.getByRole("status")).toContainText("Procure por “Duel Project” no spam");
+  });
+
+  test("no celular, o aviso de conta criada fica à vista e leva ao primeiro duelo", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await fill(page, "JadenYuki");
+
+    await expect(page.getByRole("heading", { level: 1, name: "Conta criada!" })).toBeInViewport();
+    await expect(page.getByRole("status")).toBeFocused();
+    await expect(page.getByRole("link", { name: "Jogar o primeiro duelo" })).toHaveAttribute(
+      "href",
+      "/jogar",
+    );
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await layoutProblems(page), `${width}px`).toEqual([]);
+    }
   });
 
   test("pede o aceite dos termos, com os links para ler antes", async ({ page }) => {

@@ -1,11 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mockSession } from "./support.ts";
-import { expectLoaded, layoutProblems } from "./layoutCheck.ts";
+import { expectLoaded, layoutProblems, WIDTHS } from "./layoutCheck.ts";
 import { PAGES, STATES, mockApi } from "./layoutMocks.ts";
 import { ERA_DATA, ERA_PAGES, ERA_STATES } from "./eraMocks.ts";
 import { STARTER_STATES } from "./starterMocks.ts";
-
-const WIDTHS = [320, 360, 390, 412, 768, 1024, 1280, 1440];
 
 type Insets = { top: number; bottom: number; left: number; right: number };
 

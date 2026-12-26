@@ -11,7 +11,13 @@ export const CARDS = [
     era: "dm",
   },
   { id: 2, code: 83764718, name: "Monster Reborn", name_pt: "Renascer do Monstro", era: "dm" },
-  { id: 3, name: "Elemental HERO Flame Wingman", card_type: "Monster", era: "gx" },
+  {
+    id: 3,
+    name: "Elemental HERO Flame Wingman",
+    card_type: "Monster",
+    monster_types: ["Fusion", "Effect"],
+    era: "gx",
+  },
 ];
 export const DETAIL = {
   ...CARDS[0],

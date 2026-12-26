@@ -10,7 +10,7 @@ const monster = {
   def: 2000,
 };
 
-export const ERA_CARDS: CardSummary[] = [
+const ERA_CARDS: CardSummary[] = [
   {
     ...monster,
     id: 1,
@@ -118,7 +118,7 @@ const rival = (id: string, name: string, era: string, position: number, more: ob
   ...more,
 });
 
-export const ERA_CHARACTERS = [
+const ERA_CHARACTERS = [
   rival("tea", "Téa", "dm", 1, { bonus: 40, signature: ERA_CARDS[0], wins: 1, status: "beaten" }),
   rival("mokuba", "Mokuba", "dm", 2, { bonus: 82, signature: ERA_CARDS[0] }),
   rival("chumley", "Chumley", "gx", 1, { bonus: 40, signature: ERA_CARDS[4] }),
@@ -155,7 +155,7 @@ export const RECIPES = {
       {
         cards: 40,
         owned: 40 - index * 20,
-        missing: ERA_CARDS.map((card) => ({
+        missing: ERA_CARDS.slice(0, 4).map((card) => ({
           card_id: card.id,
           quantity: index * 5,
           packs: [{ id: 1, name: "Casa Mal-Assombrada" }],
@@ -179,7 +179,7 @@ const PACK_NAMES: [string, string, string | null][] = [
 
 const PACK_CARDS = [1, 2, 3, 4, 1, 2, 3, 1, 5];
 
-export const ERA_PACKS = PACK_NAMES.map(([name, era, hint], index) => ({
+const ERA_PACKS = PACK_NAMES.map(([name, era, hint], index) => ({
   ...PACKS[index],
   name,
   era,

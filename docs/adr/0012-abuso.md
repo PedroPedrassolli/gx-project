@@ -25,8 +25,11 @@ A F3 ainda não paga DP; a F4 paga, com o anti-farm do [ADR 0005](0005-economia.
    duas pessoas na mesma casa; barram robô, que gastaria banco, engine e a cota do Ably. Desde o GXP-181, toda rota que escreve tem
    limite por IP (300 por minuto, além dos próprios) e por conta (240 por minuto, pelo cookie
    da sessão, mesmo trocando de IP); apagar a conta, que pede a senha, aceita 5 tentativas em
-   10 minutos por IP e por conta. O IP vem do `X-Real-IP`, que a Vercel sobrescreve (não dá
-   para falsificar pelo navegador). Limite estourado vai para o log com o nome da regra.
+   10 minutos por IP e por conta. O IP vem do `X-Real-IP`, que o Caddy sobrescreve (não dá
+   para falsificar pelo navegador), e a conta sai do cookie assinado: cookie inventado conta como
+   quem não entrou. Limite estourado vai para o log com o nome da regra.
+   Cada rota da API responde só no endereço oficial (`format: false` nas rotas) e o contador por
+   e-mail lê o pedido como o Rails lê: assim a regra e o controller sempre veem o mesmo pedido.
    O `rate_limit` do Rails 8 foi avaliado no GXP-184 e ficou de fora: ele roda dentro de cada
    controller, depois da rota e da sessão, e as 27 regras (várias valem para todas as rotas
    que escrevem, ou para quem nem chegou a uma rota) virariam declarações espalhadas por 15
@@ -40,7 +43,8 @@ A F3 ainda não paga DP; a F4 paga, com o anti-farm do [ADR 0005](0005-economia.
    qualquer fim: duelo curto paga só 10 DP. (O corte contra o mesmo oponente no dia saiu em
    20/11/2026: o projeto é para jogar com a família e os amigos.)
 7. **O que vem do cliente não derruba o servidor nem conta segredo** (antes em comentários;
-   ADR 0021): pedido com caractere nulo (`\u0000`) volta 400, porque o Postgres e o bcrypt o
+   ADR 0021): corpo acima de 256 KB volta 413 antes de ser lido (o maior pedido do jogo tem 50 KB)
+   e formulário com arquivo é ignorado; pedido com caractere nulo (`\u0000`) volta 400, porque o Postgres e o bcrypt o
    recusam; número que não é inteiro (lista, hash, texto) vira nil, e não erro 500 (GXP-110);
    cada filtro do catálogo vai até 100 caracteres (nenhum nome passa disso, e um texto
    gigante só gastaria CPU na busca); o deck aceita até 200 linhas por pedido (o maior tem 90
