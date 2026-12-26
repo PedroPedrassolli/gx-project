@@ -5,6 +5,7 @@ class Bots::TurnRunTest < ActiveSupport::TestCase
   MYSTIC_TOMATO = 83_011_277
   POLYMERIZATION = 24_094_653
   DIVINE_WRATH = 49_010_598
+  MIRROR_FORCE = 44_095_762
   SPELLS = Duel::Query::SPELLS
   HAND = Duel::Query::HAND
   MZONE = Duel::Query::MONSTERS
@@ -49,6 +50,14 @@ class Bots::TurnRunTest < ActiveSupport::TestCase
 
     run_turn(cards, decks:, opening: [ move("end") ]) do |_result, engine|
       assert_includes engine.query_table(1, SPELLS).compact.pluck(:code), DIVINE_WRATH
+    end
+  end
+
+  it "no turno do oponente, quem ensaia responde pela regra, sem ousar" do
+    Bots::TrialPlayer.any_instance.expects(:choose).once.returns({ command: "end" })
+
+    run_turn([ [ 0, GEMINI_ELF, MZONE, 0, UP ], [ 1, MIRROR_FORCE, SPELLS, 0, DOWN ] ]) do |_result, engine|
+      assert_includes engine.query_location(0, Duel::Query::GRAVE).pluck(:code), GEMINI_ELF
     end
   end
 
