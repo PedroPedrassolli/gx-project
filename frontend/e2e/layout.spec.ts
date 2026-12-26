@@ -1,12 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mockSession } from "./support.ts";
-import { expectLoaded, layoutProblems } from "./layoutCheck.ts";
+import { expectLoaded, layoutProblems, WIDTHS } from "./layoutCheck.ts";
 import { PAGES, STATES, mockApi } from "./layoutMocks.ts";
 import { ERA_DATA, ERA_PAGES, ERA_STATES } from "./eraMocks.ts";
 import { STARTER_STATES } from "./starterMocks.ts";
-import { DM_DATA, DM_PAGES } from "./dmMocks.ts";
-
-const WIDTHS = [320, 360, 390, 412, 768, 1024, 1280, 1440];
 
 type Insets = { top: number; bottom: number; left: number; right: number };
 
@@ -106,22 +103,17 @@ for (const [path, name, account] of PAGES) {
   });
 }
 
-for (const [title, pages, data, dm_era] of [
-  ["as novas eras", ERA_PAGES, ERA_DATA, false],
-  ["a era DM", DM_PAGES, DM_DATA, true],
-] as const) {
-  for (const [path, name] of pages) {
-    test(`com ${title}, ${name} fica inteira em todas as larguras`, async ({ page }) => {
-      await mockSession(page, { loggedIn: true, new_eras: true, dm_era });
-      const missing = await mockApi(page, 0, data);
-      for (const width of WIDTHS) {
-        await page.setViewportSize({ width, height: 800 });
-        await page.goto(path);
-        await expectLoaded(page, missing);
-        expect(await layoutProblems(page), `${name} em ${width}px`).toEqual([]);
-      }
-    });
-  }
+for (const [path, name] of ERA_PAGES) {
+  test(`com as cinco épocas, ${name} fica inteira em todas as larguras`, async ({ page }) => {
+    await mockSession(page, { loggedIn: true });
+    const missing = await mockApi(page, 0, ERA_DATA);
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(path);
+      await expectLoaded(page, missing);
+      expect(await layoutProblems(page), `${name} em ${width}px`).toEqual([]);
+    }
+  });
 }
 
 for (const [path, name, account] of PAGES) {

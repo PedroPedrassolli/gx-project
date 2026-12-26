@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { layoutProblems, WIDTHS } from "./layoutCheck.ts";
 import { expectAccessible, mockSession, PASSWORD, PLAYER } from "./support.ts";
 
 const topbar = (page: import("@playwright/test").Page) =>
@@ -43,7 +44,9 @@ test("no computador, a chamada com três cartas fica ao lado do formulário; no 
   const fan = main.locator(".sign-in-fan");
   await expect(fan.locator("img")).toHaveCount(3);
   await expect(fan).toBeVisible();
-  const call = await main.getByText("Duele com as cartas da era GX").boundingBox();
+  const call = await main
+    .getByText("Duele com as cartas do primeiro anime até o Arc-V")
+    .boundingBox();
   const panel = await main.getByRole("region", { name: "Entrar" }).boundingBox();
   expect(panel?.x ?? 0).toBeGreaterThan((call?.x ?? 0) + (call?.width ?? 0) - 1);
 
@@ -55,10 +58,8 @@ test("no computador, a chamada com três cartas fica ao lado do formulário; no 
   await expectAccessible(page);
 });
 
-test("com as novas eras abertas, a chamada fala das cartas até o Arc-V e cabe ao lado do formulário", async ({
-  page,
-}) => {
-  await mockSession(page, { new_eras: true });
+test("a chamada fala das cartas até o Arc-V e cabe ao lado do formulário", async ({ page }) => {
+  await mockSession(page);
   await page.goto("/entrar");
   const main = page.getByRole("main");
   const headline = main.getByText("Duele com as cartas do primeiro anime até o Arc-V");
@@ -205,6 +206,24 @@ test.describe("cadastro", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Conta criada!" })).toBeVisible();
     await expect(page.getByRole("status")).toContainText(PLAYER.email);
     await expect(page.getByRole("status")).toContainText("Procure por “Duel Project” no spam");
+  });
+
+  test("no celular, o aviso de conta criada fica à vista e leva ao primeiro duelo", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await fill(page, "JadenYuki");
+
+    await expect(page.getByRole("heading", { level: 1, name: "Conta criada!" })).toBeInViewport();
+    await expect(page.getByRole("status")).toBeFocused();
+    await expect(page.getByRole("link", { name: "Jogar o primeiro duelo" })).toHaveAttribute(
+      "href",
+      "/jogar",
+    );
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await layoutProblems(page), `${width}px`).toEqual([]);
+    }
   });
 
   test("pede o aceite dos termos, com os links para ler antes", async ({ page }) => {

@@ -2,12 +2,12 @@ module Economy
   class Missions
     FILE = Rails.root.join("db/seeds/missoes.yml")
     ONCE = "once"
+    NEW_ERAS = %w[5ds zexal arcv].freeze
     RARITIES = { "super_rara" => "Super rara", "ultra_rara" => "Ultra rara" }.freeze
     GOALS = { "vitorias" => "Vencer %d duelos", "vitorias_no_mesmo_domingo" => "Vencer %d duelos no mesmo domingo",
               "vitorias_na_semana" => "Vencer %d duelos na mesma semana", "vitorias_seguidas" => "Vencer %d duelos seguidos" }.freeze
 
     def self.all = @all ||= YAML.safe_load_file(FILE)
-    def self.shown_to(user) = NewEras.open_to?(user) ? all : all.reject { |mission| mission["epoca"] }
     def self.name_of(id) = all.find { |mission| mission["id"] == id }&.fetch("nome")
 
     def initialize(user)
@@ -36,13 +36,13 @@ module Economy
 
     private
 
-    def missions = @missions ||= self.class.shown_to(@user)
+    def missions = self.class.all
 
     def count_rules(match)
       ruled = missions.select { |mission| mission["regra"] }
       return if ruled.empty?
 
-      win = EraWin.of(match.players.find { |player| player.user_id == @user.id }, @user)
+      win = EraWin.of(match.players.find { |player| player.user_id == @user.id })
       reached = ruled.select { |mission| win.fits?(mission["regra"]) }.pluck("id")
       record.update!(mission_counts: record.mission_counts.merge(reached.index_with { |id| rule_count(id) + 1 }))
     end
@@ -82,7 +82,7 @@ module Economy
     end
 
     def new_card(prize)
-      cards = Card.where({ upcoming: true, era: prize["era"] }.compact).joins(:pack_cards).merge(PackCard.shown_to(@user))
+      cards = Card.where(era: prize["era"] || NEW_ERAS).joins(:pack_cards)
                   .where(pack_cards: { rarity: Catalog::Importer::RARITIES.fetch(prize["raridade"]) }).order(:id)
       missing = cards.where.not(id: @user.collection_cards.select(:card_id))
       Card.find((missing.ids.presence || cards.ids).sample(random: SecureRandom))
@@ -97,7 +97,7 @@ module Economy
       "Dá uma carta sorteada entre #{sentence(Card.where(name: mission.dig('premio', 'carta_sorteada_entre')).order(:id).map(&:title))}"
     end
 
-    def packs(mission) = Pack.opened_with(mission["libera_pacotes"].to_a, @user)
+    def packs(mission) = Pack.opened_with(mission["libera_pacotes"].to_a)
 
     def sentence(names) = names.to_sentence(two_words_connector: " e ", last_word_connector: " e ")
 

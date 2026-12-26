@@ -16,7 +16,7 @@ module Decks
     end
 
     def dump(rows)
-      lines = [ "#created by #{NewEras.brand}" ]
+      lines = [ "#created by Duel Project" ]
       HEADERS.each do |header, section|
         lines << header
         rows.select { |row| row[:section] == section }.each { |row| lines.concat([ row[:code] ] * row[:quantity]) }

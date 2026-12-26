@@ -6,7 +6,7 @@ import { displayName } from "../catalog/cards.ts";
 import { useCatalog } from "../catalog/api.ts";
 import { useCardLanguage } from "../catalog/language.ts";
 import { DECK_LIMIT, useDecks } from "../decks/api.ts";
-import { isEra, type EraId } from "../eras/eras.ts";
+import { FIRST_ERA, type EraId } from "../eras/eras.ts";
 import {
   createRecipe,
   useCharacters,
@@ -30,9 +30,8 @@ export function RecipeDialog(props: { character?: Character; onClose: () => void
   const [picked, setPicked] = useState("");
   const all = characters.data?.characters ?? [];
   const beaten = all.filter((each) => each.status === "beaten");
-  const firstEra = (beaten[0] ?? all[0])?.era;
-  const era = chosenEra ?? (isEra(firstEra) ? firstEra : undefined);
-  const listed = era ? beaten.filter((each) => each.era === era) : beaten;
+  const era = chosenEra ?? beaten[0]?.era ?? FIRST_ERA;
+  const listed = beaten.filter((each) => each.era === era);
   const character = props.character ?? listed.find((each) => each.id === picked) ?? listed[0];
   const preview = useRecipePreview(character?.id ?? "");
   const create = useMutation({

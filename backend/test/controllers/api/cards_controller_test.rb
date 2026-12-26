@@ -16,9 +16,9 @@ class Api::CardsControllerTest < ActionDispatch::IntegrationTest
       assert_response :success
       _(data.pluck("name")).must_equal [ "Ancient Gear", "Clear Wall", "Cyril", "Night Assailant", "Trap Hole" ]
       _(response.parsed_body["meta"]["total"]).must_equal 5
-      _(data.last).must_equal({ "id" => card_id(200), "code" => 200, "name" => "Trap Hole", "name_pt" => "Buraco Nosso", "card_type" => "Trap",
+      _(data.last).must_equal({ "id" => card_id(200), "code" => 200, "name" => "Trap Hole", "name_pt" => "Buraco Nosso", "era" => "gx", "card_type" => "Trap",
                                 "property" => "Normal", "banlist" => "limited", "image" => 200 })
-      _(data.find { |card| card["name"] == "Clear Wall" }).must_equal({ "id" => card_id(900), "code" => 900, "name" => "Clear Wall", "name_pt" => "Parede Translúcida",
+      _(data.find { |card| card["name"] == "Clear Wall" }).must_equal({ "id" => card_id(900), "code" => 900, "name" => "Clear Wall", "name_pt" => "Parede Translúcida", "era" => "gx",
                                                                                       "image" => 300_000_900 })
     end
 
@@ -104,8 +104,7 @@ class Api::CardsControllerTest < ActionDispatch::IntegrationTest
       _(response.parsed_body.dig("meta", "version")).must_equal Catalog::Snapshot.current.version
     end
 
-    it "traz só os de uma época quando o pedido diz qual, com as novas eras abertas" do
-      GameSetting.create!(key: "new_eras", value: { access: "everyone" })
+    it "traz só os de uma época quando o pedido diz qual" do
       Card.find(card_id(110)).update!(era: "arcv")
       Catalog::Snapshot.reset!
 

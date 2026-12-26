@@ -2,7 +2,7 @@ module Decks
   class ReadyDecks
     FILE = Rails.root.join("db/seeds/jogo/decks_prontos.yml")
 
-    def self.for(user) = new(Characters::Roster.shown_to(user).map { |character| character.deck.card_names } + official)
+    def self.all = @all ||= new(Characters::Roster.all.map { |character| character.deck.card_names } + official)
     def self.official = @official ||= YAML.safe_load_file(FILE).pluck("cartas").freeze
 
     attr_reader :decks

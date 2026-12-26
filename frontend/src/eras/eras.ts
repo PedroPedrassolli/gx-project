@@ -1,72 +1,55 @@
 import type { CardSummary } from "../catalog/api.ts";
 
-const NEW_ERAS = [
+export const ERAS = [
+  { id: "dm", name: "DM", short: "DM" },
+  { id: "gx", name: "GX", short: "GX" },
   { id: "5ds", name: "5D's", short: "5D's" },
   { id: "zexal", name: "ZEXAL", short: "ZEXAL" },
   { id: "arcv", name: "Arc-V", short: "Arc-V" },
 ] as const;
 
-export const JOINED_ERAS = [{ id: "gx", name: "DM e GX", short: "GX" }, ...NEW_ERAS] as const;
+export type EraId = (typeof ERAS)[number]["id"];
+export type Era = { id: EraId; name: string; short: string };
 
-export const SPLIT_ERAS = [
-  { id: "dm", name: "DM", short: "DM" },
-  { id: "gx", name: "GX", short: "GX" },
-  ...NEW_ERAS,
-] as const;
-
-export type Eras = typeof JOINED_ERAS | typeof SPLIT_ERAS;
-
-export type EraId = (typeof SPLIT_ERAS)[number]["id"];
-
-export const ERA_IDS: EraId[] = SPLIT_ERAS.map((era) => era.id);
+export const FIRST_ERA = ERAS[0].id;
 
 export const isEra = (value: string | null | undefined): value is EraId =>
-  ERA_IDS.some((id) => id === value);
+  ERAS.some((era) => era.id === value);
 
-export const hasEras = (cards: CardSummary[]) => cards.some((card) => card.era !== undefined);
+export const eraName = (id: EraId) => ERAS.find((era) => era.id === id)?.name;
 
-export const firstEra = (items: { era?: string }[]) =>
-  ERA_IDS.find((id) => items.some((item) => item.era === id));
-
-export function groupByEra<T>(eras: Eras, items: T[], eraOf: (item: T) => string | undefined) {
-  const groups = eras.map(({ id, name }) => ({
-    id: String(id),
-    name: String(name),
-    items: items.filter((item) => eraOf(item) === id),
-  }));
-  const others = { id: "", name: "", items: items.filter((item) => !isEra(eraOf(item))) };
-  return [others, ...groups].filter((group) => group.items.length > 0);
+export function groupByEra<T extends { era: EraId }>(items: T[]) {
+  return ERAS.map(({ id, name }) => ({
+    id,
+    name,
+    items: items.filter((item) => item.era === id),
+  })).filter((group) => group.items.length > 0);
 }
 
-export const eraName = (eras: Eras, id: string | undefined) =>
-  eras.find((era) => era.id === id)?.name;
+const eraIndex = (id: EraId) => ERAS.findIndex((era) => era.id === id);
 
-const eraIndex = (id: string | undefined) => ERA_IDS.findIndex((era) => era === id);
+export const deckEra = (deck: { era?: EraId } | undefined): EraId => deck?.era ?? "gx";
 
-const deckIndex = (deck: string | undefined) => eraIndex(isEra(deck) ? deck : "gx");
-
-export const erasBehind = (deck: string | undefined, rival: string | undefined) =>
-  Math.max(eraIndex(rival) - deckIndex(deck), 0);
+export const erasBehind = (deck: EraId, rival: EraId) =>
+  Math.max(eraIndex(rival) - eraIndex(deck), 0);
 
 export function eraLimitText(limit: EraId) {
   if (limit === "dm") return "Decks só de DM";
-  return limit === "gx" ? "Decks só de DM e GX" : `Decks até o ${eraName(SPLIT_ERAS, limit)}`;
+  return limit === "gx" ? "Decks só de DM e GX" : `Decks até o ${eraName(limit)}`;
 }
 
-export const fitsEraLimit = (deck: string | undefined, limit: EraId | null | undefined) =>
-  !limit || eraIndex(limit) >= deckIndex(deck);
+export const fitsEraLimit = (deck: EraId, limit: EraId | null | undefined) =>
+  !limit || eraIndex(limit) >= eraIndex(deck);
 
-export function eraLimitProblem(deck: string | undefined, limit: EraId | null | undefined) {
+export function eraLimitProblem(deck: EraId, limit: EraId | null | undefined) {
   if (!limit || fitsEraLimit(deck, limit)) return undefined;
 
-  const accepted = { dm: "DM", gx: "DM e GX" }[limit as string];
-  const own = eraName(SPLIT_ERAS, isEra(deck) ? deck : "gx");
-  return `Este deck tem carta do ${own}, e a sala só aceita ${accepted ?? `até o ${eraName(SPLIT_ERAS, limit)}`}.`;
+  const accepted = { dm: "DM", gx: "DM e GX" }[limit as string] ?? `até o ${eraName(limit)}`;
+  return `Este deck tem carta do ${eraName(deck)}, e a sala só aceita ${accepted}.`;
 }
 
-export const eraBonus = (bonus: number, behind: number, percent = 0) =>
+export const eraBonus = (bonus: number, behind: number, percent: number) =>
   Math.round((bonus * behind * percent) / 100);
 
-export function newestEra(cards: (CardSummary | undefined)[]) {
-  return ERA_IDS[Math.max(-1, ...cards.map((card) => eraIndex(card?.era)))];
-}
+export const newestEra = (cards: (CardSummary | undefined)[]) =>
+  ERAS.findLast((era) => cards.some((card) => card?.era === era.id))?.id;

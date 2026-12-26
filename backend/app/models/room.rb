@@ -19,7 +19,7 @@ class Room < ApplicationRecord
   validates :status, inclusion: { in: %w[waiting dueling] }
   validates :decision_seconds, inclusion: { in: Matches::Clock::DECISIONS.keys }, allow_nil: true
   validates :duel_minutes, inclusion: { in: Matches::Clock::DUELS }, allow_nil: true
-  validates :max_era, inclusion: { in: ->(_room) { DmEra.eras(DmEra.open?) } }, allow_nil: true, on: :create
+  validates :max_era, inclusion: { in: Card::ERAS }, allow_nil: true
 
   def self.new_code = Array.new(CODE_LENGTH) { CODE_CHARS.sample(random: SecureRandom) }.join
 
@@ -33,5 +33,5 @@ class Room < ApplicationRecord
 
   def free_seat = ((0...seats).to_a - players.map(&:seat)).first
 
-  def deck_errors(deck) = Decks::Validator.for(deck, banlist:, max_era:, everyone: true).errors
+  def deck_errors(deck) = Decks::Validator.for(deck, banlist:, max_era:).errors
 end

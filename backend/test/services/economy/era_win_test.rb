@@ -1,7 +1,7 @@
 require "test_helper"
 
 class Economy::EraWinTest < ActiveSupport::TestCase
-  def win(eras = { "gx" => 40 }, character: "yuya", turns: 6) = Economy::EraWin.new(eras:, rival: character, turns:, user: nil)
+  def win(eras = { "gx" => 40 }, character: "yuya", turns: 6) = Economy::EraWin.new(eras:, rival: character, turns:)
 
   it "a regra olha a época e o nome do rival, a época do deck, os turnos e as cartas de cada época" do
     mixed = { "gx" => 20, "5ds" => 10, "zexal" => 5, "arcv" => 5 }
@@ -26,15 +26,14 @@ class Economy::EraWinTest < ActiveSupport::TestCase
     assert_not win(character: nil).fits?("contra" => "yugi")
   end
 
-  it "com a era DM aberta, o deck só do DM está atrás do GX, e DM e GX seguem juntos nas outras regras" do
+  it "o deck só do DM está atrás do GX, e DM e GX seguem juntos nas outras regras" do
     old = { "dm" => 40 }
     mixed = { "dm" => 3, "gx" => 2, "5ds" => 5, "zexal" => 5, "arcv" => 5 }
-    rules = -> { [ win(old).fits?("contra_era" => "arcv", "deck_ate" => "gx"), win(mixed).fits?("cartas_de_cada_era" => 5), win(mixed).fits?("cartas_de_cada_era" => 6) ] }
 
-    assert_equal [ "gx", false, [ true, true, false ] ], [ win(old).deck_era, win(old, character: "chumley").newer_rival?, rules.call ]
-    %w[new_eras dm_era].each { |key| GameSetting.create!(key:, value: { access: "everyone" }) }
-    Current.reset
-    assert_equal [ "dm", true, [ true, true, false ] ], [ win(old).deck_era, win(old, character: "chumley").newer_rival?, rules.call ]
+    assert_equal [ "dm", true ], [ win(old).deck_era, win(old, character: "chumley").newer_rival? ]
+    assert win(old).fits?("contra_era" => "arcv", "deck_ate" => "gx")
+    assert win(mixed).fits?("cartas_de_cada_era" => 5)
+    assert_not win(mixed).fits?("cartas_de_cada_era" => 6)
   end
 
   it "lê o deck da partida, contando as cópias, e o deck sem carta conhecida é do começo" do
@@ -42,7 +41,7 @@ class Economy::EraWinTest < ActiveSupport::TestCase
     Card.create!(engine_code: 2, name: "New", source_revision: 1, era: "zexal")
     match = Match.create!(mode: "1x1", banlist: false, destiny_draw: false, seed: [ 1, 2, 3, 4 ], started_at: Time.current, turn: 4)
     match.players.create!(team: 1, seat: 1, deck: {}, character: "yuya")
-    copies = ->(deck) { Economy::EraWin.of(match.players.create!(team: 0, seat: 0, deck:), nil) }
+    copies = ->(deck) { Economy::EraWin.of(match.players.create!(team: 0, seat: 0, deck:)) }
 
     mixed = copies.call({ main: [ 1, 1, 2, 2, 2 ], extra: [ 2 ] })
     assert_equal [ "zexal", true ], [ mixed.deck_era, mixed.newer_rival? ]
@@ -54,6 +53,6 @@ class Economy::EraWinTest < ActiveSupport::TestCase
     match = Match.create!(mode: "1x1", banlist: false, destiny_draw: false, seed: [ 1, 2, 3, 4 ], started_at: Time.current, turn: 4)
     match.players.create!(team: 1, seat: 1, deck: {})
 
-    assert_not Economy::EraWin.of(match.players.create!(team: 0, seat: 0, deck: {}), nil).newer_rival?
+    assert_not Economy::EraWin.of(match.players.create!(team: 0, seat: 0, deck: {})).newer_rival?
   end
 end

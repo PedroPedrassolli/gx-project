@@ -13,7 +13,7 @@ module Accounts
 
       User.transaction do
         user.save!
-        Decks::StarterDeck.give_to(user)
+        Decks::EraStarter.give_first(user)
       end
       Mailing.deliver(AccountMailer.email_verification(user))
       true

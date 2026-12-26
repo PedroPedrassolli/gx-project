@@ -109,15 +109,13 @@ class Economy::MissionsTest < ActiveSupport::TestCase
   end
 
   describe "Fora de época" do
-    let(:new_card) { Card.create!(engine_code: 90, name: "Stardust Dragon", source_revision: 1, era: "5ds", upcoming: true) }
-    let(:other_card) { Card.create!(engine_code: 91, name: "Junk Warrior", source_revision: 1, era: "5ds", upcoming: true) }
+    let(:new_card) { Card.create!(engine_code: 90, name: "Stardust Dragon", source_revision: 1, era: "5ds") }
+    let(:other_card) { Card.create!(engine_code: 91, name: "Junk Warrior", source_revision: 1, era: "5ds") }
 
     before do
-      pack = Pack.create!(name: "Sucata", position: 101, price: 250, cards_per_pack: 5, era: "5ds", upcoming: true)
+      pack = Pack.create!(name: "Sucata", position: 101, price: 250, cards_per_pack: 5, era: "5ds")
       [ new_card, other_card ].each { |card| pack.pack_cards.create!(card:, rarity: "ultra_rare") }
     end
-
-    def open_eras = GameSetting.create!(key: "new_eras", value: { access: "everyone" })
 
     def beat(character, codes: [ 1 ], turn: 6)
       match = played
@@ -127,16 +125,7 @@ class Economy::MissionsTest < ActiveSupport::TestCase
       Economy::Missions.new(user).award(match.reload)
     end
 
-    it "com a chave fechada, as missões não aparecem nem contam" do
-      3.times { assert_empty beat("trudge").pluck(:name) & [ "Antes da estrada" ] }
-
-      assert_nil state("antes_da_estrada")
-      assert_empty Economy::Missions.new(user).progress.select { |mission| mission[:eras] }
-      assert_equal({}, PlayerRecord.find_by!(user:).mission_counts)
-    end
-
     it "3 vitórias com deck velho contra o 5D's dão uma Ultra rara que o jogador ainda não tem, uma vez só" do
-      open_eras
       CollectionCard.add!(user, { new_card.id => 1 })
       2.times { beat("trudge") }
       beat("trudge", codes: [ 1, 90 ])
@@ -151,10 +140,9 @@ class Economy::MissionsTest < ActiveSupport::TestCase
     end
 
     it "quem já tem todas ganha uma repetida; a de qualquer época diz isso; e a Varrida libera o pacote" do
-      open_eras
       CollectionCard.add!(user, { new_card.id => 1, other_card.id => 1 })
       3.times { beat("trudge") }
-      Card.create!(engine_code: 92, name: "Odd-Eyes", source_revision: 1, era: "arcv", upcoming: true)
+      Card.create!(engine_code: 92, name: "Odd-Eyes", source_revision: 1, era: "arcv")
 
       assert_equal [ 1, 2 ], user.collection_cards.where(card: [ new_card, other_card ]).pluck(:quantity).sort
       assert_equal "Dá uma Super rara das épocas novas", state("de_ponta_a_ponta")[:reward]
@@ -163,9 +151,8 @@ class Economy::MissionsTest < ActiveSupport::TestCase
     end
 
     it "a de qualquer época sorteia entre as Super raras de todas as épocas novas" do
-      open_eras
       codes = Card::ERAS.each_with_index.map { |era, index| Card.create!(engine_code: 95 + index, name: "Carta #{era}", source_revision: 1, era:).engine_code }
-      prize = Card.create!(engine_code: 100, name: "Utopia", source_revision: 1, era: "zexal", upcoming: true)
+      prize = Card.create!(engine_code: 100, name: "Utopia", source_revision: 1, era: "zexal")
       new_card.pack_cards.sole.pack.pack_cards.create!(card: prize, rarity: "super_rare")
 
       assert_empty beat("yugi", codes: codes * 4).pluck(:name) & [ "De ponta a ponta" ]

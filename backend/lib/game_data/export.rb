@@ -22,8 +22,7 @@ module GameData
     def files
       {
         "cartas.yml" => cards_file, "pacotes.yml" => packs_file,
-        "deck_inicial.yml" => initial_deck_file, "conversor.yml" => converter_file,
-        "desafios.yml" => challenges_file, "extras.yml" => extras_file
+        "conversor.yml" => converter_file, "desafios.yml" => challenges_file, "extras.yml" => extras_file
       }
     end
 
@@ -244,16 +243,6 @@ module GameData
       document([ "Pacotes da loja, na ordem do jogo, com preço em DP e as cartas com a raridade.",
                  "inclui: pacote que junta as cartas de outros, na raridade de origem.",
                  "fonte: revisão da página do pacote (yugipedia.com/index.php?oldid=N)." ], body)
-    end
-
-    def initial_deck_file
-      destiny = Wikitext.destiny_cards(Wikitext.section(page(GAME).text, "Starting Deck"))
-      deck = ->(list) { list.map { |item| "  - #{flow(reference(item[:title]).merge(quantidade: item[:quantity]))}" } }
-      document([ "Deck com que o jogador começa.",
-                 "fonte: revisão das páginas do deck e do jogo (marcação de Destiny)." ],
-               [ "fonte: [#{page(INITIAL_DECK).revision}, #{page(GAME).revision}]", "principal:",
-                 *deck.call(initial_deck), "side:", *deck.call(side_deck),
-                 "destiny: #{json(destiny.map { |title| reference(title)[:nome] })}" ])
     end
 
     def converter_file

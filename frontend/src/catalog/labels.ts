@@ -34,6 +34,7 @@ export const RACES: Record<string, string> = {
   Fairy: "Fada",
   Fiend: "Demônio",
   Fish: "Peixe",
+  Illusion: "Ilusão",
   Insect: "Inseto",
   Machine: "Máquina",
   Plant: "Planta",
@@ -46,10 +47,9 @@ export const RACES: Record<string, string> = {
   Thunder: "Trovão",
   Warrior: "Guerreiro",
   "Winged Beast": "Besta Alada",
+  Wyrm: "Wyrm",
   Zombie: "Zumbi",
 };
-
-export const NEW_RACES: Record<string, string> = { Illusion: "Ilusão", Wyrm: "Wyrm" };
 
 export const MONSTER_TYPES: Record<string, string> = {
   Normal: "Normal",
@@ -57,6 +57,8 @@ export const MONSTER_TYPES: Record<string, string> = {
   Fusion: "Fusão",
   Ritual: "Ritual",
   Synchro: "Sincro",
+  Xyz: "Xyz",
+  Pendulum: "Pêndulo",
   Tuner: "Regulador",
   Flip: "Virar",
   Gemini: "Gêmeos",
@@ -65,8 +67,6 @@ export const MONSTER_TYPES: Record<string, string> = {
   Union: "União",
   Token: "Ficha",
 };
-
-export const NEW_MONSTER_TYPES: Record<string, string> = { Xyz: "Xyz", Pendulum: "Pêndulo" };
 
 export const RARITIES: Record<string, string> = {
   common: "Comum",

@@ -9,7 +9,7 @@ class Matches::GameTest < ActiveSupport::TestCase
   let(:match) do
     load_starter_deck_cards
     [ room.owner, player("Syrus") ].each_with_index do |user, seat|
-      Decks::StarterDeck.give_to(user)
+      Decks::EraStarter.give_first(user)
       room.players.create!(user:, seat:, deck: user.decks.sole, ready: true)
     end
     Matches::Start.new(room).call
