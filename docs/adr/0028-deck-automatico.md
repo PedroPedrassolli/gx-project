@@ -6,7 +6,8 @@
   carta ter função no deck (GXP-370), para o deck de Pêndulo ter um plano próprio (GXP-373) e para corrigir a
   força das cartas (GXP-374). Em 26/12/2026 a força foi aprendida de novo, com coleções de todo tamanho, e a
   quantidade de cada tipo de carta passou a sair da coleção (GXP-385); no mesmo dia, a escolhida passou a levar o que
-  precisa, e o arquétipo, as cartas centrais dele (GXP-390). A seção "Decisão" já é essa última versão.
+  precisa, e o arquétipo, as cartas centrais dele (GXP-390), e uma carta perdida deixou de mandar no deck começado
+  (GXP-393). A seção "Decisão" já é essa última versão.
 
 ## Contexto
 
@@ -37,7 +38,8 @@ sites de jogadores.
    não é a armadilha "Hole" que os Traptrix pedem.
    - **Deck começado:** cada carta que já está nele conta pelo número de cópias. A que serve em qualquer deck, como
      Dark Hole, Swords of Revealing Light e Polymerization, não diz o plano. A família conta quando tem um quarto
-     das cartas, e o tipo, quando nenhuma família tem isso e a maioria dos monstros é dele.
+     das cartas, e o tipo, quando nenhuma família tem isso e a maioria dos monstros é dele. O que é
+     menos de um oitavo das cartas não diz o plano.
    - **Carta sem família que cita um monstro** pelo nome, como a Spark Blaster, segue a família dele.
    - **O que a carta pede pelo tipo, atributo ou nível** (Trade-In pede nível 8) puxa até uns 12 monstros desses, e
      não o deck inteiro.
@@ -76,7 +78,8 @@ sites de jogadores.
    material fraco de uma Fusão entra só com as cópias de que ela precisa. No fim, tira cada carta e põe de volta
    a que mais ajuda as outras, até parar de melhorar.
    - A quantidade de cada tipo sai da conta acima. Os limites só evitam exagero: 28 monstros, 20 magias e
-     armadilhas, 12 armadilhas e 8 monstros que pedem tributo (10 quando o deck os invoca sem tributo).
+     armadilhas, 12 armadilhas, 2 cópias de magia de Campo, porque só uma fica em campo, e 8 monstros que pedem
+     tributo (10 quando o deck os invoca sem tributo).
    - Fica de fora a carta que impede a escolhida de entrar em campo, como Numeral Hunter num deck de Number
      39: Utopia, e a que só responde a uma carta certa do rival, como White Hole. O Extra Deck só leva o que o
      Main invoca com frequência (`Decks::ExtraPicks`), com a quantidade, os níveis e a magia certos.
@@ -513,6 +516,36 @@ Todas as linhas são empate dentro da margem, de 1 a 4 pontos. O ganho está no 
 arquétipo passaram de 8 para 11,3 cópias; na coleção de um jogador, de 4,4 para 6,2; com 1.300 cartas, de 3,6 para 4,
 porque poucas estão nela. Deck com carta sem função continua raro: 5 em 177 com todas as cartas e 3 em 77 na coleção de
 um jogador.
+
+## Mudança de 26/12/2026, a carta perdida no deck começado (GXP-393)
+
+Olhando os decks que mais perdiam em "Completar sozinho", apareceram três defeitos:
+
+- **Uma carta perdida mandava no deck inteiro.** Com cartas sem ligação entre si, bastava uma Needle Worm entre nove cartas
+  para o deck virar de Worm. O plano era medido contra a carta mais ligada, por menor que fosse a ligação. Agora, o que é
+  menos de um oitavo das cartas não diz o plano, e o deck é completado com as mais fortes que combinam.
+- **Instant Fusion contava como arquétipo**, porque a engine tem um código para "Fusion". Ela puxava cartas que só citam
+  a Polymerization.
+- **A terceira cópia da magia de Campo** ficava parada na mão, porque só uma fica em campo. O limite agora é de duas, a
+  não ser que a escolhida exija mais. A Neo Space Pathfinder, que busca essa magia, saiu das centrais do Neos.
+
+Medido com o computador simples dos dois lados, só nos decks que mudam:
+
+| O que muda | Decks | Diferença |
+| --- | --- | --- |
+| deck começado (701, em três grupos de coleções) | 44 | +4,3 ±3,0 pontos |
+| a partir de uma carta (730, em cartas nunca usadas para decidir) | 34 | +0,3 ±2,4 pontos |
+
+Um corte maior, de um quarto das cartas, foi testado e recusado: um deck do DM com três Toon Table of Contents trocava
+as Mirror Force por Toon World e caía de 75% para 30%.
+
+**A força aprendida de novo não vence mais.** Com mais 200 mil duelos, só com os computadores novos, a tabela nova
+empatou com a atual em 13 situações, no DM também (+0,1 ±0,8 ponto em 11 mil duelos). A atual ficou.
+
+**O que falta para o melhor deck possível.** Uma busca procurou, para cada caso, o deck que mais vence com aquela coleção.
+Nas mesmas mãos, com 600 e com 1.300 cartas a montagem empata com ele. Com todas as cartas ele vence 3,5 pontos a mais
+(±2,0), e na coleção de um jogador, 3,1 (±3,3): é o preço de levar três cartas a mais do arquétipo, que é o que o jogador
+pediu.
 
 ## Consequências
 

@@ -1,7 +1,7 @@
 module Decks
   class Composition
     SIZE = AutoBuild::SIZE
-    ROOMS = { card?: SIZE, monster?: 28, support?: 20, ritual_monster?: 6, tuner?: 8, tribute?: 8, field?: 3, equip?: 3, trap?: 12 }.freeze
+    ROOMS = { card?: SIZE, monster?: 28, support?: 20, ritual_monster?: 6, tuner?: 8, tribute?: 8, field?: 2, equip?: 3, trap?: 12 }.freeze
     PENDULUM_ROOMS = ROOMS.merge(monster?: 30, support?: 18, tribute?: 4, trap?: 8).freeze
     MORE_PENDULUMS = { monster?: 32 }.freeze
     ANYTHING = ROOMS.slice(:card?).freeze

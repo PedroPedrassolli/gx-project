@@ -188,6 +188,13 @@ class Decks::AutoBuildTest < ActiveSupport::TestCase
     assert_equal 15, deck.keys.grep(/\AElemental HERO/).sum { |name| deck[name] }
   end
 
+  it "magia de Campo que a escolhida não exige entra com duas cópias, porque só uma fica em campo" do
+    gravekeepers = PoolCards.pool.keys.grep(/\AGravekeeper's (?!Shaman|Visionary)/)
+    own(user, starter.merge((STRONG + gravekeepers + [ "Necrovalley" ]).index_with(3)))
+
+    assert_equal 2, copies(build(row("Gravekeeper's Spy", 3)))["Necrovalley"]
+  end
+
   it "das cartas do arquétipo, prefere as centrais dele" do
     center = Decks::Archetypes.center([], [ 0x33 ])
     blackwings = PoolCards.pool.keys.grep(/\ABlackwing - /) | center.to_a
