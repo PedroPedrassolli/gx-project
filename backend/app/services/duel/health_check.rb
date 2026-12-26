@@ -20,7 +20,7 @@ module Duel
 
     def self.runtime
       yjit = defined?(RubyVM::YJIT) ? RubyVM::YJIT.enabled? : false
-      { yjit:, jemalloc: jemalloc? }
+      { yjit:, jemalloc: jemalloc?, timeslice_ms: ENV["RUBY_THREAD_TIMESLICE"].to_i }
     end
 
     def self.jemalloc?
