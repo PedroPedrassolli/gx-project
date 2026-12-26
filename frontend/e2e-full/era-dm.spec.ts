@@ -20,9 +20,9 @@ test("e o admin já joga a era inteira: loja, trilha, deck inicial e duelo", asy
   await page.goto("/loja");
   const shelves = page.getByRole("group", { name: "Época" });
   await shelves.getByRole("button", { name: "DM", exact: true }).click();
-  await expect(page.getByText("34 de 125 pacotes")).toBeVisible();
+  await expect(page.getByText("41 de 154 pacotes")).toBeVisible();
   await shelves.getByRole("button", { name: "GX", exact: true }).click();
-  await expect(page.getByText("16 de 125 pacotes")).toBeVisible();
+  await expect(page.getByText("38 de 154 pacotes")).toBeVisible();
 
   await page.goto("/personagens");
   const eras = page.getByRole("group", { name: "Época" });

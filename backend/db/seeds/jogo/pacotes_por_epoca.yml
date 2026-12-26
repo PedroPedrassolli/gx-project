@@ -1,0 +1,101 @@
+# Como a loja fica com a era DM aberta (ADR 0030): cada pacote só com cartas da época da aba dele. Escrito à mão.
+# Com a chave fechada nada daqui vale, e os pacotes são os do pacotes.yml e do novos_pacotes.yml.
+#   nome    a chave do pacote no banco, que não muda mais depois que alguém abre um; os que não estão no pacotes.yml
+#           nem no novos_pacotes.yml só existem com a era aberta;
+#   era     a aba da loja. O pacote fica só com as cartas dessa época;
+#   capa    a carta da capa, que tem de estar no pacote;
+#   recebe  os pacotes de onde vêm as cartas desta época que saíram de lá. Quem já abre um deles abre este também,
+#           e a contagem da Ultra rara garantida segue junto;
+#   sai     o pacote só existe com a era fechada: sobravam 6 cartas do GX nele, que foram para o da Sadie.
+# Só nos pacotes novos:
+#   ordem   o lugar na aba, o mesmo do pacote que ele acompanha na outra;
+#   preco   o do pacote de onde as cartas vieram (o menor, quando são vários);
+#   regra   como o pacote abre (os tipos estão no disponibilidade.yml).
+
+# DM: os pacotes do jogo
+- { nome: "Beginner Monsters", era: dm, capa: "Kuriboh" }
+- { nome: "Beginner Spells", era: dm, capa: "Swords of Revealing Light" }
+- { nome: "Beginner Traps", era: dm, capa: "Magical Hats" }
+- { nome: "Time to Gear Up", era: dm, capa: "Red-Eyes Black Metal Dragon" }
+- { nome: "Intermediate Spells", era: dm, capa: "Messenger of Peace" }
+- { nome: "Intermediate Traps", era: dm, capa: "Spellbinding Circle" }
+- { nome: "It's Fusion Time!", era: dm, capa: "Relinquished" }
+- { nome: "Expert Spells", era: dm, capa: "Gold Sarcophagus" }
+- { nome: "Expert Traps", era: dm, capa: "Mirror Force" }
+- { nome: "Creeping Darkness", era: dm, capa: "Jinzo" }
+- { nome: "Dueling with Fire", era: dm, capa: "Lava Golem" }
+- { nome: "Raging Waters", era: dm, capa: "The Legendary Fisherman" }
+- { nome: "A Gust of Wind", era: dm, capa: "Gaia the Dragon Champion" }
+- { nome: "Light from Above", era: dm, capa: "Silent Swordsman LV7" }
+- { nome: "Earthly Powers", era: dm, capa: "Enraged Battle Ox" }
+- { nome: "Making the Team 1", era: dm, capa: "Exodia the Forbidden One" }
+- { nome: "Making the Team 2", era: dm, capa: "Summoned Skull" }
+- { nome: "Simple is Best", era: dm, capa: "Celtic Guardian" }
+- { nome: "Back for More", era: dm, capa: "Vampire Lord" }
+- { nome: "Magic Carpet", era: dm, capa: "Chaos Command Magician" }
+- { nome: "Rock-Solid Tactics", era: dm, capa: "Valkyrion the Magna Warrior" }
+- { nome: "A Bug's Duel", era: dm, capa: "Insect Queen" }
+- { nome: "A Dragon's Tale", era: dm, capa: "Blue-Eyes White Dragon" }
+- { nome: "Celestial Sign", era: dm, capa: "Shinato, King of a Higher Plane" }
+- { nome: "Don't Stop!", era: dm, capa: "Black Luster Soldier - Envoy of the Beginning" }
+- { nome: "Checkered Flag 1", era: dm, capa: "Red-Eyes Black Dragon" }
+- { nome: "Test of Luck", era: dm, capa: "Time Wizard" }
+- { nome: "Banner of Courage", era: dm, capa: "Marauding Captain" }
+- { nome: "Reserve Magic", era: dm, capa: "Dark Magician" }
+- { nome: "Double Triple Destiny Draw", era: dm, capa: "Morphing Jar" }
+- { nome: "Midday Constellation", era: dm, capa: "Gradius" }
+- { nome: "Checkered Flag 2", era: dm, capa: "Dark Magician Girl" }
+- { nome: "Cartas Perdidas 1", era: dm, capa: "The Legendary Exodia Incarnate" }
+
+# DM: as cartas que estavam nos pacotes de personagens do GX
+- { nome: "Dinossauros e Máquinas", era: dm, capa: "Gate Guardian", ordem: 19, preco: 100, regra: { regra: nivel, nivel: 30 }, recebe: ["Machiner's Force", "Technology Master", "Control Your Destiny", "Over the Rainbow"] }
+- { nome: "União de Combate", era: dm, capa: "XYZ-Dragon Cannon", ordem: 20, preco: 100, regra: { regra: nivel, nivel: 31 }, recebe: ["Ojama Strike"] }
+- { nome: "Fadas e Guerreiras", era: dm, capa: "Injection Fairy Lily", ordem: 22, preco: 100, regra: { regra: nivel, nivel: 33 }, recebe: ["A Maiden's Love"] }
+- { nome: "Harpias e Amazonas", era: dm, capa: "Harpie Lady Sisters", ordem: 23, preco: 100, regra: { regra: nivel, nivel: 34 }, recebe: ["Cyber Girl Rhapsody"] }
+- { nome: "Reino das Sombras", era: dm, capa: "Dark Necrofear", ordem: 32, preco: 125, regra: { regra: nivel, nivel: 43 }, recebe: ["Twilight Ruler"] }
+- { nome: "Contra-Ataque", era: dm, capa: "Solemn Judgment", ordem: 37, preco: 150, regra: { regra: missao, missao: torneio_ra_yellow }, recebe: ["Dramatic a la carte"] }
+- { nome: "Dano Direto", era: dm, capa: "Magic Cylinder", ordem: 42, preco: 200, regra: { regra: missao, missao: torneio_obelisk_blue }, recebe: ["Sadie's Special Pack"] }
+- { nome: "Fonte de Vida", era: dm, capa: "Dian Keto the Cure Master", ordem: 43, preco: 200, regra: { regra: todos_os_desafios }, recebe: ["Ms. Dorothy's Special Pack"] }
+
+# GX: os pacotes do jogo, quase todos de um personagem da Academia
+- { nome: "A Fresh, New Taste", era: gx, capa: "Elemental HERO Neos" }
+- { nome: "Machiner's Force", era: gx, capa: "Super Vehicroid Jumbo Drill" }
+- { nome: "Ojama Strike", era: gx, capa: "Armed Dragon LV10" }
+- { nome: "Technology Master", era: gx, capa: "Cyber End Dragon" }
+- { nome: "A Maiden's Love", era: gx, capa: "Lumina, Lightsworn Summoner" }
+- { nome: "Cyber Girl Rhapsody", era: gx, capa: "Cyber Blader" }
+- { nome: "Control Your Destiny", era: gx, capa: "Destiny HERO - Plasma" }
+- { nome: "Over the Rainbow", era: gx, capa: "Rainbow Dragon" }
+- { nome: "Twilight Ruler", era: gx, capa: "Yubel" }
+- { nome: "Dramatic a la carte", era: gx, capa: "Van'Dalgyon the Dark Dragon Lord" }
+- { nome: "Spice Up Your Deck", era: gx, capa: "Wrath of Neos" }
+- { nome: "Power of the Heroes", era: gx, capa: "Elemental HERO Flame Wingman" }
+- { nome: "Sadie's Special Pack", era: gx, capa: "Pot of Avarice", recebe: ["Ms. Dorothy's Special Pack", "Double Triple Destiny Draw"] }
+- { nome: "Ms. Dorothy's Special Pack", era: gx, sai: true }
+- { nome: "Crush On You", era: gx, capa: "Maiden in Love" }
+- { nome: "Champion's Pack", era: gx, capa: "Arcana Force XXI - The World" }
+- { nome: "Cartas Perdidas 2", era: gx, capa: "Fossil Warrior Skull King" }
+
+# GX: as cartas que estavam nos pacotes do DM
+- { nome: "Calouros da Academia", era: gx, capa: "The Flute of Summoning Kuriboh", ordem: 1, preco: 50, regra: { regra: sempre }, recebe: ["Beginner Monsters", "Beginner Spells", "Beginner Traps"] }
+- { nome: "Fusões da Academia", era: gx, capa: "Super Polymerization", ordem: 4, preco: 100, regra: { regra: porcentagem_de_pacote, pacote: "Calouros da Academia", porcentagem: 50 }, recebe: ["Time to Gear Up", "It's Fusion Time!"] }
+- { nome: "Raios de Hamon", era: gx, capa: "Hamon, Lord of Striking Thunder", ordem: 5, preco: 100, regra: { regra: porcentagem_de_pacote, pacote: "Calouros da Academia", porcentagem: 50 }, recebe: ["Intermediate Spells", "Expert Spells"] }
+- { nome: "Chamas de Uria", era: gx, capa: "Uria, Lord of Searing Flames", ordem: 6, preco: 100, regra: { regra: porcentagem_de_pacote, pacote: "Calouros da Academia", porcentagem: 50 }, recebe: ["Intermediate Traps"] }
+- { nome: "Prisão Dimensional", era: gx, capa: "Dimensional Prison", ordem: 9, preco: 150, regra: { regra: porcentagem_de_pacote, pacote: "Chamas de Uria", porcentagem: 50 }, recebe: ["Expert Traps"] }
+- { nome: "Avatares Perversos", era: gx, capa: "The Wicked Dreadroot", ordem: 10, preco: 100, regra: { regra: dia, dia: segunda, nivel_libera: 21 }, recebe: ["Creeping Darkness"] }
+- { nome: "Vento e Chamas", era: gx, capa: "Raiza the Storm Monarch", ordem: 11, preco: 100, regra: { regra: dia, dia: terca, nivel_libera: 22 }, recebe: ["Dueling with Fire", "A Gust of Wind"] }
+- { nome: "Lagoa dos Sapos", era: gx, capa: "Treeborn Frog", ordem: 12, preco: 100, regra: { regra: dia, dia: quarta, nivel_libera: 23 }, recebe: ["Raging Waters"] }
+- { nome: "Segredos da Alquimia", era: gx, capa: "Golden Homunculus", ordem: 14, preco: 100, regra: { regra: dia, dia: sexta, nivel_libera: 25 }, recebe: ["Light from Above"] }
+- { nome: "Guardiões da Floresta", era: gx, capa: "Green Baboon, Defender of the Forest", ordem: 15, preco: 100, regra: { regra: dia, dia: sabado, nivel_libera: 26 }, recebe: ["Earthly Powers", "A Bug's Duel"] }
+- { nome: "Engrenagens e Gladiadores", era: gx, capa: "Ancient Gear Golem", ordem: 16, preco: 100, regra: { regra: nivel, nivel: 27 }, recebe: ["Making the Team 1"] }
+- { nome: "Instinto Selvagem", era: gx, capa: "Gene-Warped Warwolf", ordem: 17, preco: 100, regra: { regra: nivel, nivel: 28 }, recebe: ["Making the Team 2"] }
+- { nome: "Mundo dos Zumbis", era: gx, capa: "Zombie Master", ordem: 25, preco: 125, regra: { regra: nivel, nivel: 36 }, recebe: ["Back for More"] }
+- { nome: "Vila dos Feiticeiros", era: gx, capa: "Dark Eradicator Warlock", ordem: 28, preco: 125, regra: { regra: nivel, nivel: 39 }, recebe: ["Magic Carpet", "Reserve Magic", "Test of Luck"] }
+- { nome: "Terra dos Fósseis", era: gx, capa: "Fossil Dyna Pachycephalo", ordem: 29, preco: 125, regra: { regra: nivel, nivel: 40 }, recebe: ["Rock-Solid Tactics"] }
+- { nome: "Dragões da Escuridão", era: gx, capa: "Red-Eyes Darkness Metal Dragon", ordem: 31, preco: 125, regra: { regra: nivel, nivel: 42 }, recebe: ["A Dragon's Tale"] }
+- { nome: "Asas de Luz", era: gx, capa: "Winged Kuriboh LV9", ordem: 33, preco: 125, regra: { regra: nivel, nivel: 44 }, recebe: ["Celestial Sign"] }
+- { nome: "Bandeira da Academia 1", era: gx, capa: "Elemental HERO Shining Phoenix Enforcer", ordem: 35, preco: 250, regra: { regra: porcentagem_do_total, porcentagem: 60 }, recebe: ["Checkered Flag 1"] }
+- { nome: "Os Seis Samurais", era: gx, capa: "Great Shogun Shien", ordem: 38, preco: 150, regra: { regra: missao, missao: torneio_obelisk_blue }, recebe: ["Banner of Courage"] }
+- { nome: "Frota Estelar", era: gx, capa: "B.E.S. Tetran", ordem: 47, preco: 573, regra: { regra: codigo, codigo: konami }, recebe: ["Midday Constellation"] }
+- { nome: "Bandeira da Academia 2", era: gx, capa: "Winged Kuriboh", ordem: 48, preco: 300, regra: { regra: qualquer, regras: [{ regra: porcentagem_do_total, porcentagem: 90 }, { regra: todos_os_desafios }, { regra: nivel, nivel: 50 }] }, recebe: ["Checkered Flag 2"] }
+- { nome: "Cartas Perdidas 3", era: gx, capa: "Armed Dragon, the Armored Dragon", ordem: 103, preco: 100, regra: { regra: sempre }, recebe: ["Cartas Perdidas 1"] }

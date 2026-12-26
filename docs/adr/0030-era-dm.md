@@ -1,7 +1,7 @@
 # ADR 0030: Era DM separada do GX, atrás de uma chave
 
 - **Data:** 25/12/2026
-- **Situação:** aceita (GXP-379 e GXP-382). O plano e a demo das telas estão no GXP-375.
+- **Situação:** aceita (GXP-379, GXP-382 e GXP-392). O plano e a demo das telas estão no GXP-375.
 
 ## Contexto
 
@@ -18,7 +18,7 @@ personagens dela e um deck inicial por época. São vários PRs, e o jogo contin
 3. **A época vem do número da carta na Konami** (`cartas_do_dm.yml`): até 6.308 (Machina Force, fim de
    2004) é DM; de 6.310 (Elemental HERO Avian) em diante, GX. São 2.072 cartas do DM e 1.525 do GX. As
    74 que só existem no jogo ou no anime não têm número e ficam no GX, e o apoio tardio ao DM fica na
-   época em que saiu. O pacote é do DM quando pelo menos metade das cartas dele é: 34 dos 50.
+   época em que saiu. A época de cada pacote está no item 10.
 4. **Com a chave fechada, o jogo é igual ao de antes.** O `upcoming_content_test.rb` abre todas as
    rotas de leitura com as cartas guardadas como GX e depois como DM, e as respostas têm de ser as
    mesmas.
@@ -41,6 +41,20 @@ personagens dela e um deck inicial por época. São vários PRs, e o jogo contin
    outros elas seguem no fim da trilha do GX. O grupo delas diz isso em `era_com_dm`, e o prêmio delas,
    escrito em `premio`, é o mesmo de antes. Abrir a chave guarda a liberação da Maga Negra para quem já
    venceu o Jaden, para ninguém perder um personagem que já podia enfrentar.
+
+10. **Com a era aberta, cada pacote só tem cartas da época da aba dele** (GXP-391, GXP-392). Os 50 pacotes do
+    jogo de referência misturavam as duas em 42 deles. O `pacotes_por_epoca.yml` diz a aba, a capa e de onde
+    vêm as cartas de cada um: são 41 do DM e 38 do GX, 30 deles novos. No banco, `dm_era` em `packs` e em
+    `pack_cards` diz se a linha vale sempre (vazio), só com a era aberta ou só com ela fechada, e a loja, a
+    coleção, o catálogo, as missões e as receitas leem pela mesma regra (`DmShelf`). As escolhas:
+    - o pacote com tema de personagem da Academia fica no GX com o nome dele (o do Chazz, da Alexis, da
+      Sadie), e as cartas do DM que estavam ali ganham um pacote com tema do DM;
+    - quem já abre o pacote de onde as cartas saíram abre também o novo, o "tenha 50% de tal pacote" vale pela
+      conta de antes ou pela de agora, e a contagem da Ultra rara garantida segue no novo até sair a primeira;
+    - nenhuma carta fica mais difícil de tirar pelo mesmo DP. O `packs_by_era_test.rb` compara carta por
+      carta com os pacotes de antes, e confere a época de cada carta e de cada capa;
+    - o pacote da Dona Dorothy é o único que não aparece com a era aberta: sobravam seis cartas do GX nele, que
+      foram para o da Sadie.
 
 ## A dificuldade dos rivais
 
