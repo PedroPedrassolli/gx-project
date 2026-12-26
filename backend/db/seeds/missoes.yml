@@ -6,7 +6,7 @@
 #   objetivo.vitorias_no_mesmo_domingo / vitorias_na_semana: no fuso de São Paulo;
 #   objetivo.vitorias_seguidas: sem perder no meio;
 #   objetivo.vitorias_na_regra: as que cumprem a regra da missão (Economy::EraWin).
-# epoca: só aparece com as novas eras abertas (ADR 0026), no grupo "Fora de época".
+# epoca: aparece no grupo "Fora de época" (ADR 0026).
 # Escrito à mão; os nomes de pacote e de carta são os de backend/db/seeds/jogo.
 
 - id: torneio_slifer_red

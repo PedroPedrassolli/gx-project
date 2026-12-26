@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { EraTabs } from "../eras/EraTabs.tsx";
-import { type EraId } from "../eras/eras.ts";
-import { useEraName } from "../eras/useEras.ts";
+import { eraName, type EraId } from "../eras/eras.ts";
 import { OptionCard } from "../OptionCard.tsx";
 import type { Status } from "../OptionStatus.tsx";
 import type { DeckSummary } from "./api.ts";
@@ -15,18 +14,15 @@ export function DeckPicker(props: {
   statusOf?: (deck: DeckSummary) => Status;
   factsOf?: (deck: DeckSummary) => ReactNode;
 }) {
-  const eraName = useEraName();
   const { era, listed, deck: chosen, pick, setEra } = props.choice;
   const { statusOf = deckStatus, factsOf } = props;
   return (
     <>
-      {era && (
-        <EraTabs
-          value={era}
-          notes={decksByEra(props.decks)}
-          onChange={(value) => value && setEra(value)}
-        />
-      )}
+      <EraTabs
+        value={era}
+        notes={decksByEra(props.decks)}
+        onChange={(value) => value && setEra(value)}
+      />
       {listed.length === 0 ? (
         <p>
           Você não tem deck da época {eraName(era)}. <Link to="/decks">Monte um deck</Link> com uma

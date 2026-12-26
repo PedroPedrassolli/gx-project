@@ -15,7 +15,7 @@ class Api::MatchesControllerTest < ActionDispatch::IntegrationTest
     load_starter_deck_cards
     room = Room.create!(owner: jaden, code: "ABC234")
     [ jaden, syrus ].each_with_index do |user, seat|
-      Decks::StarterDeck.give_to(user)
+      Decks::EraStarter.give_first(user)
       room.players.create!(user:, seat:, deck: user.decks.sole, ready: true)
     end
     Matches::Start.new(room).call

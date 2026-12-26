@@ -8,10 +8,9 @@ type Props = {
   onChange: (change: Partial<PackFilters>) => void;
   onReset: () => void;
   status: string;
-  eras: boolean;
 };
 
-export function ShopFilters({ filters, onChange, onReset, status, eras }: Props) {
+export function ShopFilters({ filters, onChange, onReset, status }: Props) {
   const active = Object.values(filters).some(Boolean);
   return (
     <form
@@ -20,7 +19,7 @@ export function ShopFilters({ filters, onChange, onReset, status, eras }: Props)
       aria-label="Filtrar pacotes"
       onSubmit={(event) => event.preventDefault()}
     >
-      {eras && <EraTabs value={filters.era} onChange={(era) => onChange({ era })} />}
+      <EraTabs value={filters.era} onChange={(era) => onChange({ era })} />
       <PackSearch
         label="Buscar pacote ou carta"
         placeholder="Pacote ou carta"
