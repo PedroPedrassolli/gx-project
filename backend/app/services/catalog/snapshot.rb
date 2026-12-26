@@ -20,7 +20,7 @@ module Catalog
         next snapshot if snapshot&.checked_recently?
 
         stamp = self.stamp
-        next snapshot.checked! if snapshot&.stamp == stamp
+        next snapshot.checked! if snapshot && snapshot.stamp == stamp
 
         @current[shown] = new(stamp, upcoming:, dm:)
       end
@@ -41,7 +41,8 @@ module Catalog
       @dm = dm
       @shown = { upcoming: [ false, upcoming ] }
       @checked_at = Time.current
-      @pack_cards = PackCard.on_shelf(dm).joins(:card, :pack).merge(Pack.on_shelf(dm)).where(cards: @shown, packs: @shown).pluck(:card_id, :pack_id, :rarity).group_by(&:first)
+      @pack_cards = PackCard.on_shelf(dm).joins(:card, :pack).merge(Pack.on_shelf(dm)).where(cards: @shown, packs: @shown)
+                            .order(:id).pluck(:card_id, :pack_id, :rarity).group_by(&:first)
       @statuses = default_banlist_statuses
       index_cards(card_rows)
       @used_covers = Set.new
@@ -132,7 +133,7 @@ module Catalog
     end
 
     def banlist_row(banlist)
-      entries = banlist.entries.select { |entry| @by_id.key?(entry.card_id) }
+      entries = banlist.entries.sort_by(&:id).select { |entry| @by_id.key?(entry.card_id) }
       { id: banlist.id, name: banlist.name, entries: entries.map { |entry| { card_id: entry.card_id, status: entry.status } } }
     end
 

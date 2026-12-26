@@ -36,6 +36,21 @@ class Catalog::SnapshotTest < ActiveSupport::TestCase
     _(Catalog::Snapshot.stamp).must_be :>, before
   end
 
+  it "a versão é a mesma em todo servidor: não depende da ordem em que o banco guardou as linhas" do
+    version = Catalog::Snapshot.current.version
+    [ PackCard, BanlistEntry ].each { |rows| rows.order(id: :desc).each(&:touch) }
+    Catalog::Snapshot.reset!
+
+    _(Catalog::Snapshot.current.version).must_equal version
+  end
+
+  it "sem banlist no banco, monta o catálogo do mesmo jeito" do
+    BanlistEntry.delete_all
+    Catalog::Snapshot.reset!
+
+    _(Catalog::Snapshot.current.search({}).size).must_equal Card.count
+  end
+
   it "confere a mudança sem ler as tabelas grandes do catálogo" do
     assert_queries_count(1) { assert_no_queries_match(/"(cards|packs|pack_cards)"/) { Catalog::Snapshot.stamp } }
   end
