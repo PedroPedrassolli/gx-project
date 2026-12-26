@@ -7,7 +7,7 @@ class Api::PacksControllerTest < ActionDispatch::IntegrationTest
 
   describe "GET /api/packs" do
     it "lista os pacotes na ordem da loja, com quantas cartas têm e sem a regra de liberação" do
-      Pack.create!(name: "Primeiro", position: -1, price: 50, cards_per_pack: 5, source_revision: 1)
+      Pack.create!(name: "Primeiro", position: -1, price: 50, cards_per_pack: 5, source_revision: 1).pack_cards.create!(card: Card.first, rarity: "common")
       get api_packs_path
 
       assert_response :success
@@ -20,14 +20,11 @@ class Api::PacksControllerTest < ActionDispatch::IntegrationTest
       _(response.headers["Cache-Control"]).must_equal "max-age=300, public"
     end
 
-    it "diz a época de cada pacote só com as novas eras abertas" do
+    it "diz a época de cada pacote" do
+      Pack.find_by!(name: "Pack B").update!(era: "5ds")
       get api_packs_path
-      _(response.parsed_body["data"].flat_map(&:keys)).wont_include "era"
 
-      GameSetting.create!(key: "new_eras", value: { access: "everyone" })
-      Current.reset
-      get api_packs_path
-      _(response.parsed_body["data"].pluck("era").uniq).must_equal [ "gx" ]
+      _(response.parsed_body["data"].pluck("era")).must_equal %w[gx 5ds gx gx]
     end
 
     it "cada pacote tem a capa da loja: a carta mais rara que tem imagem, sem repetir a de outro" do

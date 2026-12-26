@@ -107,18 +107,14 @@ export function ChallengesPage() {
             Cada desafio concluído paga 2 DP no fim de todo duelo. Os de vencer só contam quando o
             duelo vai até o fim: desistência e tempo esgotado não valem.
           </p>
-          {data.eras && (
-            <>
-              <h3>
-                Das épocas novas{" "}
-                <span className="hint">
-                  {data.eras.done} de {data.eras.total}
-                </span>
-              </h3>
-              <ChallengeList challenges={shown(data.eras)} />
-              <h3>Do começo</h3>
-            </>
-          )}
+          <h3>
+            Das épocas novas{" "}
+            <span className="hint">
+              {data.eras.done} de {data.eras.total}
+            </span>
+          </h3>
+          <ChallengeList challenges={shown(data.eras)} />
+          <h3>Do começo</h3>
           <ChallengeList challenges={shown(data)} />
         </section>
       )}

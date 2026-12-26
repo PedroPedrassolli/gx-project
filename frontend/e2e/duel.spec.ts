@@ -456,7 +456,7 @@ test("o texto de todas as cartas vem num pedido só, sem esperar o toque", async
 
 test("enquanto o texto de todas não chega, a carta tocada pede o dela", async ({ page }) => {
   await mockMatch(page);
-  await page.route("**/api/cards/details", async (route) => {
+  await page.route("**/api/cards/details?*", async (route) => {
     await new Promise((done) => setTimeout(done, 4000));
     await route.fulfill({ json: { data: DETAILS } });
   });

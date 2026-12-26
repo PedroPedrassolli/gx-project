@@ -130,13 +130,7 @@ describe GameData::Export do
     _(packs[3]["inclui"]).must_equal({ "todos_os_pacotes" => true })
   end
 
-  it "grava o deck inicial, o conversor, os desafios e os extras, sem mexer na banlist, que é escrita à mão" do
-    _(files["deck_inicial.yml"]).must_equal({
-      "fonte" => [ GameData::Export::INITIAL_DECK, GameData::Export::GAME ],
-      "principal" => [ { "nome" => "Card One", "passcode" => 2_134_346, "quantidade" => 2 } ],
-      "side" => [ { "nome" => "New Name", "passcode" => 12_345_678, "quantidade" => 1 } ],
-      "destiny" => [ "Card One" ]
-    })
+  it "grava o conversor, os desafios e os extras, sem mexer na banlist, que é escrita à mão" do
     _(files["conversor.yml"]["grupos"][10]).must_include "Card One"
     _(files["desafios.yml"]["desafios"]).must_equal [ { "numero" => 1, "texto" => "Won the Match." } ]
     _(files.keys).wont_include "banlist.yml"

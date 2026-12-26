@@ -42,7 +42,7 @@ module Decks
     end
 
     def card_errors(rows)
-      names = Card.shown_to(deck.user).where(id: rows.pluck(:card_id)).pluck(:id, :name).to_h
+      names = Card.where(id: rows.pluck(:card_id)).pluck(:id, :name).to_h
       rows.flat_map do |row|
         name = names[row[:card_id]]
         next [ "A carta #{row[:card_id]} não está no pool." ] unless name

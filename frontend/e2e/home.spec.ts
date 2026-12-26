@@ -61,7 +61,10 @@ async function mockHomeApi(page: Page) {
     if (path === "/api/session") return route.fallback();
     if (path === "/api/collection") {
       return route.fulfill({
-        json: { data: [], meta: { total: { owned: 54, cards: 3484, percent: 1.5 }, packs: [] } },
+        json: {
+          data: [],
+          meta: { total: { owned: 54, cards: 3484, percent: 1.5 }, packs: [], eras: [] },
+        },
       });
     }
     if (path in data) return route.fulfill({ json: { data: data[path] } });
@@ -236,7 +239,10 @@ test("com o resumo guardado, o início aparece sem esperar a API e depois se atu
 
   await page.route("**/api/collection", (route) =>
     route.fulfill({
-      json: { data: [], meta: { total: { owned: 60, cards: 3484, percent: 1.7 }, packs: [] } },
+      json: {
+        data: [],
+        meta: { total: { owned: 60, cards: 3484, percent: 1.7 }, packs: [], eras: [] },
+      },
     }),
   );
   let release = () => {};

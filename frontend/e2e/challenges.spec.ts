@@ -12,6 +12,14 @@ const challenges = [
   { number: 26, label: "Empatar um duelo", done: false, possible: true },
 ];
 
+const eras = {
+  done: 0,
+  total: 1,
+  challenges: [
+    { number: 201, label: "Fazer 3 Invocações-Sincro num duelo", done: false, possible: true },
+  ],
+};
+
 const HINT = "Conta a vitória de todo duelo com pelo menos 3 turnos e 1 minuto.";
 const missions = [
   {
@@ -82,7 +90,7 @@ test("a lista mostra o progresso, os concluídos e os que ainda não dá para co
     route.fulfill({ json: { data: daily, meta: { hint: DAILY_HINT } } }),
   );
   await page.route("**/api/challenges", (route) =>
-    route.fulfill({ json: { data: { done: 1, total: 104, challenges } } }),
+    route.fulfill({ json: { data: { done: 1, total: 104, challenges, eras } } }),
   );
   await page.goto("/desafios");
 
@@ -103,6 +111,7 @@ test("a lista mostra o progresso, os concluídos e os que ainda não dá para co
   await expect(page.getByText(HINT)).toBeVisible();
   const items = page.locator("ol.challenges").getByRole("listitem");
   await expect(items).toHaveText([
+    "Fazer 3 Invocações-Sincro num duelo",
     "Causar 10.000 ou mais de dano de batalha num duelo✓ Concluído",
     "Vencer uma partida melhor de trêsEm breve",
     "Empatar um duelo",
@@ -110,7 +119,7 @@ test("a lista mostra o progresso, os concluídos e os que ainda não dá para co
   await expectAccessible(page);
 
   await page.getByLabel("Só os que faltam").check();
-  await expect(items).toHaveCount(2);
+  await expect(items).toHaveCount(3);
 });
 
 test("missão concluída mostra a barra cheia, mesmo com a contagem de agora menor", async ({
@@ -136,7 +145,7 @@ test("missão concluída mostra a barra cheia, mesmo com a contagem de agora men
     }),
   );
   await page.route("**/api/challenges", (route) =>
-    route.fulfill({ json: { data: { done: 1, total: 104, challenges } } }),
+    route.fulfill({ json: { data: { done: 1, total: 104, challenges, eras } } }),
   );
   await page.goto("/desafios");
 
@@ -164,7 +173,7 @@ test("as listas só aparecem quando as três chegam, para a de cima não empurra
     route.fulfill({ json: { data: missions, meta: { hint: HINT } } }),
   );
   await page.route("**/api/challenges", (route) =>
-    route.fulfill({ json: { data: { done: 1, total: 104, challenges } } }),
+    route.fulfill({ json: { data: { done: 1, total: 104, challenges, eras } } }),
   );
   await page.goto("/desafios");
 
@@ -203,7 +212,7 @@ test("sem conexão, missões e desafios dizem o que houve e tentam de novo", asy
   await page.route("**/api/challenges", (route) =>
     offline
       ? route.abort("internetdisconnected")
-      : route.fulfill({ json: { data: { done: 1, total: 104, challenges } } }),
+      : route.fulfill({ json: { data: { done: 1, total: 104, challenges, eras } } }),
   );
   await page.goto("/desafios");
 
@@ -239,7 +248,7 @@ test("cada missão é uma linha com a arte; duas colunas no computador e uma no 
     route.fulfill({ json: { data: daily, meta: { hint: DAILY_HINT } } }),
   );
   await page.route("**/api/challenges", (route) =>
-    route.fulfill({ json: { data: { done: 1, total: 104, challenges } } }),
+    route.fulfill({ json: { data: { done: 1, total: 104, challenges, eras } } }),
   );
   const rows = page.getByRole("region", { name: "Missões de hoje" }).getByRole("listitem");
   const tops = () =>

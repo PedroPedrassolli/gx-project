@@ -6,7 +6,7 @@ class Economy::EraChallengesTest < ActiveSupport::TestCase
   def card(era, type: "Monster", kinds: [ "Effect" ]) = Card.new(card_type: type, era:, monster_types: kinds)
 
   def done(counts: {}, main: [ card("gx") ] * 40, extra: [ card("gx") ], character: "yugi", turns: 8, won: true)
-    era_win = Economy::EraWin.new(eras: (main + extra).map(&:era).tally, rival: character, turns:, user: nil)
+    era_win = Economy::EraWin.new(eras: (main + extra).map(&:era).tally, rival: character, turns:)
     duel = Economy::Challenges::Facts.new(won:, counts:, main:, extra:, era_win:, turns:)
     Economy::Challenges.completed(duel, LIST)
   end

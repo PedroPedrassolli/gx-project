@@ -1,8 +1,7 @@
 class Api::SessionsController < Api::BaseController
   def show
-    session = { user: current_user, csrf_token: form_authenticity_token, duel: current_duel, room: current_room,
-                maintenance: GameSettings.maintenance }
-    render json: session.merge(eras)
+    render json: { user: current_user, csrf_token: form_authenticity_token, duel: current_duel, room: current_room,
+                   maintenance: GameSettings.maintenance }
   end
 
   def create
@@ -23,10 +22,6 @@ class Api::SessionsController < Api::BaseController
   end
 
   private
-
-  def eras
-    { new_eras: NewEras.open_to?(current_user), dm_era: DmEra.open_to?(current_user), dm_rooms: DmEra.open? }.select { |_era, open| open }
-  end
 
   def current_duel
     match = current_user && Match.current_for(current_user)
