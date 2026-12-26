@@ -54,8 +54,8 @@ farm de DP entre contas combinadas.
    contam a partir do nível atual: `users.level_started_dp` guarda o `dp_earned` de quando o
    nível começou, e `Economy::Level.gained` sobe 1 nível a cada 1.200 DP acima dele (GXP-218,
    12/12/2026), com a linha do jogador travada (`with_lock`, GXP-221). Antes, o nível saía do DP total contado do zero, e quem tinha subido na regra de
-   300 ficava parado (no nível 26, faltavam uns 20.000 DP para o 27). A migração
-   `AddLevelStartedDpToUsers` (`Economy::LevelRecount`) refez a conta de todos: nível da regra de
+   300 ficava parado (no nível 26, faltavam uns 20.000 DP para o 27). Uma migração de 13/12/2026
+   refez a conta de todos (o código dela já saiu, GXP-410): nível da regra de
    300 com o DP ganho até o merge do #283 (06/12, 16h42 UTC), mais 1 nível a cada 1.200 DP ganhos
    depois, pagando os 100 DP de cada nível; ninguém desceu. `dp_earned` soma os créditos, menos
    o do próprio nível, na mesma transação do lançamento; cada subida paga 100 DP (eram 400).
@@ -121,8 +121,8 @@ farm de DP entre contas combinadas.
   DP; teto de 50.000 DP por dia em duelos (fuso de São Paulo). Os valores mudam no admin
   (GXP-169). Em 06/12/2026 (GXP-208) o teto subiu de 15.000 para 50.000, o duelo curto caiu
   de 2 para 1 minuto (a jogada do computador ficou mais lenta: 1 s por passo) e o duelo curto
-  que conclui um desafio novo deixou de ser cortado. A migração `AdoptNewAntiFarmDefaults`
-  leva para os padrões novos só o que ainda estava nos antigos.
+  que conclui um desafio novo deixou de ser cortado. Uma migração levou para os padrões novos
+  só o que ainda estava nos antigos.
 - **Nível:** a cada 1.200 DP ganhos em duelos a partir do nível atual (300 até 06/12/2026; desde
   12/12/2026 contados de `level_started_dp`, não do zero); cada nível novo paga 100 DP, que não
   contam para o próximo nível (senão um nível puxaria o outro).
@@ -166,8 +166,8 @@ farm de DP entre contas combinadas.
   vitórias e a sequência ficam em `player_records.mission_wins` e `mission_streak`, somadas a
   cada duelo: o duelo sai do banco 7 dias depois de acabar, e antes disso "Vencer 60 duelos"
   virava "vencer 60 em 7 dias" (e a barra de quem já tinha concluído caía). A migração
-  preencheu com o histórico (`Economy::MissionCounters`: as vitórias do `player_records`, no
-  mínimo o alvo do torneio já concluído) e concluiu o torneio de quem já tinha passado do alvo.
+  preencheu com o histórico (as vitórias do `player_records`, no mínimo o alvo do torneio já
+  concluído; o código dela já saiu, GXP-410) e concluiu o torneio de quem já tinha passado do alvo.
   Só "na semana" e "no mesmo domingo" ainda contam pelos duelos guardados, que cobrem esse
   prazo. Missão concluída mostra sempre a barra cheia. Até 20/11/2026 contava só até a 3ª
   vitória do dia contra o mesmo oponente; saiu junto com o corte do DP. As de torneio liberam pacotes; a "carta da semana" dá a carta da vez, na ordem da
