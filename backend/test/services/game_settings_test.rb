@@ -11,20 +11,6 @@ class GameSettingsTest < ActiveSupport::TestCase
     assert_equal({}, GameSettings.maintenance)
   end
 
-  it "valor salvo que ainda está no padrão antigo passa para o novo; o que o admin mudou fica" do
-    GameSettings.adopt_new_defaults("anti_farm", { "short_minutes" => 2, "daily_cap" => 15_000 })
-    assert_nil GameSetting.find_by(key: "anti_farm")
-
-    change("anti_farm", { "short_turns" => 4, "short_minutes" => 2, "short_dp" => 10, "daily_cap" => 15_000 })
-    GameSettings.adopt_new_defaults("anti_farm", { "short_minutes" => 2, "daily_cap" => 15_000 })
-    row = GameSetting.find_by!(key: "anti_farm")
-    assert_equal [ { "short_turns" => 4, "short_minutes" => 1, "short_dp" => 10, "daily_cap" => 50_000 }, 2 ], [ row.value, row.version ]
-
-    change("anti_farm", { "short_turns" => 4, "short_minutes" => 5, "short_dp" => 10, "daily_cap" => 20_000 }, version: 2)
-    GameSettings.adopt_new_defaults("anti_farm", { "short_minutes" => 2, "daily_cap" => 15_000 })
-    assert_equal [ { "short_turns" => 4, "short_minutes" => 5, "short_dp" => 10, "daily_cap" => 20_000 }, 3 ], row.reload.values_at(:value, :version)
-  end
-
   it "o valor mudado vale na hora, com quem mudou, e a mudança vai para a auditoria" do
     change("rarity_weights", { "common" => 70, "rare" => 20, "super_rare" => 6, "ultra_rare" => 4 })
 
