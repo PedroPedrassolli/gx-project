@@ -31,6 +31,8 @@ class Api::MeController < Api::BaseController
       return render_error(:unprocessable_content, "Confira a senha.", { password: [ I18n.t("errors.messages.confirmation") ] })
     end
 
+    Matches::Forfeit.call(current_user)
+    Rooms::Departure.leave(current_user)
     current_user.destroy!
     cookies.delete(:session_id)
     head :no_content

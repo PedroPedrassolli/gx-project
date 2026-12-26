@@ -26,8 +26,8 @@ mudar o projeto sem quebrar nada.
 2. Branch `gxp-N-descricao` a partir da `main` → o card vai para "Em andamento".
 3. PR pequeno (menos de 400 linhas úteis), com o título começando por `GXP-N:` → "Em análise".
 4. **Merge automático** (`.github/workflows/auto-merge.yml`): entra sozinho quando a CI
-   passa no commit atual e o PR está atualizado com a `main`. Rótulo `segurar` ou rascunho
-   seguram. Depois do merge o card vai para "Concluído".
+   passa no commit atual e o PR está atualizado com a `main`; atrás dela, a fila atualiza
+   sozinha. Rótulo `segurar` ou rascunho seguram. Depois do merge o card vai para "Concluído".
 
 ## Comandos
 
@@ -67,12 +67,13 @@ O que cada um faz, quando roda e do que precisa (antes nos comentários deles; A
   anterior da mesma branch. Se falhar, o `auto-merge.yml` não mescla.
 - **Auto-merge** (`auto-merge.yml`): depois da CI. Mescla o PR que não é rascunho, não tem o
   rótulo `segurar`, vem deste repositório, passou na CI no commit atual e está em dia com a
-  `main` (atrás dela, "Update branch"). Vale também para todo PR do Dependabot, de qualquer
-  grupo ou versão: a CI é quem segura uma atualização que quebra.
-  Os do Dependabot entram em fila (`dependabot-queue.sh`): no fim de cada execução, o
-  auto-merge atualiza o próximo que está verde e atrás da `main` e roda a CI nele. Vai um por
-  vez, para não repetir a CI de todos a cada merge. O commit de atualização leva
-  `[dependabot skip]`, para o Dependabot continuar refazendo a branch quando há conflito.
+  `main`. Vale também para todo PR do Dependabot, de qualquer grupo ou versão: a CI é quem segura
+  uma atualização que quebra.
+  Os PRs entram em fila (`merge-queue.sh`): no fim de cada execução, o auto-merge atualiza o
+  mais antigo que está verde e atrás da `main` e roda a CI nele. Vai um por vez, para não repetir
+  a CI de todos a cada merge. Antes de um push novo num PR que já ficou verde, dê `git pull`: a
+  fila pode ter posto a `main` na branch. O commit de atualização leva `[dependabot skip]`, para o
+  Dependabot continuar refazendo a branch quando há conflito.
   Nunca roda o código do PR: só a API do GitHub e o script do Jira da `main`. O
   `actions: write` é para ler as execuções da CI e disparar o *Banco de produção*.
 - **Banco de produção** (`banco.yml`): quando a `main` muda o que vai para o banco (o
@@ -180,10 +181,13 @@ O que cada um faz, quando roda e do que precisa (antes nos comentários deles; A
   descrição das perguntas, como a do Destiny Draw.
 - **Cobertura no topo do `test_helper.rb`**: ela começa antes de carregar o app, senão os
   arquivos já lidos ficam de fora.
-- **Testes num processo só**: com processos paralelos, o Rails precisa de um banco por
-  processo e a cobertura precisa ser juntada no fim; com mais de 50 testes, o paralelo
-  travou antes de começar (07/11/2026). O token CSRF fica desligado nos testes, como o
-  padrão do Rails, e o teste de CSRF liga de novo.
+- **Testes em paralelo**: um processo por núcleo, cada um com o próprio banco (`gx_test_0`,
+  `gx_test_1`...), e a cobertura é juntada no fim. O Rails manda a classe do teste de um processo
+  para o outro pelo nome, e as dos blocos `describe` não têm nome: o `NamedSpecs` do
+  `test_helper.rb` dá um. Teste que grava em arquivo usa um nome só dele. Um teste de mais de um
+  minuto segura a fila no fim: divida em partes.
+- **CSRF nos testes**: o token fica desligado, como no padrão do Rails, e o teste de CSRF liga
+  de novo.
 - **Bullet nos testes de API**: uma consulta por item da lista (N+1) ou um `includes` que
   ninguém usa derruba a requisição no teste. Ele só enxerga o N+1 quando a lista tem pelo
   menos dois itens, então teste de rota que lista coisas precisa de dois ou mais. Nos testes
@@ -191,7 +195,7 @@ O que cada um faz, quando roda e do que precisa (antes nos comentários deles; A
 - **Marcador de pular a CI** (colchetes + `skip ci`) em **qualquer** mensagem de commit pula a
   CI de push e de pull request. Nunca cite o marcador em commits nem no corpo do PR.
 - **Merge pelo `GITHUB_TOKEN` não dispara workflows**: por isso o `auto-merge.yml` move o
-  card do Jira sozinho. O `workflow_dispatch` é a exceção, e a fila do Dependabot usa isso: ela
+  card do Jira sozinho. O `workflow_dispatch` é a exceção, e a fila do merge usa isso: ela
   dispara a CI na branch, e o último job da CI chama o auto-merge. No
   PR também aparece uma CI "esperando aprovação", do commit do robô: pode ignorar.
 - Workflows disparados por `workflow_run` ou `status` só usam a versão que está na `main`.

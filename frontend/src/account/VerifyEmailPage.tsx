@@ -25,8 +25,8 @@ export function VerifyEmailPage() {
         <>
           <p role="status">E-mail confirmado. Obrigado!</p>
           <p>
-            <Link className="cta" to="/cartas">
-              Ver o catálogo de cartas
+            <Link className="cta" to="/jogar">
+              Jogar
             </Link>
           </p>
         </>

@@ -127,6 +127,22 @@ class Api::MeControllerTest < ActionDispatch::IntegrationTest
       _(response.parsed_body["user"]).must_be_nil
     end
 
+    it "no meio do duelo conta como desistência, e quem ficou vê o fim do duelo e a sala fechar" do
+      other = User.create!(email: "syrus@example.com", password: "duelista123", nickname: "Syrus", age_group: "18+")
+      Decks::StarterDeck.give_to(other)
+      room = Room.create!(owner: user, code: "ABC234", decision_seconds: nil, duel_minutes: nil)
+      [ user, other ].each_with_index { |player, seat| room.players.create!(user: player, seat:, deck: player.decks.sole, ready: true) }
+      match = Matches::Start.new(room, first_seat: 0).call
+      Realtime::Publisher.current.clear
+      log_in
+      delete api_me_path, params: { password: "duelista123" }, as: :json
+
+      _(match.reload.values_at(:status, :finish_reason, :winner_team)).must_equal [ "finished", "surrender", 1 ]
+      _(Match.current_for(other)).must_be_nil
+      _(Realtime::Publisher.current.events_for(other.id).map { |event| [ event.name, event.data ] })
+        .must_equal [ [ "duel.ended", { id: match.id } ], [ "room.closed", { code: "ABC234" } ] ]
+    end
+
     it "exporta e apaga tudo o que aponta para a conta, em toda tabela" do
       _(references_to_users.sort).must_equal EXPORTED.keys.sort
 
@@ -171,7 +187,7 @@ class Api::MeControllerTest < ActionDispatch::IntegrationTest
     other = User.create!(email: "syrus@example.com", password: "duelista123", nickname: "Syrus", age_group: "13-17")
     card = Card.find_by!(name: "D.D. Assailant")
     pack = Pack.create!(name: "Pacote de teste", position: 99, price: 50, cards_per_pack: 1, source_revision: 1)
-    match = Match.create!(mode: "1x1", banlist: true, destiny_draw: false, seed: [ 1, 2, 3, 4 ], started_at: Time.current, status: "dueling")
+    match = Match.create!(mode: "1x1", banlist: true, destiny_draw: false, seed: [ 1, 2, 3, 4 ], started_at: Time.current, finished_at: Time.current, status: "finished")
     match.players.create!(team: 0, seat: 0, user:, deck: { main: [], extra: [] })
     Room.create!(owner: user, code: Room.new_code).players.create!(user:, seat: 0)
     AdminAction.create!(admin: user, user: other, kind: "adjust_dp", reason: "Compensação", before: { "dp" => 0 }, after: { "dp" => 5 })
