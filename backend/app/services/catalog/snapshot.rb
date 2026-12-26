@@ -47,11 +47,11 @@ module Catalog
       @dm = dm
       @shown = { upcoming: [ false, upcoming ] }
       @checked_at = Time.current
-      @pack_cards = PackCard.joins(:card, :pack).where(cards: @shown, packs: @shown).pluck(:card_id, :pack_id, :rarity).group_by(&:first)
+      @pack_cards = PackCard.on_shelf(dm).joins(:card, :pack).merge(Pack.on_shelf(dm)).where(cards: @shown, packs: @shown).pluck(:card_id, :pack_id, :rarity).group_by(&:first)
       @statuses = default_banlist_statuses
       index_cards(card_rows)
       @used_covers = Set.new
-      @packs = Pack.where(@shown).order(:position).map { |pack| pack_row(pack) }
+      @packs = Pack.where(@shown).on_shelf(dm).order(:position, :id).map { |pack| pack_row(pack) }
       @banlists = Banlist.order(:id).includes(:entries).map { |banlist| banlist_row(banlist) }
       @version = Digest::SHA256.hexdigest(JSON.generate([ @cards, @extras, @packs, @banlists ]))[0, 16]
     end
@@ -115,10 +115,16 @@ module Catalog
     def source(card) = card[:source_page] ? format(PAGE, card[:source_page]) : format(REVISION, card[:source_revision])
 
     def pack_row(pack)
-      cover = cover(pack.id)
+      cover = dm_cover(pack) || cover(pack.id)
       { id: pack.id, name: pack.title, era: era(pack.era), position: pack.position, price: pack.price, cards_per_pack: pack.cards_per_pack,
         card_count: pack_rarities(pack.id).size, cover:, cover_image: cover && @by_id[cover][:image],
         card_ids: pack_rarities(pack.id).keys.sort }.compact
+    end
+
+    def dm_cover(pack)
+      choice = pack_rarities(pack.id).keys.find { |card_id| @by_id[card_id][:code] == pack.dm_cover } if @dm && pack.dm_cover
+      @used_covers << choice if choice
+      choice
     end
 
     def cover(pack_id)

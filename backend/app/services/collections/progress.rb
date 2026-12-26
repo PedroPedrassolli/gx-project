@@ -20,13 +20,16 @@ module Collections
       end
     end
 
-    def packs
-      cards = PackCard.group(:pack_id).count
-      owned = PackCard.where(card_id: @owned_ids).group(:pack_id).count
-      @packs.order(:position).ids.map { |id| { id:, **counts(owned: owned.fetch(id, 0), cards: cards.fetch(id, 0)) } }
-    end
+    def packs = pack_counts(@packs, DmEra.open_to?(@user))
+    def packs_before_dm = pack_counts(@packs.where(dm_era: nil), false)
 
     private
+
+    def pack_counts(packs, dm)
+      cards = PackCard.on_shelf(dm).group(:pack_id).count
+      owned = PackCard.on_shelf(dm).where(card_id: @owned_ids).group(:pack_id).count
+      packs.order(:position, :id).ids.map { |id| { id:, **counts(owned: owned.fetch(id, 0), cards: cards.fetch(id, 0)) } }
+    end
 
     def progress(cards) = counts(owned: cards.where(id: @owned_ids).count, cards: cards.count)
 
