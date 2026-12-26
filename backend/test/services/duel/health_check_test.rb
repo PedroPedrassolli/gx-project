@@ -62,5 +62,12 @@ class Duel::HealthCheckTest < ActiveSupport::TestCase
 
       _(Duel::HealthCheck.runtime[:jemalloc]).must_equal false
     end
+
+    it "diz de quantos em quantos milissegundos o Ruby troca de pedido, e 0 quando fica o padrão dele" do
+      _(Duel::HealthCheck.runtime[:timeslice_ms]).must_equal 0
+      ENV.stubs(:[]).with("RUBY_THREAD_TIMESLICE").returns("10")
+
+      _(Duel::HealthCheck.runtime[:timeslice_ms]).must_equal 10
+    end
   end
 end

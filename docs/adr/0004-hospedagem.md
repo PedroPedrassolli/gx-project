@@ -91,8 +91,14 @@ Descartados na conferência:
    3.3 só recebe correção de segurança desde março de 2026 e sai de vez em 2027). O YJIT já
    vinha ligado pelo Rails (`load_defaults 8.1`), e a imagem oficial do Ruby já vem com ele.
    O jemalloc entra pelo `LD_PRELOAD` do `Dockerfile.vercel`, como no Dockerfile padrão do
-   Rails 8. O `/up/engine` responde `yjit` e `jemalloc`, e a CI recusa a imagem que não tiver
-   os dois.
+   Rails 8. O `/up/engine` responde `yjit`, `jemalloc` e `timeslice_ms`, e a CI recusa a imagem
+   que não tiver os três.
+
+   **A vez de cada pedido é de 10 ms** (`RUBY_THREAD_TIMESLICE`, GXP-422; o padrão do Ruby é
+   100). Com uma CPU só, quem faz muita conta (deck automático, robô que ensaia o turno) segura
+   os outros pela vez inteira a cada consulta que eles fazem. Medido em modo produção, com 1 CPU
+   e 3 threads: durante uma montagem de deck, o `/api/session` de outro jogador caiu de 1.021
+   para 102 ms (6 ms sem ninguém montando), e a montagem foi de 1,11 para 1,21 s.
 10. **Cuidados do container** (antes em comentários; ADR 0021): o Puma não levanta exceção
     no SIGTERM (`raise_exception_on_sigterm false`), porque a Vercel desliga assim o container
     ocioso e registraria cada desligamento normal como erro. O `/up` fica fora do

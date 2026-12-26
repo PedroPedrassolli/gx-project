@@ -36,6 +36,7 @@ ENV RAILS_ENV=production \
     RAILS_LOG_LEVEL=info \
     BOOTSNAP_READONLY=true \
     LD_PRELOAD=/usr/local/lib/libjemalloc.so \
+    RUBY_THREAD_TIMESLICE=10 \
     PORT=80
 WORKDIR /app
 COPY --from=build /usr/local/bundle /usr/local/bundle
