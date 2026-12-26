@@ -69,3 +69,29 @@ test("o primeiro Tab mostra o link para pular a barra do topo", async ({ page })
 
   await expectAccessible(page);
 });
+
+test("com o jogo aberto durante uma publicação, a tela nova abre sozinha", async ({ page }) => {
+  await page.goto("/");
+  await page.route("**/assets/TermsPage-*.js", (route) => route.fulfill({ status: 404 }), {
+    times: 1,
+  });
+  await page.getByRole("link", { name: "Termos de uso" }).first().click();
+
+  await expect(page.getByRole("heading", { level: 1, name: "Termos de uso" })).toBeVisible();
+  await expect(page).toHaveURL("/termos");
+});
+
+test("tela que não carrega de jeito nenhum recarrega uma vez só e mostra o erro", async ({
+  page,
+}) => {
+  await page.goto("/");
+  let tries = 0;
+  await page.route("**/assets/TermsPage-*.js", (route) => {
+    tries += 1;
+    return route.fulfill({ status: 404 });
+  });
+  await page.getByRole("link", { name: "Termos de uso" }).first().click();
+
+  await expect(page.getByRole("heading", { level: 1, name: "Algo deu errado" })).toBeVisible();
+  expect(tries).toBe(2);
+});
