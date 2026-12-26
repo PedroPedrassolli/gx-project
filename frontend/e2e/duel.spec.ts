@@ -2261,6 +2261,11 @@ test("nas escolhas de várias cartas, cada toque na mesa soma à escolha", async
   await page.locator('[data-place="0-4-0"]').getByRole("button").click();
   await expect(dialog.getByRole("checkbox").nth(0)).toBeChecked();
   await dialog.getByRole("button", { name: "Ver a mesa" }).click();
+  await expect(page.getByRole("button", { name: /, escolhida$/ })).toHaveCount(1);
+  await expect(page.locator('[data-place="0-4-0"] .card')).toHaveCSS(
+    "outline",
+    "rgb(228, 230, 245) solid 3px",
+  );
   await page.locator('[data-place="1-4-1"]').getByRole("button").click();
   await expect(dialog.getByRole("checkbox").nth(0)).toBeChecked();
   await expect(dialog.getByRole("checkbox").nth(1)).toBeChecked();

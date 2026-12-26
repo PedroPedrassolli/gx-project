@@ -457,6 +457,11 @@ button.pile {
   outline-offset: 2px;
 }
 
+[data-actionable] > .card.chosen {
+  outline: 3px solid var(--color-text);
+  outline-offset: 1px;
+}
+
 .card.defense {
   transform: rotate(90deg);
 }

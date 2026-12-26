@@ -47,7 +47,7 @@ import { TurnActions } from "./TurnActions.tsx";
 import { TurnBar } from "./TurnBar.tsx";
 import { DuelMenu } from "./DuelMenu.tsx";
 import { turnBar } from "./turnBar.ts";
-import { pickIndexAt } from "./fieldPick.ts";
+import { chosenPlaces, pickIndexAt, picksOne, withPick } from "./fieldPick.ts";
 import { zonePick } from "./zonePick.ts";
 import { useChainSettings, useDuelActions, useDuelMatch, useTableAnimations } from "./useDuel.ts";
 
@@ -72,7 +72,7 @@ export function DuelPage() {
   const [acting, setActing] = useState<{ place: string; code: number; seq: number } | null>(null);
   const [allCommandsSeq, setAllCommandsSeq] = useState<number | null>(null);
   const [minimizedSeq, setMinimizedSeq] = useState<number | null>(null);
-  const [picked, setPicked] = useState<{ place: string; seq: number } | null>(null);
+  const [choice, setChoice] = useState<{ chosen: number[]; seq: number } | null>(null);
   const [more, setMore] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [resultClosed, setResultClosed] = useState(false);
@@ -225,6 +225,8 @@ export function DuelPage() {
       />
     );
   const zones = zonePick(prompt);
+  const chosen = choice?.seq === state.seq ? choice.chosen : [];
+  const choose = (next: number[]) => setChoice({ chosen: next, seq: state.seq });
   const boardProps = {
     view: state.view,
     names,
@@ -233,9 +235,10 @@ export function DuelPage() {
     language,
     onCard: setSelected,
     onCardAt: (place: string, code: number) => {
+      const picked = pickIndexAt(prompt, place);
       if (byPlace.has(place)) setActing({ place, code, seq: state.seq });
-      else if (pickIndexAt(prompt, place) >= 0) {
-        setPicked({ place, seq: state.seq });
+      else if (prompt && picked >= 0) {
+        choose(withPick(chosen, picked, picksOne(prompt)));
         setMinimizedSeq(null);
       } else if (code) setSelected(code);
     },
@@ -254,6 +257,7 @@ export function DuelPage() {
     offline: Boolean(match.error),
     lpChanges: motion === "off" ? undefined : lpChanges(fresh),
     actionable: actionablePlaces(state.view.prompt),
+    chosen: chosenPlaces(prompt, chosen),
     emotes,
     portraits,
     chain,
@@ -391,7 +395,8 @@ export function DuelPage() {
           names={names}
           minimized={minimizedSeq === state.seq}
           onMinimize={() => setMinimizedSeq(state.seq)}
-          picked={picked?.seq === state.seq ? picked : undefined}
+          chosen={chosen}
+          onChoose={choose}
         />
       )}
       {prompt && isCommandPrompt(prompt) && (

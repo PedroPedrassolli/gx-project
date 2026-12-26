@@ -19,6 +19,7 @@ export type Props = {
   offline?: boolean;
   lpChanges?: Map<number, DuelEvent>;
   actionable?: Set<string>;
+  chosen?: Set<string>;
   emotes?: Map<number, string>;
   portraits?: Map<number, number>;
   onCardAt?: (place: string, code: number) => void;
