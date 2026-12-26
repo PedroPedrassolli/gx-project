@@ -1,6 +1,4 @@
 class PackCard < ApplicationRecord
-  self.ignored_columns += %w[dm_era]
-
   belongs_to :pack
   belongs_to :card
 

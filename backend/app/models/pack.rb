@@ -1,8 +1,6 @@
 class Pack < ApplicationRecord
   PORTUGUESE = YAML.safe_load_file(Rails.root.join("db/seeds/jogo/nomes_dos_pacotes.yml")).freeze
 
-  self.ignored_columns += %w[upcoming dm_era dm_cover dm_sources]
-
   has_many :pack_cards, dependent: :destroy
   has_many :cards, through: :pack_cards
 
