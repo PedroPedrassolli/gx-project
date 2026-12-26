@@ -22,6 +22,7 @@ inválido pode ser salvo, nem como é o formato de texto, nem como a Destiny via
 3. **`.ydk`** (YGOPro e EDOPro): um código por cópia, nas seções `#main` e `#extra`, e
    um `!side` vazio no fim, que os programas esperam. Exporta o passcode; carta do anime, que não tem passcode, vai com o código do
    script da engine. O formato não tem Destiny: exportar perde a marca, importar vem sem.
+   O código de uma arte alternativa vale pela carta original (`CardDatabase#other_arts`).
 4. **Texto** (nosso): título da seção (`Main Deck`, `Extra Deck`), depois uma
    linha por carta, `3 Dark Magician`, com ` (Destiny)` no fim quando for o caso. Ao
    importar, aceita `3x`, título sem "Deck", nome em inglês ou em português, sem diferenciar
