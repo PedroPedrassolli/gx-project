@@ -64,6 +64,8 @@ function PlayerHome({ nickname, user, duel, snapshot }: PlayerHomeProps) {
   const challenges = useChallenges(true);
   const shop = useShop(true);
   const live = characters.data?.characters;
+  const rivals = live ?? snapshot?.characters;
+  const played = rivals?.some((rival) => rival.wins > 0);
   const total = collection.data?.meta.total ?? snapshot?.collection;
   const progress = challenges.data ?? snapshot?.challenges;
   const wallet = walletOf(shop.data) ?? snapshot?.shop;
@@ -92,12 +94,12 @@ function PlayerHome({ nickname, user, duel, snapshot }: PlayerHomeProps) {
   return (
     <main className="page home">
       <h1>Olá, {nickname}</h1>
-      <EraNews />
+      {played && <EraNews />}
       <div className="home-grid">
         {duel ? (
           <DuelHero matchId={duel.match_id} room={duel.room_code !== null} />
         ) : (
-          <ChallengerHero characters={live ?? snapshot?.characters} />
+          <ChallengerHero characters={rivals} />
         )}
 
         <div className="home-side">
