@@ -286,6 +286,19 @@ class Api::RoomsControllerTest < ActionDispatch::IntegrationTest
       assert_equal [ 0, false, nil ], [ Match.count, room.players.reload.last.ready, room.reload.chooser_seat ]
     end
 
+    it "deck apagado depois do pronto: quem o apagou deixa de estar pronto, em vez de repetir a escolha para sempre" do
+      room = ready_room
+      Rooms::Opening.new(room).tap { |opening| opening.hand!(0, "rock") }.hand!(1, "scissors")
+      session_for(syrus).delete api_deck_path(syrus.decks.sole)
+      owner = session_for(jaden)
+      owner.post first_api_room_path(room.code), params: { first: true }, as: :json
+
+      assert_equal [ 422, "Um deck mudou e não vale mais nesta sala: escolham de novo." ],
+                   [ owner.response.status, owner.response.parsed_body.dig("error", "message") ]
+      assert_equal [ true, false ], room.players.reload.map(&:ready)
+      assert_equal [ false, false ], events(jaden).last.data[:players].last.values_at(:ready, :deck_chosen)
+    end
+
     it "na sala com limite de época, nem o dono nem o convidado ficam prontos com um deck mais novo" do
       room = ready_room
       room.update!(max_era: "5ds")
