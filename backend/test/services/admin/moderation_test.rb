@@ -86,6 +86,8 @@ class Admin::ModerationTest < ActiveSupport::TestCase
     assert_equal "Diga quanto DP muda.", assert_raises(Admin::Moderation::Refused) { moderation.adjust_dp!(jaden, 0) }.message
     error = assert_raises(Admin::Moderation::Refused) { moderation.adjust_dp!(jaden, -1_000_001) }
     assert_equal "O ajuste vai até 1.000.000 DP, para mais ou para menos.", error.message
+    moderation.adjust_dp!(jaden, 1_000_000)
+    assert_equal 1_000_200, Economy::Ledger.balance(jaden)
   end
 
   it "encerrar a partida travada acaba sem vencedor e sem prêmio, reabre a sala, avisa os dois e registra a ação" do

@@ -25,6 +25,13 @@ class Shop::PityTest < ActiveSupport::TestCase
     assert_equal({}, Shop::Pity.streaks(user, [ Pack.find_by!(name: "Flag").id ]))
   end
 
+  it "quem acabou de tirar uma ultra rara volta a contar do zero" do
+    open(pack_a, "rare", 4)
+    open(pack_a, "ultra_rare")
+
+    assert_equal({ pack_a.id => 0 }, Shop::Pity.streaks(user, [ pack_a.id ]))
+  end
+
   it "a chance da última carta sobe do 12º pacote sem ultra rara até ser garantida no 20º" do
     assert_equal [ 0.08, 0.08 ], [ 1, 11 ].map { |streak| Shop::Pity.chance(streak, 0.08) }
     assert_in_delta 0.08 + (0.92 / 9), Shop::Pity.chance(12, 0.08), 1e-9

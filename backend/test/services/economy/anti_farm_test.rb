@@ -12,6 +12,21 @@ class Economy::AntiFarmTest < ActiveSupport::TestCase
     assert_equal [ 10, [ "short" ], -790 ], [ result[:total], result[:cuts].pluck(:key), result[:cuts].sole[:dp] ]
   end
 
+  it "quem ganharia exatamente o limite não vê corte nenhum" do
+    assert_equal({ total: 10, cuts: [] }, apply(10, short: true))
+    assert_equal({ total: 800, cuts: [] }, apply(800, earned_today: 49_200))
+  end
+
+  it "duelo com 3 turnos e 1 minuto já não é curto; com menos de um dos dois, é" do
+    short = lambda do |turn, seconds, bot: nil, finish_reason: "duel"|
+      Economy::AntiFarm.short?(Struct.new(:turn, :started_at, :finished_at, :bot, :finish_reason).new(turn, Time.zone.at(0), Time.zone.at(seconds), bot, finish_reason))
+    end
+
+    assert_equal [ false, true, true ], [ short.call(3, 60), short.call(2, 60), short.call(3, 59) ]
+    assert_equal [ true, true, false ], %w[surrender timeout duel].map { |finish_reason| short.call(20, 900, bot: true, finish_reason:) }
+    assert_not short.call(20, 900, finish_reason: "surrender")
+  end
+
   it "os valores mudados pelo admin valem no corte e no texto" do
     GameSettings.update!("anti_farm", { "short_turns" => 4, "short_minutes" => 5, "short_dp" => 25, "daily_cap" => 1_000 },
                          admin: User.create!(email: "crowler@example.com", password: "duelista123", nickname: "Crowler", age_group: "18+", role: "admin"), reason: "Teste", version: 0)
