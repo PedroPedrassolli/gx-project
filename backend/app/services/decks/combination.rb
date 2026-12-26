@@ -10,9 +10,9 @@ module Decks
       @points = points
       @seeds = seeds
       @bases = bases
-      shared = extras.keys.index_by(&:summoning).transform_values { |traits| Plan.new(Materials.new(traits).choices, owner: traits) }
+      shared = extras.keys.index_by(&:summoning).transform_values { |traits| Plan.new(traits.parts.choices, owner: traits) }
       @extras = extras.keys.index_with { |traits| shared.fetch(traits.summoning) }
-      @fusions = extras.keys.select(&:needs_fusion_spell?).index_with { |traits| Plan.new(Materials.new(traits).without_spell, owner: traits) }
+      @fusions = extras.keys.select(&:needs_fusion_spell?).index_with { |traits| Plan.new(traits.parts.without_spell, owner: traits) }
       @plans = extras.select { |_traits, worth| worth.positive? }.transform_keys { |traits| @extras[traits] }.merge([ pendulum, *plans ].compact.index_with(&:worth))
       @pendulum = pendulum
       @wishes = points.keys.index_with { |traits| wish(traits) }.compact
@@ -51,7 +51,7 @@ module Decks
       Wish.new(choices, owner: traits, easy: traits.from_deck ? choices.flatten : for_seeds(choices), extras: helped_by(traits)) if choices.all?(&:any?)
     end
 
-    def helped_by(traits) = traits.fusion_spell? ? @fusions.select { |fusion, _plan| Materials.new(fusion).fused_by?(traits) } : @extras
+    def helped_by(traits) = traits.fusion_spell? ? @fusions.select { |fusion, _plan| fusion.parts.fused_by?(traits) } : @extras
 
     def for_seeds(choices) = choices.flatten.select { |request| request.exact? && @seeds.any? { |seed| request.met_by?(seed) } }
 

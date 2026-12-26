@@ -42,4 +42,13 @@ class Decks::RequestTest < ActiveSupport::TestCase
     assert_equal [ 1, 2, 5 ], [ "Dragon monster", "2 Dragon monsters", "9 Dragon monsters" ].map { |text| Decks::Request.new(text).amount }
     assert_equal [ true, false ], [ "1 Spellcaster-Type Synchro Monster", "1 Tuner" ].map { |text| Decks::Request.new(text).extra? }
   end
+
+  it "o mesmo pedido com outro nível não lê o texto de novo nem muda o original" do
+    request = Decks::Request.new("2 Dragon monsters")
+    Decks::CardFilter.expects(:new).never
+    level_four = request.at(4)
+
+    assert_equal [ 1, 2 ], [ level_four.amount, request.amount ]
+    assert_equal [ [ "2 Dragon monsters", 4 ], [ "2 Dragon monsters", nil ] ], [ level_four.key, request.key ]
+  end
 end

@@ -39,7 +39,7 @@ module Decks
 
     def groups = @groups ||= ExtraPicks.new(@stock).then { |all| @cards.group_by(&:summoning).values.select { |cards| all.possible?(cards.first) } }
     def asked_by(traits, ready)
-      helped = traits.fusion_spell? ? ready.select { |extra| Materials.new(extra).fused_by?(traits) } : ready
+      helped = traits.fusion_spell? ? ready.select { |extra| extra.parts.fused_by?(traits) } : ready
       traits.purpose.requests.select { |request| request.extra? || request.specific? }.filter_map { |request| helped.find { |extra| request.met_by?(extra) } }
     end
 
