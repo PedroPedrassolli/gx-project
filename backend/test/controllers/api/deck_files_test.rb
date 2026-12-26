@@ -75,6 +75,16 @@ class Api::DeckFilesTest < ActionDispatch::IntegrationTest
     _(response.parsed_body["meta"]["warnings"]).must_be_empty
   end
 
+  it "importa a arte alternativa como a carta original, somando as cópias das duas" do
+    raigeki, other_raigeki = 12_580_477, 12_580_478
+    Card.create!(name: "Raigeki", passcode: raigeki, engine_code: raigeki, card_type: "Spell")
+    import "#main\n#{raigeki}\n#{other_raigeki}\n", kind: "ydk"
+
+    assert_response :created
+    _(rows(user.decks.find(data["id"]))).must_equal [ [ "Raigeki", "main", 2, false ] ]
+    _(response.parsed_body["meta"]["warnings"]).must_be_empty
+  end
+
   it "importa texto com nome em português ou inglês, sem diferenciar maiúsculas" do
     card("Armed Ninja").update!(name_pt: "Ninja Armado")
     import "Main Deck\n2 NINJA ARMADO\n1 d.d. assailant (Destiny)\nSó texto\n1 Carta Inventada\nSide Deck\n1 Millennium Shield\n", kind: "text", name: ""
