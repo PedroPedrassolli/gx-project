@@ -303,6 +303,23 @@ test("a novidade da era DM aparece mesmo para quem já fechou a anterior, até a
   await expect(news).toHaveCount(0);
 });
 
+test("quem nunca venceu um personagem não vê a novidade, e o primeiro duelo fica à vista no celular", async ({
+  page,
+}) => {
+  const { characters } = ERA_DATA["/api/characters"];
+  const rivals = characters.map((rival) => ({ ...rival, wins: 0 }));
+  await page.setViewportSize({ width: 360, height: 640 });
+  await mockSession(page, { loggedIn: true });
+  await mockApi(page, 0, {
+    ...ERA_DATA,
+    "/api/characters": { characters: rivals, starters: [] },
+  });
+  await page.goto("/");
+
+  await expect(page.getByRole("link", { name: /^Duelar contra/ })).toBeInViewport();
+  await expect(page.getByRole("region", { name: "Chegou a era DM" })).toHaveCount(0);
+});
+
 test("cada época tem a própria trilha de personagens, e o deck velho mostra o prêmio maior", async ({
   page,
 }) => {
