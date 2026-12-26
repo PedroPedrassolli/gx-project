@@ -24,7 +24,7 @@ module Decks
     SLOW_SEARCH = /destroy|battle|attack|leaves|sent|Tribute|banish|Counter|Fusion|other Pendulum Zone|except a Pendulum/i
     FAMILY = 0xfff
     SHORTEST = 2
-    JUST_A_WORD = [ 0x89, 0xcf, 0x200, 0x123, 0xac, 0xa5 ].freeze
+    JUST_A_WORD = [ 0x46, 0x89, 0xcf, 0x200, 0x123, 0xac, 0xa5 ].freeze
     JAPANESE_WORD = [ 0x6e ].freeze
     FIGHTS = 1700
     BIG = { 5 => 2200, 6 => 2200 }.freeze

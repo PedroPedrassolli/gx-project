@@ -97,6 +97,14 @@ class Decks::ThemeTest < ActiveSupport::TestCase
     assert_equal [ false, true ], [ crystal.first, dinos.last ].map { |card| theme.asked?(card) }
   end
 
+  it "carta que é menos de um oitavo do deck começado não vira o plano dele" do
+    lost = traits("Perdida", text: "Add 1 \"Machina\" monster from your Deck to your hand.")
+    others = strangers.first(3).index_with(3)
+    plans = [ { lost => 1 }, { lost => 1, **others }, { lost => 2, **others } ].map { |seeds| theme(seeds, machina) }
+
+    assert_equal [ true, false, true ], plans.map { |plan| plan.ours?(machina.last) }
+  end
+
   it "no deck começado, o plano é o da maioria das cartas" do
     seeds = { **machina.first(3).index_with(3), crystal.first => 1, traits("Magia", type: "Spell", race: nil) => 3 }
     theme = theme(seeds, machina.drop(3), crystal.drop(1))

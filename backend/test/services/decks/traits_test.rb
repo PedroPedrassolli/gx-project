@@ -154,6 +154,7 @@ class Decks::TraitsTest < ActiveSupport::TestCase
 
   it "palavra que aparece em muitos nomes sem ser arquétipo não faz família" do
     refute traits("Cross Counter").codes.intersect?(traits("Counter Cleaner").codes)
+    assert_empty traits("Instant Fusion").codes
   end
 
   it "sabe qual monstro se destrói ao lado de quem não é da família dele" do

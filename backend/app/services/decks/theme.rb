@@ -5,6 +5,7 @@ module Decks
     CLOSE = 0.4
     HALF = 0.5
     PART = 0.25
+    LOST = 0.125
     CITED = 1.5
     LINKED = 1
     RELATED = 0.7
@@ -73,7 +74,12 @@ module Decks
       race, times = races.tally.max_by(&:last)
       @tribe = race if families.empty? && races.size >= TRIBE && times >= MOSTLY * races.size
     end
-    def whole = @whole ||= (@seeds.size > 1 && [ usual(CENTER), usual(1) ].find(&:positive?)) || LINKED
+    def whole = @whole ||= @seeds.size > 1 && usual(1).positive? ? most_linked : LINKED
+
+    def most_linked
+      share = [ usual(CENTER), usual(1) ].find(&:positive?)
+      share < LOST ? PART : share
+    end
 
     def usual(copies)
       @ranked ||= @shares.select { |traits, _share| traits.monster? && !traits.extra? }.flat_map { |traits, share| [ share ] * @stock.copies(traits) }.max(ENOUGH)
