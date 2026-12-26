@@ -1,4 +1,4 @@
-import { useSearchParams, Link } from "react-router";
+import { Link } from "react-router";
 import { LoadError } from "../LoadError.tsx";
 import { REASONS, reasonLabel } from "../report/reasons.ts";
 import { AdminOnly } from "./AdminOnly.tsx";
@@ -6,7 +6,9 @@ import { AdminNav } from "./AdminNav.tsx";
 import { useBugReports, type ReportState, type BugReport } from "./api.ts";
 import { moment } from "../dates.ts";
 import { STATES } from "./format.ts";
-import { BusyButton } from "../BusyButton.tsx";
+import { Field } from "../Field.tsx";
+import { MoreButton } from "../MoreButton.tsx";
+import { useUrlFilters } from "./useUrlFilters.ts";
 
 export function AdminReportsPage() {
   return (
@@ -17,80 +19,60 @@ export function AdminReportsPage() {
 }
 
 function ReportList() {
-  const [params, setParams] = useSearchParams();
+  const { read, write } = useUrlFilters();
   const filters = {
-    state: params.get("estado") ?? "",
-    reason: params.get("motivo") ?? "",
-    card_id: params.get("carta") ?? "",
-    from: params.get("de") ?? "",
-    to: params.get("ate") ?? "",
+    state: read("estado"),
+    reason: read("motivo"),
+    card_id: read("carta"),
+    from: read("de"),
+    to: read("ate"),
   };
   const reports = useBugReports(filters);
   const pages = reports.data?.pages ?? [];
   const rows = pages.flatMap((page) => page.data);
   const counts = pages[0]?.meta.counts;
-  const filter = (key: string, value: string) => {
-    const next = new URLSearchParams(params);
-    if (value) next.set(key, value);
-    else next.delete(key);
-    setParams(next);
-  };
+  const states = Object.fromEntries(
+    Object.entries(STATES).map(([state, label]) => [
+      state,
+      counts ? `${label} (${counts[state as ReportState]})` : label,
+    ]),
+  );
 
   return (
     <main className="page admin-page">
       <h1>Reports de problema</h1>
       <AdminNav />
       <div className="admin-filters">
-        <div className="field">
-          <label htmlFor="report-state">Estado</label>
-          <select
-            id="report-state"
-            value={filters.state}
-            onChange={(event) => filter("estado", event.target.value)}
-          >
-            <option value="">Todos</option>
-            {Object.entries(STATES).map(([value, label]) => (
-              <option key={value} value={value}>
-                {counts ? `${label} (${counts[value as ReportState]})` : label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="report-reason">Motivo</label>
-          <select
-            id="report-reason"
-            value={filters.reason}
-            onChange={(event) => filter("motivo", event.target.value)}
-          >
-            <option value="">Todos</option>
-            {REASONS.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="report-from">De</label>
-          <input
-            id="report-from"
-            type="date"
-            value={filters.from}
-            onChange={(event) => filter("de", event.target.value)}
-          />
-        </div>
-        <div className="field">
-          <label htmlFor="report-to">Até</label>
-          <input
-            id="report-to"
-            type="date"
-            value={filters.to}
-            onChange={(event) => filter("ate", event.target.value)}
-          />
-        </div>
+        <Field
+          id="report-state"
+          title="Estado"
+          options={states}
+          value={filters.state}
+          onChange={(value) => write("estado", value)}
+        />
+        <Field
+          id="report-reason"
+          title="Motivo"
+          options={Object.fromEntries(REASONS)}
+          value={filters.reason}
+          onChange={(value) => write("motivo", value)}
+        />
+        <Field
+          id="report-from"
+          title="De"
+          date
+          value={filters.from}
+          onChange={(value) => write("de", value)}
+        />
+        <Field
+          id="report-to"
+          title="Até"
+          date
+          value={filters.to}
+          onChange={(value) => write("ate", value)}
+        />
         {filters.card_id && (
-          <button type="button" className="secondary" onClick={() => filter("carta", "")}>
+          <button type="button" className="secondary" onClick={() => write("carta", "")}>
             Ver de todas as cartas
           </button>
         )}
@@ -102,22 +84,11 @@ function ReportList() {
           <ReportRow
             key={report.id}
             report={report}
-            onCard={(card) => filter("carta", String(card))}
+            onCard={(card) => write("carta", String(card))}
           />
         ))}
       </ul>
-      {reports.hasNextPage && (
-        <p className="actions">
-          <BusyButton
-            type="button"
-            className="secondary"
-            busy={reports.isFetchingNextPage}
-            onClick={() => reports.fetchNextPage()}
-          >
-            Carregar mais
-          </BusyButton>
-        </p>
-      )}
+      <MoreButton list={reports} />
     </main>
   );
 }

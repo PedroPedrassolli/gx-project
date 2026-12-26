@@ -4,7 +4,7 @@ import type { Pack } from "./api.ts";
 import { ATTRIBUTES, BANLIST, CARD_TYPES, MONSTER_TYPES, RACES } from "./labels.ts";
 import { EraTabs } from "../eras/EraTabs.tsx";
 import { Choices } from "./Choices.tsx";
-import { Field } from "./Field.tsx";
+import { Field } from "../Field.tsx";
 import { PackField } from "./PackField.tsx";
 
 const numbers = (from: number, to: number) =>
