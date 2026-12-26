@@ -9,6 +9,12 @@ class RackAttackTest < ActionDispatch::IntegrationTest
 
   def log_in(email) = post(api_session_path, params: { email:, password: "errada123" }, as: :json)
 
+  def signed_cookie(id)
+    jar = ActionDispatch::Request.new(Rails.application.env_config.dup).cookie_jar
+    jar.signed[:session_id] = id
+    jar[:session_id]
+  end
+
   def at_noon(&) = travel_to(Time.zone.local(2026, 11, 8, 12), &)
 
   it "barra o 6º login no mesmo e-mail dentro de 1 minuto, com mensagem em português" do
@@ -23,6 +29,43 @@ class RackAttackTest < ActionDispatch::IntegrationTest
       log_in("outra.conta@example.com")
       _(response.status).must_equal 401
     end
+  end
+
+  it "conta o login no mesmo e-mail em qualquer formato de pedido" do
+    at_noon do
+      login = { email: "jaden@example.com", password: "errada123" }
+      2.times { log_in(login[:email]) }
+      2.times { post api_session_path, params: login }
+      post api_session_path(login)
+      _(response.status).must_equal 401
+
+      [ -> { log_in(login[:email]) }, -> { post api_session_path, params: login }, -> { post api_session_path(login) } ].each do |attempt|
+        attempt.call
+        _(response.status).must_equal 429
+      end
+    end
+  end
+
+  it "responde 400 ao corpo do login que não dá para ler, sem quebrar o contador" do
+    [ "{\"email\":\"\xFF\"}".b, "{\"email\":" ].each do |body|
+      post api_session_path, params: body, headers: { "CONTENT_TYPE" => "application/json" }
+      _(response.status).must_equal 400
+    end
+  end
+
+  it "cada rota da API tem um endereço só: com outro final, o contador dela não veria o pedido" do
+    routes = Rails.application.routes.routes.filter_map do |route|
+      path = route.path.spec.to_s.delete_suffix("(.:format)")
+      [ route.verb, path.gsub(/:\w+/, "1") ] if path.start_with?("/api/") && route.verb.present? && !path.end_with?("/export.:format")
+    end
+
+    found = routes.select do |verb, path|
+      Rails.application.routes.recognize_path("#{path}.json", method: verb)
+    rescue ActionController::RoutingError
+      false
+    end
+    assert_operator routes.size, :>, 60
+    assert_empty found
   end
 
   it "barra o 31º login do mesmo IP dentro de 1 minuto, em contas diferentes" do
@@ -66,8 +109,12 @@ class RackAttackTest < ActionDispatch::IntegrationTest
       send_report.call
       _(response.status).must_equal 429
 
-      cookies["session_id"] = "qualquer"
-      6.times { send_report.call }
+      cookies["session_id"] = "inventado"
+      send_report.call
+      _(response.status).must_equal 429
+
+      cookies["session_id"] = signed_cookie("conta-1")
+      5.times { send_report.call }
       _(response.status).must_equal 422
       send_report.call
       _(response.status).must_equal 429
@@ -138,7 +185,8 @@ class RackAttackTest < ActionDispatch::IntegrationTest
       post surrender_api_match_path(1), as: :json
       _(response.status).must_equal 429
 
-      240.times { get api_match_path(1) }
+      239.times { get api_match_path(1) }
+      head api_match_path(1)
       _(response.status).must_equal 401
       get api_match_path(1)
       _(response.status).must_equal 429
@@ -172,7 +220,8 @@ class RackAttackTest < ActionDispatch::IntegrationTest
       post import_api_decks_path, as: :json
       _(response.status).must_equal 429
 
-      10.times { get export_api_me_path }
+      9.times { get export_api_me_path }
+      head export_api_me_path
       _(response.status).must_equal 401
       get export_api_me_path
       _(response.status).must_equal 429
@@ -181,7 +230,7 @@ class RackAttackTest < ActionDispatch::IntegrationTest
 
   it "barra o 6º reenvio da confirmação da mesma conta na hora, mesmo vindo de outro IP" do
     at_noon do
-      cookies["session_id"] = "conta-1"
+      cookies["session_id"] = signed_cookie("conta-1")
       5.times { |n| post api_email_verification_path, headers: { "X-Real-IP" => "200.1.1.#{n}" }, as: :json }
       _(response.status).must_equal 401
 
@@ -217,8 +266,10 @@ class RackAttackTest < ActionDispatch::IntegrationTest
     end
 
     missing = writes.uniq.reject do |verb, path|
-      env = Rack::MockRequest.env_for(path, method: verb, "HTTP_X_REAL_IP" => "200.1.1.1", "HTTP_COOKIE" => "session_id=conta-1",
-                                            input: "{}", "CONTENT_TYPE" => "application/json")
+      env = Rails.application.env_config.merge(
+        Rack::MockRequest.env_for(path, method: verb, "HTTP_X_REAL_IP" => "200.1.1.1", input: "{}", "CONTENT_TYPE" => "application/json",
+                                        "HTTP_COOKIE" => "session_id=#{CGI.escape(signed_cookie("conta-1"))}")
+      )
       keys = Rack::Attack.throttles.values.filter_map { |throttle| throttle.block.call(Rack::Attack::Request.new(env)) }
       keys.include?("200.1.1.1") && keys.include?("conta-1")
     end
@@ -233,7 +284,7 @@ class RackAttackTest < ActionDispatch::IntegrationTest
       delete api_me_path, params: { password: "errada123" }, headers: { "X-Real-IP" => "200.1.1.1" }, as: :json
       _(response.status).must_equal 429
 
-      cookies["session_id"] = "conta-1"
+      cookies["session_id"] = signed_cookie("conta-1")
       5.times { |n| delete api_me_path, params: { password: "errada123" }, headers: { "X-Real-IP" => "200.2.2.#{n}" }, as: :json }
       delete api_me_path, params: { password: "errada123" }, headers: { "X-Real-IP" => "200.3.3.3" }, as: :json
       _(response.status).must_equal 429
@@ -242,7 +293,7 @@ class RackAttackTest < ActionDispatch::IntegrationTest
 
   it "a 241ª escrita da mesma conta no minuto é barrada mesmo de outro IP, e o limite estourado vai para o log" do
     at_noon do
-      cookies["session_id"] = "conta-1"
+      cookies["session_id"] = signed_cookie("conta-1")
       240.times { |n| post seen_api_collection_path, headers: { "X-Real-IP" => "200.1.#{n / 200}.#{n % 200}" }, as: :json }
       _(response.status).must_equal 401
 
