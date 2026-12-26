@@ -5,9 +5,13 @@ type FieldProps = {
   onChange: (value: string) => void;
   options?: Record<string, string>;
   all?: string;
+  date?: boolean;
 };
 
-export function Field({ id, title, value, onChange, options, all = "Todos" }: FieldProps) {
+const NUMBER = { type: "number", min: "0", step: "100", inputMode: "numeric" } as const;
+const DATE = { type: "date" } as const;
+
+export function Field({ id, title, value, onChange, options, all = "Todos", date }: FieldProps) {
   return (
     <div className="field">
       <label htmlFor={id}>{title}</label>
@@ -23,10 +27,7 @@ export function Field({ id, title, value, onChange, options, all = "Todos" }: Fi
       ) : (
         <input
           id={id}
-          type="number"
-          min="0"
-          step="100"
-          inputMode="numeric"
+          {...(date ? DATE : NUMBER)}
           value={value}
           onChange={(event) => onChange(event.target.value)}
         />

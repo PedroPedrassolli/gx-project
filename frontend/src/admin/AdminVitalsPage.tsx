@@ -1,4 +1,3 @@
-import { useSearchParams } from "react-router";
 import { LoadError } from "../LoadError.tsx";
 import { AdminNav } from "./AdminNav.tsx";
 import { AdminOnly } from "./AdminOnly.tsx";
@@ -12,17 +11,11 @@ import {
   vitalValue,
 } from "./format.ts";
 import { formatNumber } from "../format.ts";
+import { Field } from "../Field.tsx";
+import { useUrlFilters } from "./useUrlFilters.ts";
 
-const PERIODS = [
-  ["7", "Últimos 7 dias"],
-  ["28", "Últimos 28 dias"],
-];
-
-const DEVICES = [
-  ["", "Todos"],
-  ["mobile", "Celular"],
-  ["desktop", "Computador"],
-];
+const PERIODS = { "": "Últimos 7 dias", "28": "Últimos 28 dias" };
+const DEVICES = { mobile: "Celular", desktop: "Computador" };
 
 export function AdminVitalsPage() {
   return (
@@ -33,18 +26,10 @@ export function AdminVitalsPage() {
 }
 
 function Vitals() {
-  const [params, setParams] = useSearchParams();
-  const days = params.get("dias") === "28" ? 28 : 7;
-  const device = DEVICES.some(([value]) => value && value === params.get("aparelho"))
-    ? (params.get("aparelho") ?? "")
-    : "";
-  const vitals = useVitals(days, device);
-  const choose = (key: string, value: string, fallback: string) => {
-    const next = new URLSearchParams(params);
-    if (value === fallback) next.delete(key);
-    else next.set(key, value);
-    setParams(next);
-  };
+  const { read, write } = useUrlFilters();
+  const period = read("dias") === "28" ? "28" : "";
+  const device = Object.hasOwn(DEVICES, read("aparelho")) ? read("aparelho") : "";
+  const vitals = useVitals(period ? 28 : 7, device);
 
   return (
     <main className="page admin-page">
@@ -56,34 +41,21 @@ function Vitals() {
         no site. As partes do TTFB e do LCP seguem a mesma conta; o elemento é o que mais apareceu.
       </p>
       <div className="admin-filters">
-        <div className="field">
-          <label htmlFor="vitals-period">Período</label>
-          <select
-            id="vitals-period"
-            value={String(days)}
-            onChange={(event) => choose("dias", event.target.value, "7")}
-          >
-            {PERIODS.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="vitals-device">Aparelho</label>
-          <select
-            id="vitals-device"
-            value={device}
-            onChange={(event) => choose("aparelho", event.target.value, "")}
-          >
-            {DEVICES.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
+        <Field
+          id="vitals-period"
+          title="Período"
+          options={PERIODS}
+          all=""
+          value={period}
+          onChange={(value) => write("dias", value)}
+        />
+        <Field
+          id="vitals-device"
+          title="Aparelho"
+          options={DEVICES}
+          value={device}
+          onChange={(value) => write("aparelho", value)}
+        />
       </div>
       <LoadError what="as medidas de desempenho" query={vitals} />
       {vitals.isPending && <p role="status">Carregando…</p>}

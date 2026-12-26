@@ -27,6 +27,7 @@ import { InstallApp } from "../install/InstallApp.tsx";
 import { formatNumber } from "../format.ts";
 import { queryKeys } from "../queryKeys.ts";
 import { BusyButton } from "../BusyButton.tsx";
+import { MoreButton } from "../MoreButton.tsx";
 import { Choices } from "../catalog/Choices.tsx";
 import { useCardLanguage } from "../catalog/language.ts";
 import type { Language } from "../catalog/cards.ts";
@@ -462,18 +463,7 @@ function DpHistory({ history }: { history: ReturnType<typeof useDpHistory> }) {
           </li>
         ))}
       </ul>
-      {history.hasNextPage && (
-        <p className="actions">
-          <BusyButton
-            type="button"
-            className="secondary"
-            busy={history.isFetchingNextPage}
-            onClick={() => history.fetchNextPage()}
-          >
-            Carregar mais
-          </BusyButton>
-        </p>
-      )}
+      <MoreButton list={history} />
     </section>
   );
 }
