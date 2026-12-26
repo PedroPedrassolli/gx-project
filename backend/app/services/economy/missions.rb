@@ -82,7 +82,7 @@ module Economy
     end
 
     def new_card(prize)
-      cards = Card.where({ upcoming: true, era: prize["era"] }.compact).joins(:pack_cards)
+      cards = Card.where({ upcoming: true, era: prize["era"] }.compact).joins(:pack_cards).merge(PackCard.shown_to(@user))
                   .where(pack_cards: { rarity: Catalog::Importer::RARITIES.fetch(prize["raridade"]) }).order(:id)
       missing = cards.where.not(id: @user.collection_cards.select(:card_id))
       Card.find((missing.ids.presence || cards.ids).sample(random: SecureRandom))
@@ -97,7 +97,7 @@ module Economy
       "Dá uma carta sorteada entre #{sentence(Card.where(name: mission.dig('premio', 'carta_sorteada_entre')).order(:id).map(&:title))}"
     end
 
-    def packs(mission) = mission["libera_pacotes"].to_a.map { |name| Pack.title(name) }
+    def packs(mission) = Pack.opened_with(mission["libera_pacotes"].to_a, @user)
 
     def sentence(names) = names.to_sentence(two_words_connector: " e ", last_word_connector: " e ")
 

@@ -77,14 +77,14 @@ class Api::ShopController < Api::BaseController
   def chosen_era = DmEra.eras(false).include?(params[:era]) ? params[:era] : DmEra::JOINED
 
   def ultra_left
-    with_ultra = PackCard.where(rarity: Shop::Pity::ULTRA).distinct.pluck(:pack_id)
+    with_ultra = PackCard.shown_to(current_user).where(rarity: Shop::Pity::ULTRA).distinct.pluck(:pack_id)
     streaks = Shop::Pity.streaks(current_user, with_ultra)
     with_ultra.to_h { |pack_id| [ pack_id, Shop::Pity.left(streaks.fetch(pack_id, 0)) ] }
   end
 
   def pack_chances
     weights = GameSettings.rarity_weights
-    PackCard.distinct.pluck(:pack_id, :rarity).group_by(&:first).transform_values do |rows|
+    PackCard.shown_to(current_user).distinct.pluck(:pack_id, :rarity).group_by(&:first).transform_values do |rows|
       rarities = rows.map(&:last)
       weights.select { |rarity, _weight| rarities.include?(rarity) }
     end
@@ -92,6 +92,6 @@ class Api::ShopController < Api::BaseController
 
   def shelf
     availability = Shop::Availability.for(current_user)
-    Pack.shown_to(current_user).order(:position).map { |pack| [ pack, availability.call(pack.availability) ] }
+    Pack.shown_to(current_user).order(:position, :id).map { |pack| [ pack, availability.of(pack) ] }
   end
 end
