@@ -254,7 +254,7 @@ React (Caddy)  ──HTTP /api──▶ Rails 8 API (mesmo serviço no Cloud Run
 
 ### 5.5 Contrato do realtime
 - Um canal por jogador: `private:user:{id}`. O token do Ably, emitido pelo Rails, só permite assinar esse canal.
-- Eventos: `room.updated`, `room.kicked`, `room.closed` e `match.started` (sala); `duel.updated` (o estado inteiro da partida para aquele jogador, com o `seq`, a pergunta e os prazos; no fim, o resultado e os bônus) e `duel.emote` (frase da mesa).
+- Eventos: `room.updated`, `room.kicked`, `room.closed` e `match.started` (sala); `duel.updated` (o estado inteiro da partida para aquele jogador, com o `seq`, a pergunta e os prazos; no fim, o resultado e os bônus) `duel.ended` (o duelo acabou por fora da mesa: conta apagada, banimento ou o admin; a tela busca o resultado) e `duel.emote` (frase da mesa).
 - Cada evento traz o estado inteiro: o front troca o cache da partida pelo que chegou, sem buraco de `seq` para recuperar.
 - O cliente só abre a conexão dentro de sala ou duelo, e fecha depois de 2 min com a aba oculta (o plano grátis do Ably tem 500 conexões ao mesmo tempo). Sem o tempo real, a tela consulta a API a cada 2 s.
 
