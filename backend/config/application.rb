@@ -28,6 +28,8 @@ module Backend
     config.middleware.use ActionDispatch::Cookies
     config.middleware.use config.session_store, config.session_options
 
+    config.action_dispatch.ip_spoofing_check = false
+
     config.exceptions_app = ->(env) { ErrorResponse.call(env) }
 
     config.action_dispatch.default_headers = {
