@@ -18,8 +18,8 @@ module Admin
       raise Refused, "O prazo precisa ser depois de agora." if until_time&.past?
 
       change_ban(user, "ban", banned_at: Time.current, banned_until: until_time, ban_reason: @reason) { user.sessions.delete_all }
-      end_duel(user)
-      leave_room(user)
+      Matches::Forfeit.call(user)
+      Rooms::Departure.leave(user)
     end
 
     def unban!(user)
@@ -42,6 +42,7 @@ module Admin
       Match.transaction do
         match.lock!
         Matches::Game.new(match).cancel!
+        Matches::Broadcast.ended(match)
         record!("end_match", match:)
       end
     rescue Matches::Game::NotYourTurn => error
@@ -58,22 +59,6 @@ module Admin
         yield if block_given?
         record!(kind, user:, before:, after: user.slice(*BAN_FIELDS))
       end
-    end
-
-    def end_duel(user)
-      match = Match.current_for(user)
-      return unless match
-
-      team = match.players.find { |player| player.user_id == user.id }.team
-      Match.transaction do
-        match.lock!
-        Matches::Game.new(match).surrender!(team) if match.dueling?
-      end
-    end
-
-    def leave_room(user)
-      player = user.reload_room_player
-      Rooms::Departure.call(player) if player&.room&.waiting?
     end
 
     def record!(kind, user: nil, match: nil, before: {}, after: {})

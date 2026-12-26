@@ -8,7 +8,7 @@ module Decks
       @user = user
       @given = rows
       @stock = Stock.new(user)
-      @ready = ReadyDecks.for(user)
+      @ready = ReadyDecks.all
     end
 
     def call = { cards: rows, **BuildReport.new(@user, seeds: seeds.keys, picked:, theme: best.theme).to_h }

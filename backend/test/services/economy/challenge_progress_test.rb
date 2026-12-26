@@ -12,13 +12,7 @@ class Economy::ChallengeProgressTest < ActiveSupport::TestCase
 
   def new_challenges = Economy::ChallengeProgress.new(match).complete(player, user, stats)[:new]
 
-  it "com a chave fechada, nenhum desafio das eras novas é concluído" do
-    assert_not_includes new_challenges, LEO_AKABA
-    assert_empty user.user_challenges.where(number: Economy::EraChallenges::FIRST..)
-  end
-
-  it "com a chave aberta, conclui o desafio novo uma vez só, junto com os de sempre" do
-    GameSetting.create!(key: "new_eras", value: { access: "everyone" })
+  it "conclui o desafio de época uma vez só, junto com os de sempre" do
     first = new_challenges
 
     assert_includes first, LEO_AKABA

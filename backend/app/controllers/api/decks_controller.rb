@@ -98,7 +98,7 @@ class Api::DecksController < Api::BaseController
   def summary(deck, validator)
     counts = DeckCard::SECTIONS.index_with { |section| deck.deck_cards.select { |row| row.section == section }.sum(&:quantity) }
     { id: deck.id, name: deck.name, updated_at: deck.updated_at, last_used_at: deck.last_used_at, counts:, valid: validator.valid?,
-      cover: Decks::Cover.of(deck), **Decks::Era.json(deck, current_user) }.merge(Decks::Sleeve.json(deck.sleeve))
+      cover: Decks::Cover.of(deck), **Decks::Era.json(deck) }.merge(Decks::Sleeve.json(deck.sleeve))
   end
 
   def detail(deck)

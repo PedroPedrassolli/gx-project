@@ -37,7 +37,7 @@ test("duelo 1x1: sala com limite de época, os dois prontos, jogadas, desistênc
   await expect(choice.getByRole("radio", { name: /^Deck do Arc-V/ })).toBeChecked();
   await expect(choice.getByRole("button", { name: "Usar este deck" })).toBeDisabled();
   await expect(choice.getByText(/^Este deck tem carta do Arc-V/)).toBeVisible();
-  await choice.getByRole("button", { name: /^DM e GX/ }).click();
+  await choice.getByRole("button", { name: /^DM / }).click();
   await choice.getByRole("button", { name: "Usar este deck" }).click();
 
   await ready(jaden);

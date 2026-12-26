@@ -124,9 +124,5 @@ module GameData
         [ game[/(\d+)\z/, 1]&.to_i || 1, card ] if card
       end
     end
-
-    def destiny_cards(text)
-      text.scan(/^\*\s*\[\[([^\]|]+)[^\n]*\|D\]\]/).flatten.map(&:strip)
-    end
   end
 end

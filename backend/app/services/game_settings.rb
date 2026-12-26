@@ -8,14 +8,13 @@ module GameSettings
     "rarity_weights" => { "common" => 75, "rare" => 18, "super_rare" => 5, "ultra_rare" => 2 }.freeze,
     "anti_farm" => { "short_turns" => 3, "short_minutes" => 1, "short_dp" => 10, "daily_cap" => 50_000 }.freeze,
     **SWITCHES.index_with(SWITCH_ON),
-    "new_eras" => { "access" => "off", "bonus_percent" => 50 }.freeze,
-    "dm_era" => { "access" => "off" }.freeze
+    "era_bonus" => { "percent" => 50 }.freeze
   }.freeze
   LIMITS = { "short_turns" => 0..20, "short_minutes" => 0..30, "short_dp" => 0..1000, "daily_cap" => 100..1_000_000 }.freeze
-  BONUS_PERCENT = 0..200
+  ERA_BONUS = 0..200
   LABELS = { "common" => "Comum", "rare" => "Rara", "super_rare" => "Super rara", "ultra_rare" => "Ultra rara",
              "short_turns" => "Turnos do duelo curto", "short_minutes" => "Minutos do duelo curto",
-             "short_dp" => "DP do duelo curto", "daily_cap" => "Teto diário", "bonus_percent" => "Prêmio por época" }.freeze
+             "short_dp" => "DP do duelo curto", "daily_cap" => "Teto diário", "percent" => "Prêmio por época" }.freeze
   MAINTENANCE = "Em manutenção. Volte daqui a pouco.".freeze
   ON_OFF = { true => true, false => false, "true" => true, "false" => false }.freeze
 
@@ -26,6 +25,8 @@ module GameSettings
   def rarity_weights = all.fetch("rarity_weights")
 
   def anti_farm = all.fetch("anti_farm")
+
+  def era_bonus = all.dig("era_bonus", "percent")
 
   def off_message(switch)
     setting = all.fetch(switch)
@@ -74,7 +75,6 @@ module GameSettings
     error = AdminAction.reason_error(text)
     raise Invalid, error if error
 
-    dm_era = DmEra.open?
     GameSetting.transaction do
       row = GameSetting.lock.find_or_initialize_by(key:)
       raise Conflict, "Outro admin mudou este valor. Confira o valor de agora." unless (row.persisted? ? row.version : 0) == version.to_i
@@ -82,8 +82,6 @@ module GameSettings
       before, after = yield(row, row.value || DEFAULTS.fetch(key))
       AdminAction.create!(admin:, kind: "setting", reason: text, before: { key => before }, after: { key => after })
       Current.game_settings = nil
-      Catalog::BanlistImport.new.call unless DmEra.open? == dm_era
-      DmEra.keep_unlocks if %w[new_eras dm_era].include?(key)
     end
   rescue ActiveRecord::RecordNotUnique
     raise Conflict, "Outro admin mudou este valor. Confira o valor de agora."
@@ -93,8 +91,7 @@ module GameSettings
     case key
     when "rarity_weights" then weights(value)
     when "anti_farm" then LIMITS.to_h { |name, range| [ name, integer(value, name, range) ] }
-    when "new_eras" then new_eras(value)
-    when "dm_era" then { "access" => access(value, "a era DM") }
+    when "era_bonus" then { "percent" => integer(value, "percent", ERA_BONUS) }
     else switch(value)
     end
   end
@@ -105,17 +102,6 @@ module GameSettings
     raise Invalid, "Alguma raridade além da comum precisa ter peso." if numbers.except("common").values.sum.zero?
 
     numbers
-  end
-
-  def new_eras(value)
-    { "access" => access(value, "as novas eras"),
-      "bonus_percent" => integer(DEFAULTS.fetch("new_eras").merge(value), "bonus_percent", BONUS_PERCENT) }
-  end
-
-  def access(value, what)
-    raise Invalid, "Escolha quem vê #{what}." unless NewEras::ACCESS.include?(value["access"])
-
-    value["access"]
   end
 
   def switch(value)

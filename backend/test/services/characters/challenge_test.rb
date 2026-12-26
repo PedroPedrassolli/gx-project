@@ -7,7 +7,7 @@ class Characters::ChallengeTest < ActiveSupport::TestCase
   let(:user) { User.create!(email: "jaden@example.com", password: "duelista123", nickname: "Jaden", age_group: "18+") }
   let(:deck) do
     load_starter_deck_cards
-    Decks::StarterDeck.give_to(user)
+    Decks::EraStarter.give_first(user)
     user.decks.sole
   end
   let(:chumley) { Characters::Roster.find("chumley") }

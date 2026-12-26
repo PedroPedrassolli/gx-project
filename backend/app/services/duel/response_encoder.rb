@@ -4,7 +4,7 @@ module Duel
     IDLE_COMMANDS = %w[summon spsummon reposition mset sset activate battle end shuffle].freeze
     BATTLE_COMMANDS = %w[activate attack main2 end].freeze
     POSITIONS = [ 0x1, 0x2, 0x4, 0x8 ].freeze
-    MAX_ITEMS = 60
+    MAX_ITEMS = 150
 
     module_function
 

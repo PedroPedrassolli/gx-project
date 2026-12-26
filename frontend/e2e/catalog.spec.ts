@@ -5,6 +5,7 @@ const cards = [
   {
     id: 1,
     name: "Dark Magician",
+    era: "dm",
     name_pt: "Mago Negro",
     card_type: "Monster",
     attribute: "DARK",
@@ -18,13 +19,21 @@ const cards = [
   {
     id: 2,
     name: "Pot of Greed",
+    era: "dm",
     name_pt: "Pote da Ganância",
     card_type: "Spell",
     property: "Normal",
     banlist: "forbidden",
     image: 55144522,
   },
-  { id: 3, name: "Mirror Force", name_pt: "Força Espelho", card_type: "Trap", property: "Normal" },
+  {
+    id: 3,
+    name: "Mirror Force",
+    era: "dm",
+    name_pt: "Força Espelho",
+    card_type: "Trap",
+    property: "Normal",
+  },
 ];
 const detail = {
   ...cards[0],
@@ -34,7 +43,7 @@ const detail = {
   packs: [{ id: 7, rarity: "ultra_rare" }],
   source: "https://yugipedia.com/index.php?oldid=1",
 };
-const packs = [{ id: 7, name: "Beginner Monsters", position: 1, card_count: 1 }];
+const packs = [{ id: 7, name: "Beginner Monsters", era: "dm", position: 1, card_count: 1 }];
 
 async function mockApi(page: Page) {
   await page.route("**/api/**", async (route) => {
@@ -183,7 +192,7 @@ test("mostra o detalhe da carta e troca o idioma do texto", async ({ page }) => 
 test("avisa quando o texto em português é tradução nossa, não a oficial", async ({ page }) => {
   const { text, text_pt, packs, source } = detail;
   const extra = { text, text_pt, packs, source, text_pt_unofficial: true };
-  await page.route("**/api/cards/details", (route) =>
+  await page.route("**/api/cards/details?*", (route) =>
     route.fulfill({ json: { data: { 1: extra } } }),
   );
   await page.route("**/api/cards/1", (route) =>
@@ -308,7 +317,7 @@ test("no celular, o detalhe sobe de baixo e deixa a lista à vista; com conta, c
     route.fulfill({
       json: {
         data: [{ card_id: 1, quantity: 2, obtained_at: "2026-11-08T12:00:00Z", new: false }],
-        meta: { total: { owned: 1, cards: 3, percent: 33.3 }, packs: [] },
+        meta: { total: { owned: 1, cards: 3, percent: 33.3 }, packs: [], eras: [] },
       },
     }),
   );
@@ -322,7 +331,7 @@ test("no celular, o detalhe sobe de baixo e deixa a lista à vista; com conta, c
   expect(Math.round((box?.y ?? 0) + (box?.height ?? 0))).toBe(844);
   expect(box?.y ?? 0).toBeGreaterThan(844 * 0.2);
   await expect(sheet.getByRole("list", { name: "Sobre a carta" }).getByRole("listitem")).toHaveText(
-    ["TREVAS", "★ Nível 7", "Mago / Normal"],
+    ["TREVAS", "★ Nível 7", "Mago / Normal", "DM"],
   );
   await sheet.getByRole("button", { name: "Fechar" }).click();
 

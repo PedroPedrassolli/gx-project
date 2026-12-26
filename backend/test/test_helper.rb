@@ -15,6 +15,11 @@ require "rails/test_help"
 require "minitest/spec"
 require "mocha/minitest"
 
+module NamedSpecs
+  def create(name, desc) = super.tap { |spec| NamedSpecs.const_set("Spec#{NamedSpecs.constants.size}", spec) }
+end
+Minitest::Spec::DSL.prepend(NamedSpecs)
+
 Rails.root.glob("test/support/**/*.rb").each { |file| require file }
 
 Api::BaseController.allow_forgery_protection = false
@@ -23,7 +28,9 @@ module ActiveSupport
   class TestCase
     extend Minitest::Spec::DSL
 
-    parallelize(workers: 1)
+    parallelize(workers: :number_of_processors)
+    parallelize_setup { |worker| SimpleCov.command_name "testes-#{worker}" }
+    parallelize_teardown { SimpleCov.result }
 
     fixtures :all
   end

@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { CardImage } from "../catalog/CardImage.tsx";
 import type { CardSummary } from "../catalog/api.ts";
-import { useEraName, useEras } from "../eras/useEras.ts";
+import { eraName, FIRST_ERA } from "../eras/eras.ts";
 import { formatNumber } from "../format.ts";
 import { nextCharacter, rematchCharacter, type Character } from "../characters/api.ts";
 
@@ -14,8 +14,6 @@ export function ChallengerHero({
   friends?: boolean;
   card?: boolean;
 }) {
-  const eras = useEras();
-  const eraName = useEraName();
   if (!characters) return <div className="home-hero loading" aria-hidden="true" />;
   const next = nextCharacter(characters);
   const rival = next ?? rematchCharacter(characters);
@@ -53,9 +51,7 @@ export function ChallengerHero({
           <>
             <h2 id="hero-title" aria-label={`Próximo desafiante: ${next.name}`}>
               <span className="hero-kicker">
-                {next.era && next.era !== eras[0].id
-                  ? `Próximo no ${eraName(next.era)}`
-                  : "Próximo desafiante"}
+                {next.era === FIRST_ERA ? "Próximo desafiante" : `Próximo no ${eraName(next.era)}`}
               </span>
               <span className="hero-name">{next.name}</span>
             </h2>

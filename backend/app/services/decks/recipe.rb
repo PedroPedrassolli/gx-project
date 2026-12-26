@@ -54,7 +54,7 @@ module Decks
     end
 
     def with_packs(missing)
-      packs = PackCard.shown_to(@user).joins(:pack).merge(Pack.shown_to(@user)).where(card_id: missing.pluck(:card_id)).order("packs.position")
+      packs = PackCard.joins(:pack).where(card_id: missing.pluck(:card_id)).order("packs.position")
                       .pluck(:card_id, "packs.id", "packs.name").group_by(&:first)
       missing.each { |item| item[:packs] = packs.fetch(item[:card_id], []).map { |_, id, name| { id:, name: Pack.title(name) } } }
     end

@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { expectAccessible, mockSession } from "./support.ts";
 import { DECK, mockApi } from "./layoutMocks.ts";
-import { ERA_DATA } from "./eraMocks.ts";
-import { FULL, STARTERS, STARTER_DATA, receiveDeck, refuseDeck } from "./starterMocks.ts";
+import { ERA_DATA, STARTERS } from "./eraMocks.ts";
+import { FULL, receiveDeck, refuseDeck } from "./starterMocks.ts";
 
 const invite = (page: Page) => page.getByRole("region", { name: /^Deck inicial/ });
 const deck = (id: number, name: string, era: string) => ({
@@ -14,9 +14,9 @@ const deck = (id: number, name: string, era: string) => ({
   valid: true,
 });
 
-async function openTrail(page: Page, era: string, data: Record<string, unknown> = STARTER_DATA) {
-  await mockSession(page, { loggedIn: true, new_eras: true });
-  await mockApi(page, 0, data);
+async function openTrail(page: Page, era: string) {
+  await mockSession(page, { loggedIn: true });
+  await mockApi(page, 0, ERA_DATA);
   await page.goto(`/personagens?epoca=${era}`);
   await expect(page.getByRole("heading", { name: "Personagens" })).toBeVisible();
 }
@@ -28,14 +28,8 @@ test("a aba da época oferece o deck inicial dela, e a de um deck já recebido n
   await expect(invite(page)).toContainText("O deck do Yusei, pronto para duelar.");
   await expectAccessible(page);
 
-  await page.getByRole("button", { name: /^DM e GX/ }).click();
-  await expect(page.getByRole("heading", { name: "Yugi" })).toBeVisible();
-  await expect(invite(page)).toHaveCount(0);
-});
-
-test("sem a era DM aberta, nenhuma aba fala de deck inicial", async ({ page }) => {
-  await openTrail(page, "5ds", ERA_DATA);
-  await expect(page.getByRole("heading", { name: "Trudge" })).toBeVisible();
+  await page.getByRole("button", { name: /^GX/ }).click();
+  await expect(page.getByRole("heading", { name: "Chumley" })).toBeVisible();
   await expect(invite(page)).toHaveCount(0);
 });
 
@@ -51,12 +45,12 @@ test("receber entrega o deck uma vez, explica em três passos e leva ao duelo co
   });
   await page.route("**/api/characters", (route) => {
     const starters = STARTERS.map((each) => ({ ...each, received: each.received || received > 0 }));
-    const { characters } = STARTER_DATA["/api/characters"];
+    const { characters } = ERA_DATA["/api/characters"];
     return route.fulfill({ json: { data: { characters, starters } } });
   });
   await page.route("**/api/decks", (route) =>
     route.fulfill({
-      json: { data: [deck(3, "Deck inicial", "gx"), deck(9, "Sucata e Sincro", "5ds")] },
+      json: { data: [deck(3, "Mago e Cavaleiro", "dm"), deck(9, "Sucata e Sincro", "5ds")] },
     }),
   );
 

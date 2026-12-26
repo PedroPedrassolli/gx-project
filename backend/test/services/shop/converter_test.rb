@@ -45,44 +45,25 @@ class Shop::ConverterTest < ActiveSupport::TestCase
     assert_equal({ trap_hole.id.to_s => 5, assailant.id.to_s => 5 }, conversion.spent)
   end
 
-  it "carta das novas eras ainda escondida não sai no sorteio nem conta como repetida" do
-    group = ConverterGroup.find_by!(amount: 10)
-    group.group_cards.where.not(card: [ trap_hole, clear_wall ]).delete_all
-    [ trap_hole, clear_wall ].each { |card| group.cards << card unless group.cards.include?(card) }
-    seed = (1..).find { |number| [ trap_hole, clear_wall ].minmax_by(&:id).sample(random: Random.new(number)) == clear_wall }
-    SecureRandom.stubs(:random_number).returns(seed)
-    clear_wall.update!(upcoming: true)
-    CollectionCard.add!(user, { clear_wall.id => 3 })
-
-    assert_equal [ trap_hole.id, assailant.id ].sort, Shop::Converter.spare(user).keys.sort
-    assert_equal trap_hole.id, convert({ trap_hole.id => 5, assailant.id => 5 }).card_id
-  end
-
-  it "com as novas eras abertas, a época escolhida decide qual carta do grupo sai; sem carta dela, nada é gasto" do
-    new_card = Card.create!(engine_code: 990, name: "Utopia", source_revision: 1, era: "zexal", upcoming: true)
+  it "a época escolhida decide qual carta do grupo sai; sem carta dela, nada é gasto" do
+    new_card = Card.create!(engine_code: 990, name: "Utopia", source_revision: 1, era: "zexal")
     ConverterGroup.find_by!(amount: 10).cards << new_card
     spent = { trap_hole.id => 5, assailant.id => 5 }
     chosen = ->(era) { Shop::Converter.new(user, spent, key: "conversao-#{era}", era:).call }
 
-    assert_equal "Não há carta dessa época para sair com 10.", assert_raises(Shop::Converter::Invalid) { chosen.call("zexal") }.message
-    GameSetting.create!(key: "new_eras", value: { access: "everyone" })
-    Current.reset
-    assert_raises(Shop::Converter::Invalid) { chosen.call("arcv") }
+    assert_equal "Não há carta dessa época para sair com 10.", assert_raises(Shop::Converter::Invalid) { chosen.call("arcv") }.message
     assert_equal 8, owned[trap_hole.id]
     assert_equal new_card.id, chosen.call("zexal").card_id
-    assert_not_includes Shop::Converter.prizes(user, 10, "gx"), new_card.id
+    assert_not_includes Shop::Converter.prizes(10, "gx"), new_card.id
   end
 
-  it "DM e GX saem juntos, com a era DM fechada ou aberta" do
+  it "DM e GX saem juntos" do
     group = ConverterGroup.find_by!(amount: 10).cards
-    old = Shop::Converter.prizes(user, 10, "gx")
+    old = Shop::Converter.prizes(10, "gx")
     group.first.update!(era: "dm")
 
     assert_equal group.count, old.size
-    assert_equal old, Shop::Converter.prizes(user, 10, "gx")
-    %w[new_eras dm_era].each { |key| GameSetting.create!(key:, value: { access: "everyone" }) }
-    Current.reset
-    assert_equal old, Shop::Converter.prizes(user, 10, "gx")
+    assert_equal old, Shop::Converter.prizes(10, "gx")
   end
 
   it "recusa fora de 10 a 99 e cópia que não é repetida" do

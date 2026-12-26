@@ -3,7 +3,7 @@
 # grupos: computador é o jeito de jogar (1 erra de propósito às vezes, 3 joga o melhor que sabe);
 #   ensaia diz se o computador ensaia o turno antes de jogar, mais vezes no 3 que no 2 (ADR 0027);
 #   curto é o nome na aba da tela dos personagens;
-#   era_com_dm é a trilha do grupo para quem vê a era DM (ADR 0030).
+#   era é a trilha do grupo; as lendas fecham a do DM (ADR 0030).
 # premio: DP de cada vitória; sem ele, vale a conta da posição na trilha (ADR 0013).
 # deck: o deck do personagem no jogo de referência, com o nome e o nível (1 a 10) que ele tem lá.
 #   Yugi, Kaiba e Joey não estão no jogo de referência: o deck é o deles em outro jogo da série.
@@ -12,12 +12,12 @@
 # carta_simbolo: o prêmio da primeira vitória contra o personagem.
 # Dados da Yugipedia (CC BY-SA), reorganizados. Veja o README desta pasta.
 grupos:
-  - { id: alunos, nome: "Alunos da Academia", curto: "Alunos", computador: 1, ensaia: true }
-  - { id: sombras, nome: "Cavaleiros das Sombras", curto: "Cavaleiros", computador: 2, ensaia: true }
-  - { id: rivais, nome: "Rivais e vilões", curto: "Rivais", computador: 2, ensaia: true }
-  - { id: professores, nome: "Professores", curto: "Professores", computador: 2, ensaia: true }
-  - { id: chefes, nome: "Chefes", curto: "Chefes", computador: 2, ensaia: true }
-  - { id: lendas, nome: "Lendas de Duel Monsters", curto: "Lendas", computador: 3, ensaia: true, era_com_dm: dm }
+  - { id: alunos, nome: "Alunos da Academia", curto: "Alunos", computador: 1, era: gx, ensaia: true }
+  - { id: sombras, nome: "Cavaleiros das Sombras", curto: "Cavaleiros", computador: 2, era: gx, ensaia: true }
+  - { id: rivais, nome: "Rivais e vilões", curto: "Rivais", computador: 2, era: gx, ensaia: true }
+  - { id: professores, nome: "Professores", curto: "Professores", computador: 2, era: gx, ensaia: true }
+  - { id: chefes, nome: "Chefes", curto: "Chefes", computador: 2, era: gx, ensaia: true }
+  - { id: lendas, nome: "Lendas de Duel Monsters", curto: "Lendas", computador: 3, era: dm, ensaia: true }
 personagens:
   - id: chumley
     nome: "Chumley"

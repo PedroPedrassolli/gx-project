@@ -38,7 +38,7 @@ class DeckTest < ActiveSupport::TestCase
 
   it "apaga decks e coleção junto com a conta" do
     load_starter_deck_cards
-    Decks::StarterDeck.give_to(user)
+    Decks::EraStarter.give_first(user)
 
     user.destroy
 
