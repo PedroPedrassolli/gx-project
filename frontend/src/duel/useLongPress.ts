@@ -1,6 +1,6 @@
 import { useRef } from "react";
 
-export const LONG_PRESS_MS = 500;
+const LONG_PRESS_MS = 500;
 
 export function useLongPress(onLongPress: () => void) {
   const timer = useRef<number | undefined>(undefined);

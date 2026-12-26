@@ -304,6 +304,9 @@ jobs:
       - name: ESLint
         run: npm run lint
 
+      - name: Código e dependências sem uso (knip)
+        run: npm run knip
+
       - name: Prettier
         run: npm run format:check
 

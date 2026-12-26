@@ -5,7 +5,7 @@ export type ZonePick = { free: Map<string, Zone>; suggested?: string };
 
 const MIDDLE_FIRST = [2, 1, 3, 0, 4, 5];
 
-export function zonePlace(zone: Zone) {
+function zonePlace(zone: Zone) {
   return `${zone.player}-${zone.location}-${zone.sequence}`;
 }
 
