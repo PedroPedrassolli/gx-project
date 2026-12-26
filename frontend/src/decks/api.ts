@@ -59,8 +59,14 @@ export const saveNewDeck = (name: string, cards: DeckRow[]) =>
 
 export const createDeck = () => saveNewDeck("Deck novo", []);
 
+const MORE_THAN_A_DECK = 60_000;
+
 export const importDeckList = (kind: string, content: string) =>
-  request<CreatedDeck>("POST", "/api/decks/import", { name: "", kind, content });
+  request<CreatedDeck>("POST", "/api/decks/import", {
+    name: "",
+    kind,
+    content: content.slice(0, MORE_THAN_A_DECK),
+  });
 
 export const saveDeck = (id: number, name: string, cards: DeckRow[], sleeve: string) =>
   request<{ data: Deck }>("PATCH", `/api/decks/${id}`, { name, cards, sleeve });
