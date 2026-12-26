@@ -4,10 +4,8 @@ client_ip = ->(request) { request.get_header("HTTP_X_REAL_IP").presence || reque
 sign_up = ->(request) { request.post? && request.path == "/api/registrations" }
 
 email = lambda do |request|
-  data = JSON.parse(request.body.read)
-  request.body.rewind
-  data["email"].to_s.strip.downcase.presence if data.is_a?(Hash)
-rescue JSON::ParserError
+  ActionDispatch::Request.new(request.env).params["email"].to_s.strip.downcase.presence
+rescue ActionController::BadRequest, ActionDispatch::Http::Parameters::ParseError, Rack::BadRequest
   nil
 end
 
@@ -42,6 +40,7 @@ Rack::Attack.throttle("medidas de desempenho por IP", limit: 60, period: 10.minu
 end
 
 match_path = %r{\A/api/matches/\d+}
+reads = ->(request) { request.get? || request.head? }
 
 Rack::Attack.throttle("códigos da loja por IP", limit: 10, period: 1.minute) do |request|
   client_ip.call(request) if request.post? && request.path == "/api/shop/codes"
@@ -60,7 +59,7 @@ Rack::Attack.throttle("jogadas por IP", limit: 240, period: 1.minute) do |reques
 end
 
 Rack::Attack.throttle("mesa por IP", limit: 240, period: 1.minute) do |request|
-  client_ip.call(request) if request.get? && request.path.match?(match_path)
+  client_ip.call(request) if reads.call(request) && request.path.match?(match_path)
 end
 
 Rack::Attack.throttle("duelos contra personagem por IP", limit: 10, period: 1.minute) do |request|
@@ -76,7 +75,7 @@ Rack::Attack.throttle("montagem de deck por IP", limit: 20, period: 1.minute) do
 end
 
 Rack::Attack.throttle("exportação da conta por IP", limit: 10, period: 1.hour) do |request|
-  client_ip.call(request) if request.get? && request.path == "/api/me/export"
+  client_ip.call(request) if reads.call(request) && request.path == "/api/me/export"
 end
 
 Rack::Attack.throttle("tempo real por IP", limit: 30, period: 1.minute) do |request|
@@ -101,7 +100,7 @@ Rack::Attack.throttle("reports sem login por IP", limit: 3, period: 1.hour) do |
   client_ip.call(request) if bug_report.call(request) && request.cookies["session_id"].blank?
 end
 
-writes = ->(request) { !request.get? && !request.head? && request.path.start_with?("/api/") }
+writes = ->(request) { !reads.call(request) && request.path.start_with?("/api/") }
 account = ->(request) { request.cookies["session_id"].presence }
 delete_account = ->(request) { request.delete? && request.path == "/api/me" }
 

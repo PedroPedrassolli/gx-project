@@ -25,6 +25,43 @@ class RackAttackTest < ActionDispatch::IntegrationTest
     end
   end
 
+  it "conta o login no mesmo e-mail em qualquer formato de pedido" do
+    at_noon do
+      login = { email: "jaden@example.com", password: "errada123" }
+      2.times { log_in(login[:email]) }
+      2.times { post api_session_path, params: login }
+      post api_session_path(login)
+      _(response.status).must_equal 401
+
+      [ -> { log_in(login[:email]) }, -> { post api_session_path, params: login }, -> { post api_session_path(login) } ].each do |attempt|
+        attempt.call
+        _(response.status).must_equal 429
+      end
+    end
+  end
+
+  it "responde 400 ao corpo do login que não dá para ler, sem quebrar o contador" do
+    [ "{\"email\":\"\xFF\"}".b, "{\"email\":" ].each do |body|
+      post api_session_path, params: body, headers: { "CONTENT_TYPE" => "application/json" }
+      _(response.status).must_equal 400
+    end
+  end
+
+  it "cada rota da API tem um endereço só: com outro final, o contador dela não veria o pedido" do
+    routes = Rails.application.routes.routes.filter_map do |route|
+      path = route.path.spec.to_s.delete_suffix("(.:format)")
+      [ route.verb, path.gsub(/:\w+/, "1") ] if path.start_with?("/api/") && route.verb.present? && !path.end_with?("/export.:format")
+    end
+
+    found = routes.select do |verb, path|
+      Rails.application.routes.recognize_path("#{path}.json", method: verb)
+    rescue ActionController::RoutingError
+      false
+    end
+    assert_operator routes.size, :>, 60
+    assert_empty found
+  end
+
   it "barra o 31º login do mesmo IP dentro de 1 minuto, em contas diferentes" do
     at_noon do
       30.times { |n| log_in("jogador#{n}@example.com") }
@@ -138,7 +175,8 @@ class RackAttackTest < ActionDispatch::IntegrationTest
       post surrender_api_match_path(1), as: :json
       _(response.status).must_equal 429
 
-      240.times { get api_match_path(1) }
+      239.times { get api_match_path(1) }
+      head api_match_path(1)
       _(response.status).must_equal 401
       get api_match_path(1)
       _(response.status).must_equal 429
@@ -172,7 +210,8 @@ class RackAttackTest < ActionDispatch::IntegrationTest
       post import_api_decks_path, as: :json
       _(response.status).must_equal 429
 
-      10.times { get export_api_me_path }
+      9.times { get export_api_me_path }
+      head export_api_me_path
       _(response.status).must_equal 401
       get export_api_me_path
       _(response.status).must_equal 429
