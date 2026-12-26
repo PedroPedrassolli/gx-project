@@ -3,7 +3,7 @@ Rails.application.routes.draw do
   get "up/db" => "health/databases#show", as: :database_health_check
   get "up/engine" => "health/engines#show", as: :engine_health_check
 
-  namespace :api do
+  namespace :api, format: false do
     resources :cards, only: %i[index show] do
       get :details, on: :collection
     end
@@ -85,7 +85,7 @@ Rails.application.routes.draw do
         post :build
         post :import
       end
-      get :export, on: :member
+      get :export, on: :member, format: true
     end
   end
 end

@@ -12,7 +12,7 @@ class AccessTest < ActionDispatch::IntegrationTest
 
   OWNER_ONLY = {
     "GET /api/decks/:id" => 404, "PATCH /api/decks/:id" => 404, "PUT /api/decks/:id" => 404, "DELETE /api/decks/:id" => 404,
-    "GET /api/decks/:id/export" => 404, "GET /api/matches/:id" => 404, "POST /api/matches/:id/responses" => 404,
+    "GET /api/decks/:id/export.:format" => 404, "GET /api/matches/:id" => 404, "POST /api/matches/:id/responses" => 404,
     "POST /api/matches/:id/surrender" => 404, "POST /api/matches/:id/emotes" => 404, "POST /api/matches/:id/settings" => 404,
     "GET /api/matches/:id/replay" => 404, "POST /api/rooms/:code/leave" => 404, "POST /api/rooms/:code/ready" => 404,
     "POST /api/rooms/:code/hand" => 404, "POST /api/rooms/:code/first" => 404, "POST /api/rooms/:code/kick" => 403
