@@ -37,3 +37,7 @@ c79997591.lua:
   carta: "Doble Passe"
   antes_de: "if not (bt:IsRelateToBattle()"
   inclui: "if not bt then return end"
+c86100785.lua:
+  carta: "Zone Eater"
+  antes_de: "e3:SetCountLimit(1)"
+  inclui: "e3:SetCondition(function() return #g>0 end)"
