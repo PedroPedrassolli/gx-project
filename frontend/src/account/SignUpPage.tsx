@@ -10,6 +10,7 @@ import { sentence } from "../format.ts";
 import { SpamHint } from "./SpamHint.tsx";
 import { BusyButton } from "../BusyButton.tsx";
 import { AuthCall } from "./AuthCall.tsx";
+import { DonePage } from "./DonePage.tsx";
 import "./auth.css";
 
 const EMPTY = { email: "", password: "", nickname: "", birth_date: "" };
@@ -32,18 +33,10 @@ export function SignUpPage() {
   if (signUpOff) return <MaintenanceNotice title="Criar conta" message={signUpOff} />;
   if (signUp.isSuccess) {
     return (
-      <main className="page narrow">
-        <h1>Conta criada!</h1>
-        <p role="status">
-          Mandamos um link para <strong>{form.email}</strong>. Abra para confirmar seu e-mail.{" "}
-          <SpamHint />
-        </p>
-        <p>
-          <Link className="cta" to="/cartas">
-            Ver o catálogo de cartas
-          </Link>
-        </p>
-      </main>
+      <DonePage title="Conta criada!" to="/jogar" action="Jogar o primeiro duelo">
+        Mandamos um link para <strong>{form.email}</strong>. Abra para confirmar seu e-mail.{" "}
+        <SpamHint /> Seu primeiro deck já está pronto.
+      </DonePage>
     );
   }
 
