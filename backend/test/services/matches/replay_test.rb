@@ -50,4 +50,13 @@ class Matches::ReplayTest < ActiveSupport::TestCase
     assert_includes second.flat_map { |frame| frame[:view][:events].pluck(:type) }, "summon"
     assert_operator second.first[:step], :>, 0
   end
+
+  it "cada evento do duelo aparece num quadro só, e a engine de cada pedido fecha no fim" do
+    match
+    Duel::EngineCache.any_instance.expects(:clear).twice
+    replay = Matches::Replay.new(match)
+    ids = [ 1, 2 ].flat_map { |turn| replay.frames(0, turn) }.flat_map { |frame| frame[:view][:events].pluck(:id) }
+
+    assert_equal ids.uniq, ids
+  end
 end

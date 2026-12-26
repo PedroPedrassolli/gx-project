@@ -17,7 +17,7 @@ class DuelPuzzle < Duel::Engine
       @messages.concat(batch)
       prompt = batch.filter_map { |message| Duel::MessageParser.prompt(message) }.last
       automatic = Matches::AutoPlace.pick(prompt) if prompt&.dig(:type) == :select_place
-      automatic = Matches::Game::PASS if prompt&.dig(:type) == :select_chain && prompt[:chains].empty? && !prompt[:forced]
+      automatic = Matches::ChainRules::PASS if prompt&.dig(:type) == :select_chain && prompt[:chains].empty? && !prompt[:forced]
       return prompt unless automatic
 
       respond(automatic)

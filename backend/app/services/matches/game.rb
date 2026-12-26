@@ -1,15 +1,11 @@
 module Matches
   class Game
-    PASS = ChainRules::PASS
-    ENGINE_ORDER = ChainRules::ENGINE_ORDER
-    FIRST = ChainRules::FIRST
-    OPTIONAL_TRIGGERS = ChainRules::OPTIONAL_TRIGGERS
+    class NotYourTurn < StandardError; end
+
     MAX_EVENTS = 50
     BOT_TRIES = 50
     BOT_ANSWERS = 500
-    SPOT = %i[controller location sequence].freeze
     UNSEEN_EVENTS = %w[chain_solving note].freeze
-    KEPT_NOTES = %w[control note].freeze
 
     def initialize(match, cache: Duel::Session::CACHE)
       @match = match
@@ -18,7 +14,6 @@ module Matches
                                    responses: match.responses.map(&:bytes), destiny_draw: match.destiny_draw, pendulum: match.pendulum)
     end
 
-    class NotYourTurn < StandardError; end
     def start!
       settle(@session.start)
     end
@@ -55,8 +50,7 @@ module Matches
     def cancel!
       raise NotYourTurn, "O duelo já acabou." unless @match.dueling?
 
-      @match.update!(status: "finished", winner_team: nil, finish_reason: "admin", finished_at: Time.current,
-                     prompt: nil, prompt_team: nil, deadline_at: nil)
+      @match.update!(over(nil, "admin"))
       reopen_room
     end
 
@@ -116,9 +110,12 @@ module Matches
       @match.turn_time_left = [ @match.turn_time_left - (Time.current - @match.prompt_at).to_i, 0 ].max
     end
 
+    def over(winner, reason)
+      { status: "finished", winner_team: winner, finish_reason: reason, finished_at: Time.current, prompt: nil, prompt_team: nil, deadline_at: nil }
+    end
+
     def close(winner:, reason:)
-      @match.update!(status: "finished", winner_team: winner, finish_reason: reason, finished_at: Time.current,
-                     prompt: nil, prompt_team: nil, deadline_at: nil)
+      @match.update!(over(winner, reason))
       reward
       reopen_room
     end
@@ -206,36 +203,12 @@ module Matches
       return if all_events.empty?
 
       coded = all_events.each_with_index.map { |event, index| with_codes(event, all_events.drop(index + 1)) }
-      links, list = follow_table(coded)
+      marks = TableMarks.new(chain, hints).follow(coded)
       new_events = coded.reject { |event| UNSEEN_EVENTS.include?(event[:type]) }
       first = @match.events_count
       numbered = new_events.each_with_index.map { |event, index| event.merge(id: first + index + 1) }
       @match.assign_attributes(events: (events + numbered).last(MAX_EVENTS), events_count: first + new_events.size,
-                               chain: links, hints: list)
-    end
-
-    def follow_table(all_events)
-      links = chain
-      list = hints
-      source = nil
-      all_events.each do |event|
-        source = links.find { |link| link[:link] == event[:link] }&.dig(:code) if event[:type] == "chain_solving"
-        source = nil if event[:type] == "chain_end"
-        list = follow_hints(list, event) + control_note(event, source || links.last&.dig(:code))
-        links = follow_chain(links, event)
-      end
-      [ links, list ]
-    end
-
-    def control_note(event, source)
-      return [] unless source && event[:type] == "move" && taken?(event[:from], event[:to])
-
-      rule = Duel::ControlRule.for(source)
-      rule ? [ { **event[:to].slice(*SPOT), kind: "control", value: source, until: rule } ] : []
-    end
-
-    def taken?(from, to)
-      [ from, to ].all? { |place| place[:location] == Duel::Query::MONSTERS } && from[:controller] != to[:controller]
+                               chain: marks.chain, hints: marks.hints)
     end
 
     def with_codes(event, later = [])
@@ -253,7 +226,7 @@ module Matches
 
     def chosen_code(engine, card, later)
       attached = card[:location].anybits?(Duel::Query::OVERLAY)
-      spot = card.slice(*SPOT, *(:position if attached))
+      spot = card.slice(*TableMarks::SPOT, *(:position if attached))
       moved = later.find { |event| event[:type] == "move" && event[:from].slice(*spot.keys) == spot }
       code = moved ? moved[:code] : code_at(engine, card, attached)
       code ? card.merge(code:) : card
@@ -268,58 +241,6 @@ module Matches
     def face_up_code(engine, place)
       card = engine.query_location(place[:controller], Duel::Query::MONSTERS)[place[:sequence]]
       card && card[:position].anybits?(Duel::Events::FACE_UP) ? place.merge(card.slice(:code, :position)) : place
-    end
-
-    def follow_chain(links, event)
-      case event[:type]
-      when "chain" then links + [ event.slice(:code, :controller, :location, :sequence, :position, :description, :link) ]
-      when "chain_negated" then links.map { |link| link[:link] == event[:link] ? link.merge(negated: true) : link }
-      when "target" then aim(links, event[:cards])
-      when "chain_solved" then links.reject { |link| link[:link] == event[:link] }
-      when "chain_end" then []
-      else links
-      end
-    end
-
-    def follow_hints(list, event)
-      case event[:type]
-      when "hint" then without(list, event, keep: KEPT_NOTES) + (lasting?(event) ? [ event.slice(*SPOT, :kind, :value) ] : [])
-      when "note" then follow_note(list, event)
-      when "move" then moved_notes(list, event) + without(list, event[:from])
-      else list
-      end
-    end
-
-    def follow_note(list, event)
-      note = { **event.slice(*SPOT), kind: "note", value: event[:value] }
-      return list + [ note ] if event[:added]
-
-      index = list.index(note)
-      index ? list.reject.with_index { |_note, position| position == index } : list
-    end
-
-    def moved_notes(list, event)
-      return [] unless [ event[:from], event[:to] ].all? { |place| place[:location] == Duel::Query::MONSTERS }
-
-      list.select { |hint| hint[:kind] == "note" && hint.values_at(*SPOT) == event[:from].values_at(*SPOT) }
-          .map { |hint| hint.merge(event[:to].slice(*SPOT)) }
-    end
-
-    def without(list, place, keep: [])
-      list.reject { |hint| keep.exclude?(hint[:kind]) && hint.values_at(*SPOT) == place.values_at(*SPOT) }
-    end
-
-    def lasting?(hint)
-      return false unless Duel::Events::FIELD.include?(hint[:location])
-
-      hint[:value].positive? || (hint[:kind] == "turn" && Duel::TurnLimits.for(hint[:code]).present?)
-    end
-
-    def aim(links, cards)
-      return links if links.empty?
-
-      *rest, last = links
-      [ *rest, last.merge(targets: cards.map { |card| card.slice(:controller, :location, :sequence) }) ]
     end
 
     def new_turn(message)
@@ -368,8 +289,7 @@ module Matches
 
     def bot_gives_up(team, prompt)
       Rails.logger.error("Partida #{@match.id}: o computador desistiu na pergunta #{prompt[:type]}.")
-      @match.assign_attributes(status: "finished", winner_team: 1 - team, finish_reason: "surrender", finished_at: Time.current,
-                               deadline_at: nil, prompt: nil, prompt_team: nil)
+      @match.assign_attributes(over(1 - team, "surrender"))
       nil
     end
 
@@ -383,8 +303,7 @@ module Matches
     end
 
     def finish(win)
-      @match.assign_attributes(status: "finished", winner_team: (win[:player] unless win[:player] == 2), finish_reason: "duel",
-                               win_reason: win[:reason], finished_at: Time.current, deadline_at: nil)
+      @match.assign_attributes(win_reason: win[:reason], **over((win[:player] unless win[:player] == 2), "duel"))
     end
   end
 end
