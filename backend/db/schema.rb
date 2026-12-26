@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_190000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -107,7 +107,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_180000) do
     t.text "text_pt"
     t.integer "image_code"
     t.boolean "text_pt_unofficial", default: false, null: false
-    t.boolean "upcoming", default: false, null: false
     t.string "era", default: "gx", null: false
     t.integer "scale"
     t.text "pendulum_text"
@@ -302,7 +301,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_180000) do
     t.string "rarity", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.boolean "dm_era"
     t.index ["card_id"], name: "index_pack_cards_on_card_id"
     t.index ["pack_id", "card_id"], name: "index_pack_cards_on_pack_id_and_card_id", unique: true
   end
@@ -328,11 +326,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_180000) do
     t.integer "source_revision"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.boolean "upcoming", default: false, null: false
     t.string "era", default: "gx", null: false
-    t.boolean "dm_era"
-    t.integer "dm_cover"
-    t.jsonb "dm_sources", default: [], null: false
     t.integer "cover_code"
     t.jsonb "sources", default: [], null: false
     t.index ["name"], name: "index_packs_on_name", unique: true
