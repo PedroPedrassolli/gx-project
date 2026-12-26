@@ -14,14 +14,15 @@ export function CardView(props: Props & { card: FieldCard | HandCard; place: str
     if (card.code) props.onCard(card.code);
   });
   const defense = "defense" in card && card.defense;
+  const chosen = props.chosen?.has(props.place);
   if (!card.code) {
-    const back = defense ? "card back defense" : "card back";
+    const back = ["card back", defense && "defense", chosen && "chosen"].filter(Boolean).join(" ");
     if (props.onCardAt && props.actionable?.has(props.place))
       return (
         <button
           type="button"
           className={back}
-          aria-label="Carta virada para baixo"
+          aria-label={chosen ? "Carta virada para baixo, escolhida" : "Carta virada para baixo"}
           onClick={() => props.onCardAt?.(props.place, 0)}
         />
       );
@@ -63,6 +64,7 @@ export function CardView(props: Props & { card: FieldCard | HandCard; place: str
     owner && field.control && controlLabel(field.control, owner, props),
     field.disabled && "efeito negado",
     hint && cardHintLabel(hint, props),
+    chosen && "escolhida",
   ];
   return (
     <>
@@ -75,6 +77,7 @@ export function CardView(props: Props & { card: FieldCard | HandCard; place: str
           revealed && "revealed",
           owner && "borrowed",
           token && "token",
+          chosen && "chosen",
         ]
           .filter(Boolean)
           .join(" ")}

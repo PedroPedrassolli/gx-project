@@ -1,32 +1,25 @@
-import { useState } from "react";
 import { canConfirm, missingText, progress, sumLabel, sumMeter } from "./choices.ts";
 import { type PromptProps, list, cardLabel } from "./promptParts.ts";
 import { Choice } from "./Choice.tsx";
 import { showCard } from "./showCard.ts";
 import { PickList } from "./PickList.tsx";
-import { pickIndexAt, withPick } from "./fieldPick.ts";
+import { picksOne } from "./fieldPick.ts";
 import { isExtraChoice, unavailableExtra } from "./extraChoice.ts";
 
 const ATTACK_TARGET = 549;
 
 export function CardChoice(props: PromptProps) {
-  const { prompt, onAnswer } = props;
+  const { prompt, onAnswer, chosen = [] } = props;
   const cards = list(prompt, "cards");
-  const [chosen, setChosen] = useState<number[]>([]);
-  const single = prompt.type !== "select_sum" && Number(prompt.max) === 1;
-  const [seenPick, setSeenPick] = useState(props.picked);
-  if (props.picked !== seenPick) {
-    setSeenPick(props.picked);
-    if (props.picked) setChosen(withPick(chosen, pickIndexAt(prompt, props.picked.place), single));
-  }
+  const single = picksOne(prompt);
   const cancel = Boolean(prompt.cancelable) && (
     <Choice label="Cancelar" onClick={() => onAnswer({ cancel: true })} />
   );
 
   const pick = (index: number) => {
     const marking = !chosen.includes(index);
-    setChosen((current) =>
-      single ? [index] : marking ? [...current, index] : current.filter((item) => item !== index),
+    props.onChoose?.(
+      single ? [index] : marking ? [...chosen, index] : chosen.filter((item) => item !== index),
     );
     if (marking) showCard(props, cards[index]);
   };

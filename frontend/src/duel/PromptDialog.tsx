@@ -55,7 +55,8 @@ export function PromptDialog(
     names: string[];
     minimized: boolean;
     onMinimize: () => void;
-    picked?: { place: string };
+    chosen: number[];
+    onChoose: (chosen: number[]) => void;
   },
 ) {
   const dialog = useModal(!props.minimized);
