@@ -28,6 +28,26 @@ class Api::Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     assert_equal %w[Syrus], session.response.parsed_body["data"].pluck("nickname")
   end
 
+  it "a busca traz no máximo 50 jogadores" do
+    User.insert_all!(Array.new(51) { |index| { email: "aluno#{index}@example.com", nickname: "Aluno#{index}", password_digest: "x", age_group: "18+" } })
+    session = session_for(admin)
+    session.get api_admin_users_path(q: "aluno"), as: :json
+
+    assert_equal 50, session.response.parsed_body["data"].size
+  end
+
+  it "o detalhe diz se o jogador venceu cada partida, e nada quando ela empatou ou não terminou" do
+    { "vitória" => 0, "derrota" => 1, "sem vencedor" => nil }.each_with_index do |(_result, winner_team), index|
+      match = Match.create!(banlist: false, destiny_draw: true, seed: [ 1, 2, 3, 4 ], started_at: index.hours.ago, winner_team:)
+      match.players.create!(team: 0, seat: 0, user: jaden, deck: {})
+      match.players.create!(team: 1, seat: 1, character: "chumley", deck: {})
+    end
+    session = session_for(admin)
+    session.get api_admin_user_path(jaden), as: :json
+
+    assert_equal [ true, false, nil ], session.response.parsed_body.dig("data", "matches").pluck("won")
+  end
+
   it "o detalhe traz decks, coleção, partidas, extrato de DP, vitórias contra personagem e as ações do admin" do
     jaden.decks.create!(name: "Heróis")
     Economy::Ledger.post!(jaden, 120, reason: "duel", key: "partida:1")

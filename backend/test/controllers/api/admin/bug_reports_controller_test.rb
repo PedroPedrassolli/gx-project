@@ -77,6 +77,10 @@ class Api::Admin::BugReportsControllerTest < ActionDispatch::IntegrationTest
     session.patch api_admin_bug_report_path(report), params: { state: "fechado" }, as: :json
     assert_equal [ 422, { "state" => [ "não está na lista" ] } ], [ session.response.status, session.response.parsed_body.dig("error", "fields") ]
     assert_equal [ "resolved", 1 ], [ report.reload.state, AdminAction.count ]
+
+    session.patch api_admin_bug_report_path(report), params: { admin_note: "a" * 2_001 }, as: :json
+    assert_equal [ 422, { "admin_note" => [ "é longo demais (máximo de 2000 caracteres)" ] } ],
+                 [ session.response.status, session.response.parsed_body.dig("error", "fields") ]
   end
 
   it "o report de quem apagou a conta some junto, e o histórico fica" do

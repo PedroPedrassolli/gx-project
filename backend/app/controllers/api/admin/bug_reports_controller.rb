@@ -16,7 +16,6 @@ class Api::Admin::BugReportsController < Api::Admin::BaseController
     @report.assign_attributes(params.permit(:state, :admin_note))
     changes = @report.changes.slice("state", "admin_note")
     return render(json: { data: detail }) if changes.empty?
-    return render_error(:unprocessable_content, "Confira os campos.", @report.errors.to_hash) unless @report.valid?
 
     BugReport.transaction do
       @report.save!

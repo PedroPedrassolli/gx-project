@@ -202,6 +202,15 @@ class RackAttackTest < ActionDispatch::IntegrationTest
     end
   end
 
+  it "barra a 11ª cópia de deck de personagem do mesmo IP dentro de 1 minuto" do
+    at_noon do
+      10.times { post api_recipe_path("chumley"), as: :json }
+      _(response.status).must_equal 401
+      post api_recipe_path("chumley"), as: :json
+      _(response.status).must_equal 429
+    end
+  end
+
   it "barra o 21º deck automático do mesmo IP dentro de 1 minuto" do
     at_noon do
       20.times { post build_api_decks_path }

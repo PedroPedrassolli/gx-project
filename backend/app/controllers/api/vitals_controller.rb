@@ -2,9 +2,7 @@ class Api::VitalsController < Api::BaseController
   skip_forgery_protection
 
   def create
-    vital = WebVital.new(vital_attributes)
-    return render_error(:unprocessable_content, "Confira os campos.", vital.errors.to_hash) unless vital.save
-
+    WebVital.create!(vital_attributes)
     WebVitals::Cleanup.call
     head :no_content
   end
