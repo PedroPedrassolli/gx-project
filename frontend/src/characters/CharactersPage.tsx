@@ -10,7 +10,7 @@ import { MaintenanceNotice } from "../Maintenance.tsx";
 import { useMaintenance } from "../useMaintenance.ts";
 import { LeaveRoomDialog } from "../rooms/LeaveRoomDialog.tsx";
 import { EraTabs } from "../eras/EraTabs.tsx";
-import { useEras } from "../eras/useEras.ts";
+import { FIRST_ERA } from "../eras/eras.ts";
 import {
   beatenByEra,
   byGroup,
@@ -29,7 +29,6 @@ import { StarterDeck } from "./StarterDeck.tsx";
 
 export function CharactersPage() {
   const session = useSession();
-  const eras = useEras();
   const user = session.data?.user;
   const characters = useCharacters(Boolean(user));
   const decks = useDecks(Boolean(user));
@@ -59,9 +58,9 @@ export function CharactersPage() {
   const all = data?.characters ?? [];
   const era = trailOf(all, params.get("epoca") ?? chosen?.era);
   const eraBonus = all[0]?.era_bonus ?? 0;
-  const trail = era === undefined ? all : all.filter((character) => character.era === era);
+  const trail = all.filter((character) => character.era === era);
   const next = nextCharacter(trail);
-  const starter = data?.starters?.find((each) => each.era === era);
+  const starter = data?.starters.find((each) => each.era === era);
   const groups = byGroup(trail);
   const shown = pickGroup(groups, [params.get("grupo"), chosen?.group.id, next?.group.id]);
   const asking = Boolean(session.data?.room && !session.data.duel && !replace);
@@ -84,20 +83,17 @@ export function CharactersPage() {
     <main className="page characters-page">
       <h1>Personagens</h1>
       <p className="lead">
-        Duele com os decks do anime.{" "}
-        {era !== undefined && "Cada época tem a sua trilha, e todas já começam abertas. "}
-        Vencer um libera o próximo, e a primeira vitória dá a carta dele.
+        Duele com os decks do anime. Cada época tem a sua trilha, e todas já começam abertas. Vencer
+        um libera o próximo, e a primeira vitória dá a carta dele.
       </p>
       <LoadError what="os personagens" query={characters} />
-      {shown && (
+      {era && shown && (
         <>
-          {era !== undefined && (
-            <EraTabs
-              value={era}
-              notes={beatenByEra(all)}
-              onChange={(value) => setParams({ epoca: value }, { replace: true })}
-            />
-          )}
+          <EraTabs
+            value={era}
+            notes={beatenByEra(all)}
+            onChange={(value) => setParams({ epoca: value }, { replace: true })}
+          />
           {starter && (
             <StarterDeck
               key={starter.era}
@@ -106,7 +102,7 @@ export function CharactersPage() {
               onDuel={() => next && setParam("duelar", next.id)}
             />
           )}
-          {era !== undefined && era !== eras[0].id && eraBonus > 0 && (
+          {era !== FIRST_ERA && eraBonus > 0 && (
             <p className="era-tip">
               <strong>Deck velho, prêmio maior.</strong> Cada época que o seu deck fica atrás do
               rival soma {eraBonus}% ao prêmio da vitória.

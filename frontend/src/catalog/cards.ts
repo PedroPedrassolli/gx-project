@@ -1,13 +1,5 @@
 import type { CardDetail, CardSummary } from "./api.ts";
-import {
-  CARD_TYPES,
-  MONSTER_TYPES,
-  NEW_MONSTER_TYPES,
-  NEW_RACES,
-  PROPERTIES,
-  RACES,
-  label,
-} from "./labels.ts";
+import { CARD_TYPES, MONSTER_TYPES, PROPERTIES, RACES, label } from "./labels.ts";
 
 export function cardText(card: CardDetail, language: Language): { text?: string; note?: string } {
   if (language === "en") return { text: card.text };
@@ -193,9 +185,6 @@ export function frame(card: CardSummary): string {
   );
 }
 
-const ALL_MONSTER_TYPES = { ...MONSTER_TYPES, ...NEW_MONSTER_TYPES };
-const ALL_RACES = { ...RACES, ...NEW_RACES };
-
 export const isXyz = (card: CardSummary) => card.monster_types?.includes("Xyz") ?? false;
 
 export function levelText(card: CardSummary): string | undefined {
@@ -211,6 +200,6 @@ export function typeLine(card: CardSummary): string {
   if (card.card_type !== "Monster") {
     return `${label(CARD_TYPES, card.card_type)} ${label(PROPERTIES, card.property)}`.trim();
   }
-  const types = (card.monster_types ?? []).map((type) => label(ALL_MONSTER_TYPES, type));
-  return [label(ALL_RACES, card.race), ...types].filter(Boolean).join(" / ");
+  const types = (card.monster_types ?? []).map((type) => label(MONSTER_TYPES, type));
+  return [label(RACES, card.race), ...types].filter(Boolean).join(" / ");
 }

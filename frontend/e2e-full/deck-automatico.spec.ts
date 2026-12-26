@@ -6,7 +6,7 @@ test("monta um deck em volta de uma carta da coleção, cria e duela com ele", a
   await page.goto("/decks");
   await page.getByRole("button", { name: "Montar deck automático" }).click();
   const dialog = page.getByRole("dialog", { name: "Montar deck automático" });
-  await dialog.getByLabel("Nome da carta").fill("Marauding Captain");
+  await dialog.getByLabel("Nome da carta").fill("Dark Magician");
   await dialog.getByRole("list", { name: "Suas cartas" }).getByRole("button").first().click();
   await expect(dialog.getByRole("list", { name: /^Monstros \d+$/ })).toBeVisible();
   await dialog.getByRole("button", { name: "Criar este deck" }).click();
@@ -16,7 +16,7 @@ test("monta um deck em volta de uma carta da coleção, cria e duela com ele", a
   const name = await page.getByRole("heading", { level: 1 }).textContent();
   expect(name).toMatch(/^Deck de /);
 
-  await page.goto("/personagens");
+  await page.goto("/personagens?epoca=gx");
   await page.getByRole("button", { name: "Duelar contra Chumley" }).click();
   const choice = page.getByRole("dialog", { name: "Duelar contra Chumley" });
   await choice.getByRole("radio", { name: new RegExp(`^${name}`) }).check();

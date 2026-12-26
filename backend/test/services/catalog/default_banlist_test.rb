@@ -3,7 +3,7 @@ require "test_helper"
 describe Catalog::DefaultBanlist do
   let(:seeds) { Rails.root.join("db/seeds/jogo") }
   let(:file) { YAML.safe_load_file(seeds.join("banlist.yml")) }
-  let(:statuses) { Catalog::DefaultBanlist.new(seeds, dm: false).statuses }
+  let(:statuses) { Catalog::DefaultBanlist.new(seeds).statuses }
 
   def pool
     @pool ||= begin
@@ -31,32 +31,29 @@ describe Catalog::DefaultBanlist do
     _(statuses.values_at("Chaos Emperor Dragon - Envoy of the End", "Ring of Destruction")).must_equal %w[proibida proibida]
   end
 
-  [ false, true ].each do |dm|
-    it "todo deck de personagem pode ser copiado igual, com o Extra Deck, e vale na sala com banlist, com a era DM #{dm ? 'aberta' : 'fechada'}" do
-      roster = Characters::Roster.all(dm:)
-      statuses = Catalog::DefaultBanlist.new(seeds, dm:).statuses
-      names = roster.flat_map { |character| character.deck.card_names }.uniq
-      ids = names.each_with_index.to_h
-      cards = names.to_h { |name| [ ids[name], Card.new(id: ids[name], name:, monster_types: pool.fetch(name).sole["tipos"].to_a) ] }
-      banlist = statuses.slice(*names).to_h { |name, status| [ ids[name], Catalog::Importer::STATUSES.fetch(status) ] }
+  it "todo deck de personagem pode ser copiado igual, com o Extra Deck, e vale na sala com banlist" do
+    roster = Characters::Roster.all
+    names = roster.flat_map { |character| character.deck.card_names }.uniq
+    ids = names.each_with_index.to_h
+    cards = names.to_h { |name| [ ids[name], Card.new(id: ids[name], name:, monster_types: pool.fetch(name).sole["tipos"].to_a) ] }
+    banlist = statuses.slice(*names).to_h { |name, status| [ ids[name], Catalog::Importer::STATUSES.fetch(status) ] }
 
-      refused = roster.to_h do |character|
-        entries = { "main" => character.deck.main, "extra" => character.deck.extra }.flat_map do |section, list|
-          list.map { |name, quantity| Decks::Entry.new(ids[name], section, quantity, false) }
-        end
-        collection = entries.to_h { |entry| [ entry.card_id, entry.quantity ] }
-        [ character.id, Decks::Validator.new(entries:, cards:, banlist:, collection:).errors ]
+    refused = roster.to_h do |character|
+      entries = { "main" => character.deck.main, "extra" => character.deck.extra }.flat_map do |section, list|
+        list.map { |name, quantity| Decks::Entry.new(ids[name], section, quantity, false) }
       end
-
-      _(refused.size).must_equal roster.size
-      _(refused.reject { |_character, errors| errors.empty? }).must_be_empty
-      _(banlist.size).must_be :>, 30
+      collection = entries.to_h { |entry| [ entry.card_id, entry.quantity ] }
+      [ character.id, Decks::Validator.new(entries:, cards:, banlist:, collection:).errors ]
     end
+
+    _(refused.size).must_equal roster.size
+    _(refused.reject { |_character, errors| errors.empty? }).must_be_empty
+    _(banlist.size).must_be :>, 30
   end
 
   it "só fica mais solta que a lista na carta que algum personagem usa, e só até as cópias dele" do
     limits = Catalog::DefaultBanlist::COPIES
-    most = Characters::Roster.all(dm: false).flat_map { |character| character.deck.main.to_a + character.deck.extra.to_a }.group_by(&:first).transform_values { |rows| rows.map(&:last).max }
+    most = Characters::Roster.all.flat_map { |character| character.deck.main.to_a + character.deck.extra.to_a }.group_by(&:first).transform_values { |rows| rows.map(&:last).max }
     listed = (file["cartas"] + file["texto_antigo"]).to_h { |card| card.values_at("nome", "status") }
 
     wrong = listed.reject { |name, status| limits.fetch(statuses[name], 3) == [ limits.fetch(status), most[name].to_i ].max }
@@ -64,18 +61,12 @@ describe Catalog::DefaultBanlist do
     _(wrong).must_be_empty
     _(statuses.keys - listed.keys).must_be_empty
   end
-  it "os decks do DM só soltam a lista com a era aberta para todos" do
-    folder = Pathname(Dir.mktmpdir)
-    %w[personagens novos_personagens].each { |name| folder.join("#{name}.yml").write("grupos: []\npersonagens: []\n") }
-    folder.join("banlist.yml").write({ "fonte" => 1, "cartas" => [ { "nome" => "Dancing Fairy", "status" => "limitada" } ] }.to_yaml)
-    FileUtils.cp(Rails.root.join("test/fixtures/files/personagens_dm.yml"), folder)
 
-    statuses = [ false, true ].map do |open|
-      DmEra.stubs(:open?).returns(open)
-      Catalog::DefaultBanlist.new(folder).statuses
-    end
-    _(statuses).must_equal [ { "Dancing Fairy" => "limitada" }, {} ]
-  ensure
-    FileUtils.remove_entry(folder)
+  it "os rivais do DM soltam só duas cartas da lista" do
+    listed = (file["cartas"] + file["texto_antigo"]).to_h { |card| card.values_at("nome", "status") }
+
+    _(listed["Temple of the Kings"]).must_equal "proibida"
+    _(listed["Exchange of the Spirit"]).must_equal "proibida"
+    _(statuses.values_at("Temple of the Kings", "Exchange of the Spirit")).must_equal [ nil, "limitada" ]
   end
 end

@@ -19,7 +19,7 @@ class Economy::DuelRewardsTest < ActiveSupport::TestCase
   def match(turns: 6, minutes: 10)
     @room ||= Room.create!(owner: jaden, code: Room.new_code).tap do |room|
       [ jaden, syrus ].each_with_index do |user, seat|
-        Decks::StarterDeck.give_to(user)
+        Decks::EraStarter.give_first(user)
         room.players.create!(user:, seat:, deck: user.decks.sole)
       end
     end
@@ -60,15 +60,12 @@ class Economy::DuelRewardsTest < ActiveSupport::TestCase
     assert_equal "Deck do ZEXAL contra o Arc-V: 1 época de diferença", label.call({ main: [ codes.first ], extra: [ codes.last ] })
   end
 
-  it "com a era DM aberta para quem jogou, o deck só do DM está uma época atrás do GX; fechada, está na mesma" do
+  it "o deck só do DM está uma época atrás do GX; com uma carta do GX, está na mesma" do
     [ [ "Kuriboh", 111, "dm" ], [ "Elemental HERO Sparkman", 222, "gx" ] ].each do |name, engine_code, era|
       Card.create!(name:, card_type: "Monster", engine_code:, era:, source_revision: 1)
     end
     load_character_cards("chumley")
-    GameSetting.create!(key: "new_eras", value: { access: "everyone" })
-    label = ->(codes, access) do
-      GameSetting.find_or_initialize_by(key: "dm_era").update!(value: { access: })
-      Current.reset
+    label = lambda do |codes|
       played = Match.create!(mode: "1x1", banlist: false, destiny_draw: true, seed: [ 1, 2, 3, 4 ], started_at: 10.minutes.ago, turn: 6)
       played.players.create!(team: 0, seat: 0, user: jaden, deck: { main: codes, extra: [] })
       played.players.create!(team: 1, seat: 1, character: "chumley", deck: { main: [], extra: [] })
@@ -76,9 +73,8 @@ class Economy::DuelRewardsTest < ActiveSupport::TestCase
       rewards(jaden, played)["lines"].find { |line| line["key"] == "era" }&.values_at("label", "dp")
     end
 
-    assert_equal [ nil, nil ], %w[off admins].map { |access| label.call([ 111 ], access) }
-    assert_equal [ "Deck do DM contra o GX: 1 época de diferença", 20 ], label.call([ 111 ], "everyone")
-    assert_nil label.call([ 111, 222 ], "everyone")
+    assert_equal [ "Deck do DM contra o GX: 1 época de diferença", 20 ], label.call([ 111 ])
+    assert_nil label.call([ 111, 222 ])
   end
 
   it "contra o computador: o bônus do personagem na vitória; desistir paga como duelo curto" do
@@ -193,7 +189,7 @@ class Economy::DuelRewardsTest < ActiveSupport::TestCase
     again.update!(status: "finished", winner_team: 0, finish_reason: "duel", win_reason: 1, finished_at: Time.current)
     Economy::DuelRewards.new(again, [ { lp: 8000, deck: 30 }, { lp: 0, deck: 30 } ]).call
 
-    assert_equal [ 27, 31, 83, 99, 101, 102, 103 ], jaden.user_challenges.order(:number).pluck(:number)
+    assert_equal [ 27, 31, 99, 101, 102, 103 ], jaden.user_challenges.order(:number).pluck(:number)
     assert_empty syrus.user_challenges
   end
 

@@ -19,7 +19,7 @@ class Api::ShopController < Api::BaseController
     chances = pack_chances
     packs = shelf.map do |pack, state|
       counts = progress.fetch(pack.id)
-      pack.slice(:id, :price, :cards_per_pack).merge(era(pack))
+      pack.slice(:id, :era, :price, :cards_per_pack)
           .merge(state, name: pack.title, new: state[:available] && !seen.include?(pack.id), card_count: counts[:cards], missing: counts[:cards] - counts[:owned],
                         ultra_left: ultra[pack.id], chances: chances.fetch(pack.id, {}))
     end
@@ -39,7 +39,7 @@ class Api::ShopController < Api::BaseController
       return render_error(:unprocessable_content, "Compre 1 ou 10 pacotes.")
     end
 
-    openings = Shop::Purchase.new(current_user, Pack.shown_to(current_user).find(params.expect(:pack_id)), count:, key:).call
+    openings = Shop::Purchase.new(current_user, Pack.on_sale.find(params.expect(:pack_id)), count:, key:).call
     render json: { data: { balance: Economy::Ledger.balance(current_user), openings: openings.map(&:cards) } }, status: :created
   end
 
@@ -57,7 +57,7 @@ class Api::ShopController < Api::BaseController
 
   def converter_group
     amount = params.expect(:amount).to_i
-    render json: { data: { amount:, cards: Shop::Converter.prizes(current_user, amount, chosen_era) } }
+    render json: { data: { amount:, cards: Shop::Converter.prizes(amount, chosen_era) } }
   end
 
   def conversion
@@ -72,19 +72,17 @@ class Api::ShopController < Api::BaseController
 
   private
 
-  def era(pack) = NewEras.open_to?(current_user) ? { era: DmEra.shown(pack.era, DmEra.open_to?(current_user)) } : {}
-
-  def chosen_era = DmEra.eras(false).include?(params[:era]) ? params[:era] : DmEra::JOINED
+  def chosen_era = Card::ERA_GROUPS.key?(params[:era]) ? params[:era] : Shop::Converter::FIRST_GROUP
 
   def ultra_left
-    with_ultra = PackCard.shown_to(current_user).where(rarity: Shop::Pity::ULTRA).distinct.pluck(:pack_id)
+    with_ultra = PackCard.where(rarity: Shop::Pity::ULTRA).distinct.pluck(:pack_id)
     streaks = Shop::Pity.streaks(current_user, with_ultra)
     with_ultra.to_h { |pack_id| [ pack_id, Shop::Pity.left(streaks.fetch(pack_id, 0)) ] }
   end
 
   def pack_chances
     weights = GameSettings.rarity_weights
-    PackCard.shown_to(current_user).distinct.pluck(:pack_id, :rarity).group_by(&:first).transform_values do |rows|
+    PackCard.distinct.pluck(:pack_id, :rarity).group_by(&:first).transform_values do |rows|
       rarities = rows.map(&:last)
       weights.select { |rarity, _weight| rarities.include?(rarity) }
     end
@@ -92,6 +90,6 @@ class Api::ShopController < Api::BaseController
 
   def shelf
     availability = Shop::Availability.for(current_user)
-    Pack.shown_to(current_user).order(:position, :id).map { |pack| [ pack, availability.of(pack) ] }
+    Pack.on_sale.order(:position, :id).map { |pack| [ pack, availability.of(pack) ] }
   end
 end

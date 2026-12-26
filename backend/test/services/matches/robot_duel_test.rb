@@ -8,7 +8,7 @@ class Matches::RobotDuelTest < ActiveSupport::TestCase
   CATALOG = YAML.safe_load_file(Rails.root.join("db/seeds/jogo/cartas.yml")).select { |card| card["passcode"] }
   MAIN = CATALOG.reject { |card| card["tipos"].to_a.intersect?(EXTRA_TYPES) }.pluck("passcode")
   EXTRA = CATALOG.select { |card| card["tipos"].to_a.intersect?(EXTRA_TYPES) }.pluck("passcode")
-  STARTER = YAML.safe_load_file(Decks::StarterDeck::FILE)["principal"].flat_map { |row| [ row["passcode"] ] * (row["copias"] || 1) }
+  STARTER = StarterDeckCards.codes.freeze
 
   before { Duel::Engine.any_instance.expects(:record_error).never }
 

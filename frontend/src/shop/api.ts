@@ -8,7 +8,7 @@ import { queryKeys } from "../queryKeys.ts";
 export type ShopPack = {
   id: number;
   name: string;
-  era?: EraId;
+  era: EraId;
   price: number;
   cards_per_pack: number;
   available: boolean;

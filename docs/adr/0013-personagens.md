@@ -128,9 +128,8 @@ aqui deve ser possível vencer."
     o Jim (os fósseis dele não têm script), as lendas novas (o outro jogo não tem deck delas que
     caiba no pool) e os 76 alunos criados para o jogo.
     - **Ninguém perde o que já tinha liberado.** Encaixar personagens no meio da fila trancaria
-      quem estava liberado por ter vencido o anterior antigo. A migração grava em
-      `character_unlocks` o que cada jogador tinha liberado na ordem antiga e a nova trancaria
-      (`Characters::Unlocks.keep`, com a ordem antiga escrita na migração), e o `Progress`
+      quem estava liberado por ter vencido o anterior antigo. A migração que muda a ordem grava em
+      `character_unlocks` o que cada jogador tinha liberado na antiga e a nova trancaria, e o `Progress`
       considera esses registros. Também ficou liberado, sempre, quem o jogador já venceu: dá
       para enfrentar de novo mesmo com um personagem novo antes dele na ordem.
     - Os registros entram no arquivo da LGPD (`kept_unlocks`) e saem com a conta.

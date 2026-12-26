@@ -19,7 +19,6 @@ const PAGE = 60;
 type Props = {
   cards: CardSummary[];
   packs: Pack[];
-  eras: boolean;
   owned: Map<number, number>;
   rows: DeckRow[];
   language: Language;
@@ -93,7 +92,6 @@ export function Chest(props: Props) {
       <p className="hint chest-hint">Toque numa carta para ver e pôr no deck, ou arraste.</p>
       <CatalogFilters
         title="Filtros do baú"
-        eras={props.eras}
         filters={filters}
         onChange={(change) => {
           setFilters((old) => ({ ...old, ...change }));

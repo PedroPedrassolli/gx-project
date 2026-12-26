@@ -10,7 +10,7 @@ class Api::MissionsControllerTest < ActionDispatch::IntegrationTest
     get api_missions_path
 
     first = response.parsed_body["data"].first
-    assert_equal 6, response.parsed_body["data"].size
+    assert_equal 10, response.parsed_body["data"].size
     assert_equal({ "id" => "torneio_slifer_red", "name" => "Torneio Slifer Vermelho", "goal" => "Vencer 10 duelos", "progress" => 0, "target" => 10,
                    "done" => false, "repeats" => false, "reward" => "Libera Teste de Sorte e Poder dos Heróis na loja" }, first)
     assert_equal({ "hint" => "Conta a vitória de todo duelo com pelo menos 3 turnos e 1 minuto." }, response.parsed_body["meta"])

@@ -32,7 +32,7 @@ export function useChallenges(enabled: boolean) {
   return useQuery({
     queryKey: queryKeys.challenges,
     queryFn: async () =>
-      (await request<{ data: Challenges & { eras?: Challenges } }>("GET", "/api/challenges")).data,
+      (await request<{ data: Challenges & { eras: Challenges } }>("GET", "/api/challenges")).data,
     enabled,
   });
 }

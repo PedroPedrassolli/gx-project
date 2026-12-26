@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -333,6 +333,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_170000) do
     t.boolean "dm_era"
     t.integer "dm_cover"
     t.jsonb "dm_sources", default: [], null: false
+    t.integer "cover_code"
+    t.jsonb "sources", default: [], null: false
     t.index ["name"], name: "index_packs_on_name", unique: true
     t.check_constraint "era::text = ANY (ARRAY['dm'::character varying, 'gx'::character varying, '5ds'::character varying, 'zexal'::character varying, 'arcv'::character varying]::text[])", name: "packs_era_check"
   end

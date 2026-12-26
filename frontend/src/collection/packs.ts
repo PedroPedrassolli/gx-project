@@ -60,12 +60,13 @@ export function shelf(
 ): ShelfPack[] {
   const byId = new Map(packs.map((pack) => [pack.id, pack]));
   const name = plain(filters.q.trim());
-  const era = packs.some((pack) => pack.era === filters.era) ? filters.era : "";
   return progress
     .flatMap((row) => {
       const pack = byId.get(row.id);
       return pack && row.cards > 0 ? [{ ...pack, ...row }] : [];
     })
-    .filter((pack) => plain(pack.name).includes(name) && (era === "" || pack.era === era))
+    .filter(
+      (pack) => plain(pack.name).includes(name) && (filters.era === "" || pack.era === filters.era),
+    )
     .sort((one, other) => ORDERS[filters.sort](one, other) || one.position - other.position);
 }

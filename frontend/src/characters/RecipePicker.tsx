@@ -1,35 +1,30 @@
 import { Link } from "react-router";
 import { EraTabs } from "../eras/EraTabs.tsx";
-import { type EraId } from "../eras/eras.ts";
-import { useEraName } from "../eras/useEras.ts";
+import { eraName, type EraId } from "../eras/eras.ts";
 import { OptionCard } from "../OptionCard.tsx";
 import { beatenByEra, recipeStatus, useRecipeStock, type Character } from "./api.ts";
 
 export function RecipePicker(props: {
   characters: Character[];
   listed: Character[];
-  era: EraId | undefined;
+  era: EraId;
   picked: Character | undefined;
   onEra: (era: EraId) => void;
   onPick: (id: string) => void;
 }) {
-  const eraName = useEraName();
   const { era } = props;
   const stock = useRecipeStock();
   return (
     <>
-      {era && (
-        <EraTabs
-          value={era}
-          notes={beatenByEra(props.characters)}
-          onChange={(value) => value && props.onEra(value)}
-        />
-      )}
+      <EraTabs
+        value={era}
+        notes={beatenByEra(props.characters)}
+        onChange={(value) => value && props.onEra(value)}
+      />
       {props.listed.length === 0 ? (
         <p>
-          Você ainda não venceu nenhum personagem{era && ` da época ${eraName(era)}`}. Vença um em{" "}
-          <Link to={era ? `/personagens?epoca=${era}` : "/personagens"}>Personagens</Link> para
-          copiar o deck dele.
+          Você ainda não venceu nenhum personagem da época {eraName(era)}. Vença um em{" "}
+          <Link to={`/personagens?epoca=${era}`}>Personagens</Link> para copiar o deck dele.
         </p>
       ) : (
         <fieldset className="deck-options">

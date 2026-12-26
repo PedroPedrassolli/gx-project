@@ -13,7 +13,8 @@ import {
   type MatchState,
 } from "./api.ts";
 import { useChainMode, useChooseOrder, useSelfChain, type ChainMode } from "./chainSetting.ts";
-import { withEmote, type EmotePlayer } from "./emotes.ts";
+import type { EmotePlayer } from "./emotes.ts";
+import { followDuel, showEmote } from "./followDuel.ts";
 import { DURATION, lastId, play } from "./motion.ts";
 import type { Motion } from "./motionSetting.ts";
 import { useDuelReportInfo } from "./reportInfo.ts";
@@ -21,19 +22,8 @@ import { queryKeys } from "../queryKeys.ts";
 
 export function useDuelMatch(id: string, userId: number | undefined) {
   const client = useQueryClient();
-  const addEmote = (emote: Required<EmotePlayer>) =>
-    client.setQueryData(
-      queryKeys.match(id),
-      (old: MatchState | undefined) => old && withEmote(old, emote),
-    );
-  const mode = useRealtime(userId, (event, data) => {
-    if (event === "duel.updated" && String((data as MatchState).id) === id) {
-      client.setQueryData(queryKeys.match(id), data);
-    }
-    if (event === "duel.emote" && String((data as { id: number }).id) === id) {
-      addEmote(data as Required<EmotePlayer>);
-    }
-  });
+  const addEmote = (emote: Required<EmotePlayer>) => showEmote(client, id, emote);
+  const mode = useRealtime(userId, (event, data) => followDuel(client, id, event, data));
   const match = useMatch(id, mode, Boolean(userId));
   useDuelReportInfo(match.data);
   const status = match.data?.status;
