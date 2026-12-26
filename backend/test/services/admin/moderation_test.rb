@@ -52,7 +52,7 @@ class Admin::ModerationTest < ActiveSupport::TestCase
     team = match.players.find_by!(user: jaden).team
     assert_equal [ "finished", "surrender", 1 - team ], match.reload.values_at(:status, :finish_reason, :winner_team)
     assert_not Room.exists?(room.id)
-    assert_equal "room.closed", events(syrus).last.name
+    assert_equal [ "duel.ended", "room.closed" ], events(syrus).map(&:name)
   end
 
   it "o banido no duelo contra personagem perde por desistência" do
@@ -88,12 +88,14 @@ class Admin::ModerationTest < ActiveSupport::TestCase
     assert_equal "O ajuste vai até 1.000.000 DP, para mais ou para menos.", error.message
   end
 
-  it "encerrar a partida travada acaba sem vencedor e sem prêmio, reabre a sala e registra a ação" do
+  it "encerrar a partida travada acaba sem vencedor e sem prêmio, reabre a sala, avisa os dois e registra a ação" do
     room, match = room_duel
+    Realtime::Publisher.current.clear
     moderation("Travou").end_match!(match)
 
     assert_equal [ "finished", "admin", nil ], match.reload.values_at(:status, :finish_reason, :winner_team)
     assert_equal [ "waiting", 0 ], [ room.reload.status, DpTransaction.count ]
+    [ jaden, syrus ].each { |user| assert_equal [ "duel.ended", { id: match.id } ], [ events(user).sole.name, events(user).sole.data ] }
     assert_equal [ "end_match", match.id, nil ], AdminAction.sole.values_at(:kind, :match_id, :user_id)
     assert_equal "O duelo já acabou.", assert_raises(Admin::Moderation::Refused) { moderation.end_match!(match) }.message
   end
