@@ -94,7 +94,7 @@ jobs:
           sudo apt-get install -y -qq postgresql-client > /dev/null
           versao=$(find /usr/lib/postgresql -mindepth 1 -maxdepth 1 -printf '%f\n' | sort -n | tail -n 1)
           sudo apt-get install -y -qq "postgresql-$versao" > /dev/null
-          pg_lsclusters --no-header | grep -q "^$versao " || sudo pg_createcluster "$versao" main > /dev/null
+          grep -q "^$versao " <<< "$(pg_lsclusters --no-header)" || sudo pg_createcluster "$versao" main > /dev/null
           sudo pg_ctlcluster "$versao" main start 2> /dev/null || true
           pg_lsclusters --no-header | awk '{ print "::notice title=Postgres local::" $1 " " $2 ", porta " $3 ", " $4 }'
           porta=$(pg_lsclusters --no-header | awk -v versao="$versao" '$1 == versao { print $3 }')
@@ -139,3 +139,29 @@ jobs:
             exit 1
           fi
           echo "::notice title=Restauração::Voltou inteiro num Postgres $VERSAO local: $tabelas tabelas, $cartas cartas, migração $migracao."
+
+  avisar:
+    needs: [backup, restaurar]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Abrir, atualizar ou fechar a issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          FALHOU: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+          DETALHES: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$FALHOU" = true ]; then
+            .github/scripts/aviso.sh abrir backup "O backup do banco falhou" "O backup desta semana não foi feito ou não restaurou. Detalhes: $DETALHES"
+          else
+            .github/scripts/aviso.sh fechar backup "O backup foi feito e restaurado: $DETALHES"
+          fi

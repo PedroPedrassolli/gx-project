@@ -31,30 +31,18 @@ jobs:
       id-token: write
       issues: write
     steps:
-      - name: Conferir a configuração
-        id: config
-        run: |
-          if [ -z "$GCP_PROJECT" ]; then
-            echo "Falta a conta do Google Cloud neste workflow (docs/CLOUD_RUN.md)." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          echo "pronto=sim" >> "$GITHUB_OUTPUT"
-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: steps.config.outputs.pronto == 'sim'
         with:
           persist-credentials: false
           submodules: recursive
 
       - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
-        if: steps.config.outputs.pronto == 'sim'
         with:
           project_id: ${{ env.GCP_PROJECT }}
           workload_identity_provider: ${{ env.GCP_PROVIDER }}
           service_account: ${{ env.GCP_SA }}
 
       - name: Montar e enviar as imagens
-        if: steps.config.outputs.pronto == 'sim'
         run: |
           set -euo pipefail
           registro="$REGIAO-docker.pkg.dev/$GCP_PROJECT/projetos"
@@ -67,7 +55,6 @@ jobs:
           echo "REGISTRO=$registro" >> "$GITHUB_ENV"
 
       - name: Publicar no Cloud Run
-        if: steps.config.outputs.pronto == 'sim'
         env:
           SECRET_KEY_BASE: ${{ secrets.SECRET_KEY_BASE }}
           DATABASE_HOST: ${{ vars.DATABASE_HOST }}
@@ -120,26 +107,16 @@ jobs:
           echo "No ar: $APP_URL" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Pedir a conferência do Uptime
-        if: github.event_name == 'workflow_dispatch'
         run: gh workflow run uptime.yml --repo "$GITHUB_REPOSITORY" --ref main -f publicado="$GITHUB_SHA"
         env:
           GH_TOKEN: ${{ github.token }}
 
       - name: Avisar a falha do deploy
-        if: failure() && github.event_name == 'workflow_dispatch'
+        if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          DETAILS: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          DETALHES: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          gh label create deploy --color B60205 --description "Deploy de produção com falha" 2>/dev/null || true
-          short="${GITHUB_SHA:0:7}"
-          body="$(printf 'O Cloud Run não conseguiu publicar o commit %s na produção. O site continua na versão anterior.\n\nDetalhes e logs: %s' "$GITHUB_SHA" "$DETAILS")"
-          issue=$(gh issue list --label deploy --state open --json number --jq '.[0].number')
-          if [ -z "$issue" ]; then
-            gh issue create --label deploy --title "Deploy de produção falhou ($short)" --body "$body"
-          elif gh issue view "$issue" --json body,comments --jq '.body, .comments[].body' | grep -q "$GITHUB_SHA"; then
-            echo "A issue #$issue já fala do commit $short."
-          else
-            gh issue comment "$issue" --body "$body"
-          fi
+          .github/scripts/aviso.sh abrir deploy "Deploy de produção falhou (${GITHUB_SHA:0:7})" \
+            "O commit $GITHUB_SHA não foi publicado. O site continua na versão anterior. Detalhes: $DETALHES"

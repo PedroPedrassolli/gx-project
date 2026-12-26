@@ -7,7 +7,7 @@ on:
       - "backend/db/migrate/**"
       - "backend/db/seeds/**"
       - "backend/lib/game_data/**"
-      - "backend/app/services/catalog/importer.rb"
+      - "backend/app/services/catalog/**"
       - "backend/app/services/supabase/**"
       - "backend/lib/tasks/banco.rake"
   workflow_dispatch:
@@ -95,3 +95,29 @@ jobs:
         run: |
           resultado=$(bin/rails "admin:$PAPEL")
           echo "::notice title=Papel::$resultado"
+
+  avisar:
+    needs: migrar
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Abrir, atualizar ou fechar a issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          FALHOU: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+          DETALHES: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$FALHOU" = true ]; then
+            .github/scripts/aviso.sh abrir banco "O banco de produção não foi atualizado" "O site novo pode estar no ar com o banco antigo. Detalhes: $DETALHES"
+          else
+            .github/scripts/aviso.sh fechar banco "O banco de produção foi atualizado: $DETALHES"
+          fi

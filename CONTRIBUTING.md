@@ -90,9 +90,11 @@ O que cada um faz, quando roda e do que precisa (antes nos comentários deles; A
   `JIRA_EMAIL` e `JIRA_API_TOKEN`.
 - **Uptime** (`uptime.yml`): a cada 4 h e depois de cada publicação no Cloud Run. Confere com curl o site, o `/up`, o `/up/engine`, o `/up/db` (que
   também evita a pausa do Supabase grátis depois de uma semana sem uso) e os cabeçalhos de
-  segurança. A falha abre a issue "Site fora do ar" (ou comenta nela), e a volta fecha;
-  deploy com falha abre uma issue com o rótulo `deploy` (o `cloud-run.yml` abre direto quando foi
-  chamado pelo merge automático) e a próxima publicação que passa fecha.
+  segurança. A falha abre a issue "Site fora do ar" (ou comenta nela), e a volta fecha.
+- **Avisos** (`.github/scripts/aviso.sh`): abre, comenta ou fecha a issue de um rótulo. Usam o
+  *Uptime* (`uptime`), o *Cloud Run* (`deploy`, que o Uptime da publicação seguinte fecha), o *Banco
+  de produção* (`banco`), o *Backup* (`backup`) e os *Robôs da noite* (`robos`). O GitHub não manda
+  e-mail da falha de um workflow que o robô chamou: sem a issue, ninguém fica sabendo.
 - **Rodapé dos PRs** (`rodape-pr.yml`): tira do corpo de PRs e dos comentários do dono o
   rodapé que as ferramentas acrescentam quando o texto vem pela API. Só roda quando há
   rodapé e edita com o `GITHUB_TOKEN`, que não dispara outros workflows.

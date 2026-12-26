@@ -99,7 +99,7 @@ jobs:
           gh workflow run cloud-run.yml --repo "$REPO" --ref main
 
           files=$(gh api "repos/$REPO/pulls/$number/files" --paginate --jq '.[].filename')
-          if grep -qE '^backend/(db/(migrate|seeds)/|lib/game_data/|app/services/(supabase/|catalog/importer\.rb)|lib/tasks/banco\.rake)' <<<"$files"; then
+          if grep -qE '^backend/(db/(migrate|seeds)/|lib/game_data/|app/services/(supabase|catalog)/|lib/tasks/banco\.rake)' <<<"$files"; then
             gh workflow run banco.yml --repo "$REPO" --ref main
             echo "::notice title=Auto-merge::Banco de produção disparado."
           fi
