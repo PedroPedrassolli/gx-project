@@ -30,6 +30,7 @@ class Bots::TableScoreTest < ActiveSupport::TestCase
     weak = gain(monsters_0: [ monster(ATTACK, atk: 1500) ] * 2)
 
     assert_equal [ 1260, 810 ], [ strong, weak ]
+    assert_equal 1380, gain(monsters_0: [ monster(ATTACK, atk: 1000), monster(ATTACK, atk: 3000) ])
   end
 
   it "armadilha e Magia Rápida baixadas valem mais que na mão; magia normal baixada vale menos" do

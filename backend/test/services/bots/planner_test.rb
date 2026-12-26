@@ -97,6 +97,13 @@ class Bots::PlannerTest < ActiveSupport::TestCase
     assert_equal %i[a a a a pela_regra pela_regra a], ([ 1, 1, 1, 1, 1, 1, 3 ].map { |turn| planner.choose(idle(1, turn:)) })
   end
 
+  it "o que sobrou do ensaio de um turno não vale no seguinte" do
+    plays_by_rule
+    Bots::Rehearsal.any_instance.expects(:best_steps).with([], anything).twice.returns([ step(1, :a), step(2, :velha) ], [])
+
+    assert_equal %i[a pela_regra], [ planner.choose(idle(1)), planner.choose(idle(2, turn: 3)) ]
+  end
+
   it "quem joga o melhor que sabe ensaia 40 vezes, o nível do meio, 12, e o mais fácil, 5" do
     seen = []
     Bots::Rehearsal.stubs(:new).with { |runs:, **| seen << runs }

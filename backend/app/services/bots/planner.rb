@@ -7,7 +7,6 @@ module Bots
     def initialize(session:, **options)
       super(**options)
       @rehearsal = Rehearsal.new(session:, runs: RUNS.fetch(options[:skill]), **options.slice(:team, :random, :codes))
-      @steps = []
     end
 
     def choose(view)

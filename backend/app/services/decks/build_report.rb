@@ -2,8 +2,7 @@ module Decks
   class BuildReport
     WEAK = -0.5
 
-    def initialize(user, seeds:, picked:, theme:)
-      @user = user
+    def initialize(seeds:, picked:, theme:)
       @seeds = seeds
       @picked = picked
       @main = picked.reject { |traits, _copies| traits.extra? }

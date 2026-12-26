@@ -118,6 +118,9 @@ class Api::DeckFilesTest < ActionDispatch::IntegrationTest
     warnings = response.parsed_body["meta"]["warnings"]
     _([ warnings.size, warnings.first, warnings.last ]).must_equal [ 21, "Linha 2: não entendi \"?\".", "E mais 10 avisos." ]
 
+    import "3 Kuriboh\n#{"?\n" * 20}", kind: "text"
+    _(response.parsed_body["meta"]["warnings"].last).must_equal "Linha 21: não entendi \"?\"."
+
     import "#main\n#{"#{card("Kuriboh").passcode}\n" * 5_000}", kind: "ydk"
     assert_response :created
     _(response.parsed_body["meta"]["warnings"]).must_equal [ "Kuriboh: o arquivo tinha 5000 cópias; ficaram 3." ]
