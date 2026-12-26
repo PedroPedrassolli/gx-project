@@ -142,12 +142,17 @@ export function DecksPage() {
           ))}
           {!atLimit && (
             <li className="deck-tile new">
-              <button type="button" className="deck-new" onClick={() => create.mutate()}>
+              <BusyButton
+                type="button"
+                className="deck-new"
+                busy={create.isPending}
+                onClick={() => create.mutate()}
+              >
                 <span className="deck-new-plus" aria-hidden="true">
                   +
                 </span>
                 Novo deck
-              </button>
+              </BusyButton>
             </li>
           )}
         </ul>

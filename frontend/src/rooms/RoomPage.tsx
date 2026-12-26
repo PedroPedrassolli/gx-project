@@ -51,8 +51,11 @@ function WaitingRoom({ code }: { code: string }) {
   const decks = useDecks(Boolean(user));
   const [asking, setAsking] = useState(false);
 
-  const update = (data: Room | undefined) =>
-    data && client.setQueryData(queryKeys.room(code), data);
+  const update = (data: Room | undefined) => {
+    if (!data) return;
+    void client.cancelQueries({ queryKey: queryKeys.room(code) });
+    client.setQueryData(queryKeys.room(code), data);
+  };
   const join = useMutation({
     mutationFn: (replace: boolean) => roomAction(code, "join", replace ? { replace } : undefined),
     onSuccess: (data) => {
