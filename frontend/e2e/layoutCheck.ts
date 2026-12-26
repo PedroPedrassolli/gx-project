@@ -1,5 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 
+export const WIDTHS = [320, 360, 390, 412, 768, 1024, 1280, 1440];
+
 export function pageProblems(page: Page) {
   return page.evaluate(() => {
     const found: string[] = [];

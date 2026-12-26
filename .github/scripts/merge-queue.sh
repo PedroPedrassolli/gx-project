@@ -2,7 +2,7 @@
 set -euo pipefail
 
 notice() {
-  echo "::notice title=Fila do Dependabot::$1"
+  echo "::notice title=Fila do merge::$1"
 }
 
 ci_state() {
@@ -21,7 +21,7 @@ update_with_main() {
 }
 
 open_prs=$(gh api "repos/$REPO/pulls?state=open&base=main&per_page=100" --jq '
-  map(select(.user.login == "dependabot[bot]"
+  map(select(.head.repo.full_name == .base.repo.full_name
     and (.draft | not)
     and ([.labels[].name] | index("segurar") == null)))
   | sort_by(.number)[]
@@ -54,7 +54,7 @@ for pr in "${waiting[@]}"; do
     notice "PR #$number atualizado com a main; CI disparada."
     exit 0
   fi
-  notice "PR #$number não aceitou a main (conflito); o Dependabot refaz a branch."
+  notice "PR #$number não aceitou a main (conflito): resolva na branch."
 done
 
-echo "Nenhum PR do Dependabot esperando."
+echo "Nenhum PR esperando."

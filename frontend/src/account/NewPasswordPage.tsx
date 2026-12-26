@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useSearchParams, Link } from "react-router";
 import { ApiError } from "../api.ts";
 import { useFirstErrorFocus } from "./useFirstErrorFocus.ts";
+import { DonePage } from "./DonePage.tsx";
 import { TextField } from "./TextField.tsx";
 import { errorMessage } from "./errorMessage.ts";
 import { resetPassword } from "./api.ts";
@@ -24,15 +25,9 @@ export function NewPasswordPage() {
 
   if (reset.isSuccess) {
     return (
-      <main className="page narrow">
-        <h1>Senha trocada!</h1>
-        <p role="status">Por segurança, saímos da sua conta em todos os aparelhos.</p>
-        <p>
-          <Link className="cta" to="/entrar">
-            Entrar
-          </Link>
-        </p>
-      </main>
+      <DonePage title="Senha trocada!" to="/entrar" action="Entrar">
+        Por segurança, saímos da sua conta em todos os aparelhos.
+      </DonePage>
     );
   }
 
