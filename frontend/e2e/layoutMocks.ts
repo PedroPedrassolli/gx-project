@@ -717,7 +717,7 @@ export const STATES: OpenState[] = [
     path: "/decks/7",
     open: async (page) => {
       await page
-        .getByRole("list", { name: /^Extra/ })
+        .getByRole("list", { name: /^Fusão/ })
         .getByRole("button", { name: /^Elemental HERO/ })
         .click();
       await expect(page.getByRole("button", { name: "Tirar uma" }).first()).toBeVisible();
