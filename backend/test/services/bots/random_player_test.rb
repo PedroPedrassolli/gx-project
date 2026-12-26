@@ -63,9 +63,9 @@ class Bots::RandomPlayerTest < ActiveSupport::TestCase
     _(player.seen).must_equal({ announce_race: 1, announce_attrib: 1, announce_card: 1 })
   end
 
-  it "a carta declarada segue a pergunta: do próprio deck, do catálogo que todos veem e, por último, das cartas novas" do
+  it "a carta declarada segue a pergunta: do próprio deck ou do catálogo" do
     Card.create!(engine_code: 4_206_964, name: "Trap Hole", card_type: "Trap", source_revision: 1)
-    Card.create!(engine_code: 94_415_058, name: "Stargazer", card_type: "Monster", source_page: 1, upcoming: true)
+    Card.create!(engine_code: 94_415_058, name: "Stargazer", card_type: "Monster", source_page: 1)
     Catalog::Snapshot.reset!
     trap, pendulum = [ 0x4, 0x1000000 ].map { |type| [ type, 0x40000102 << 32 ] }
 

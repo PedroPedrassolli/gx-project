@@ -11,7 +11,7 @@ module Decks
     def beaten
       @beaten ||= begin
         progress = Characters::Progress.new(@user)
-        Characters::Roster.shown_to(@user).select { |character| progress.wins(character).positive? }
+        Characters::Roster.all.select { |character| progress.wins(character).positive? }
       end
     end
 

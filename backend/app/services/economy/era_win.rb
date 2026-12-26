@@ -2,15 +2,15 @@ module Economy
   class EraWin
     attr_reader :deck_era
 
-    def self.of(player, user, eras: Card.eras(player.codes))
-      new(eras: player.codes.filter_map { |code| eras[code] }.tally, rival: player.match.bot&.character, turns: player.match.turn, user:)
+    def self.of(player, eras: Card.eras(player.codes))
+      new(eras: player.codes.filter_map { |code| eras[code] }.tally, rival: player.match.bot&.character, turns: player.match.turn)
     end
 
-    def initialize(eras:, rival:, turns:, user:)
+    def initialize(eras:, rival:, turns:)
       @eras = eras
-      @character = Characters::Roster.seen_by(user, rival)
+      @character = Characters::Roster.find(rival)
       @turns = turns
-      @deck_era = Decks::Era.of(eras.keys, user)
+      @deck_era = Decks::Era.of(eras.keys)
     end
 
     def fits?(rule)
@@ -21,7 +21,7 @@ module Economy
         when "deck_ate" then Decks::Era.behind(value, @deck_era).zero?
         when "deck_da_era" then @deck_era == value
         when "turnos" then @turns <= value
-        when "cartas_de_cada_era" then DmEra.eras(false).all? { |era| @eras.values_at(*DmEra.stored(era, false)).compact.sum >= value }
+        when "cartas_de_cada_era" then Card::ERA_GROUPS.values.all? { |group| @eras.values_at(*group).compact.sum >= value }
         end
       end
     end

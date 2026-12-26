@@ -88,7 +88,7 @@ module Bots
       @answers += 1
       @engine.respond(bytes)
       messages = @engine.advance
-      return false if messages.first&.type == Duel::MessageParser::RETRY
+      return false if messages.last&.type == Duel::MessageParser::RETRY
 
       @messages = messages
       messages.each { |message| follow(message) }

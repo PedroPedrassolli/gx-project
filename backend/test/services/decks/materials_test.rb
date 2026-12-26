@@ -36,6 +36,13 @@ class Decks::MaterialsTest < ActiveSupport::TestCase
     refute materials("2 monsters", "Fusion").accepts?(spell)
   end
 
+  it "a montagem lê os materiais de cada carta uma vez só" do
+    fusion = monster("Alvo", types: %w[Fusion], text: "\"Gem-Knight Garnet\" + 1 Rock monster")
+
+    assert_same fusion.parts, fusion.parts
+    assert_same fusion.parts.choices, fusion.parts.choices
+  end
+
   def choices(text, type, **card) = Decks::Materials.new(monster("Alvo", types: [ type ], text:, **card)).choices.map { |requests| requests.map { |request| [ request.amount, request.text ] } }
 
   it "o Xyz pede a quantidade do texto, e material igual repetido soma" do

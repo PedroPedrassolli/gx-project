@@ -8,9 +8,12 @@ class Matches::BotDuelTest < ActiveSupport::TestCase
   NEW_CARDS = GameData::Pool.new_cards(SEEDS).to_h { |card| [ card["nome"], card["passcode"] ] }
   EXCEPTIONS = GameData::Pool.exceptions(SEEDS)
   ALL_CARDS = GameData::Pool.new_cards(SEEDS) + CARDS.values.select { |card| GameData::Pool.engine_code(card, EXCEPTIONS) }
-  STARTER = YAML.safe_load_file(Decks::StarterDeck::FILE)["principal"].flat_map { |row| [ row["passcode"] ] * (row["copias"] || 1) }
+  STARTER = StarterDeckCards.codes.freeze
 
-  before { Duel::Engine.any_instance.expects(:record_error).never }
+  before do
+    Duel::Engine.any_instance.expects(:record_error).never
+    Rails.logger.expects(:error).never
+  end
 
   def character_deck(id, random)
     codes = ->(cards) { cards.flat_map { |name, copies| [ engine_code(name) ] * copies } }

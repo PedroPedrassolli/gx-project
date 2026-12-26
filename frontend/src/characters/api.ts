@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { request } from "../api.ts";
 import { queryKeys } from "../queryKeys.ts";
-import { ERA_IDS, firstEra } from "../eras/eras.ts";
+import { ERAS, type EraId } from "../eras/eras.ts";
 
 type CharacterStatus = "beaten" | "unlocked" | "locked";
 type SignatureCard = { id: number; name: string; name_pt?: string; image?: number };
@@ -10,8 +10,8 @@ export type Character = {
   position: number;
   name: string;
   description: string;
-  era?: string;
-  era_bonus?: number;
+  era: EraId;
+  era_bonus: number;
   group: { id: string; name: string; short: string };
   deck: string;
   level: number;
@@ -22,7 +22,7 @@ export type Character = {
   unlock_hint?: string;
 };
 export type Starter = {
-  era: string;
+  era: EraId;
   name: string;
   owner: string;
   mechanic: string;
@@ -30,7 +30,7 @@ export type Starter = {
   cover: number[];
   received: boolean;
 };
-export type Characters = { characters: Character[]; starters?: Starter[] };
+export type Characters = { characters: Character[]; starters: Starter[] };
 
 export function nextCharacter(characters: Character[]) {
   return characters.find((character) => character.status === "unlocked");
@@ -62,7 +62,7 @@ export async function startDuel(character: string, deckId: string, replace = fal
   return body.data.match_id;
 }
 
-export const receiveStarter = async (era: string) =>
+export const receiveStarter = async (era: EraId) =>
   (await request<{ data: { deck_id: number | null } }>("POST", "/api/starter_decks", { era })).data
     .deck_id;
 
@@ -116,14 +116,13 @@ export function byGroup(characters: Character[]) {
 }
 
 export function trailOf(characters: Character[], wanted: string | null | undefined) {
-  if (characters.every((character) => character.era === undefined)) return undefined;
-  if (characters.some((character) => character.era === wanted)) return wanted ?? undefined;
-  return nextCharacter(characters)?.era ?? firstEra(characters);
+  const start = characters.find((character) => character.era === wanted);
+  return (start ?? nextCharacter(characters) ?? characters[0])?.era;
 }
 
 export function beatenByEra(characters: Character[]) {
   return Object.fromEntries(
-    ERA_IDS.map((id) => {
+    ERAS.map(({ id }) => {
       const trail = characters.filter((character) => character.era === id);
       const beaten = trail.filter((character) => character.status === "beaten");
       return [id, `${beaten.length} de ${trail.length}`];

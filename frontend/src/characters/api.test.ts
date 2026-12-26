@@ -10,12 +10,15 @@ import {
   trailOf,
   type Character,
 } from "./api.ts";
+import type { EraId } from "../eras/eras.ts";
 
 const character = (id: string, group: string, position: number): Character => ({
   id,
   position,
   name: id,
   description: "",
+  era: "gx",
+  era_bonus: 50,
   group: { id: group, name: group.toUpperCase(), short: group },
   deck: "",
   level: 1,
@@ -81,8 +84,8 @@ test("a aba aberta é a pedida no endereço; se não houver, a do próximo desaf
   assert.equal(pickGroup([], ["alunos"]), undefined);
 });
 
-test("com as eras, a trilha aberta é a pedida ou a do próximo desafio; sem elas, não há trilha", () => {
-  const of = (id: string, era: string, status: Character["status"]) => ({
+test("a trilha aberta é a pedida, a do próximo desafio ou a primeira; sem personagens, nenhuma", () => {
+  const of = (id: string, era: EraId, status: Character["status"]) => ({
     ...character(id, "alunos", 1),
     era,
     status,
@@ -97,7 +100,7 @@ test("com as eras, a trilha aberta é a pedida ou a do próximo desafio; sem ela
   assert.equal(trailOf(all, "dm"), "5ds");
   assert.equal(trailOf(all, "nao-existe"), "5ds");
   assert.equal(trailOf([of("yugi", "gx", "beaten")], null), "gx");
-  assert.equal(trailOf([character("chumley", "alunos", 1)], "arcv"), undefined);
+  assert.equal(trailOf([], "arcv"), undefined);
   assert.equal(trailOf([of("tea", "dm", "beaten"), of("yugi", "gx", "beaten")], null), "dm");
   assert.deepEqual(beatenByEra(all), {
     dm: "0 de 0",

@@ -26,13 +26,9 @@ class Api::ChallengesControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ "Acertar a moeda 5 vezes seguidas", false ], challenges[104].values_at("label", "done")
   end
 
-  it "com as novas eras abertas, os desafios novos vêm numa lista própria, e o total dos antigos não muda" do
+  it "os desafios das outras épocas vêm numa lista própria, e o total dos antigos não muda" do
     [ 26, 212 ].each { |number| user.user_challenges.create!(number:) }
     post api_session_path, params: { email: user.email, password: "duelista123" }, as: :json
-    get api_challenges_path
-    assert_equal [ 1, 102, false ], [ *response.parsed_body["data"].values_at("done", "total"), response.parsed_body["data"].key?("eras") ]
-
-    GameSetting.create!(key: "new_eras", value: { access: "everyone" })
     get api_challenges_path
 
     data = response.parsed_body["data"]

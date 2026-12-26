@@ -81,7 +81,7 @@ module Matches
 
     def duel_view(engine, team) = Duel::View.new(engine, team, catalog:)
 
-    def catalog = @catalog ||= Catalog::Snapshot.current(upcoming: @match.new_eras?)
+    def catalog = @catalog ||= Catalog::Snapshot.current
 
     def settle(messages)
       frames = Frames.new if @match.bot

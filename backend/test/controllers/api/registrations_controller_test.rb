@@ -22,7 +22,7 @@ class Api::RegistrationsControllerTest < ActionDispatch::IntegrationTest
     _(User.last.age_group).must_equal "13-17"
     _(User.last.terms_accepted_at).must_equal Time.zone.local(2026, 11, 8)
     _(User.last.sessions.count).must_equal 1
-    _(User.last.decks.pluck(:name)).must_equal [ "Deck inicial" ]
+    _(User.last.decks.pluck(:name)).must_equal [ "Mago e Cavaleiro" ]
     get api_session_path
     _(response.parsed_body["user"]["nickname"]).must_equal "JadenYuki"
   end

@@ -34,7 +34,7 @@ module Decks
     MOST_RACES = 4
     MOST_ATTRIBUTES = 2
 
-    attr_reader :card, :kind, :types, :level, :property, :quoted, :codes, :families, :materials, :from_deck
+    attr_reader :card, :name, :kind, :types, :level, :property, :quoted, :codes, :families, :materials, :from_deck
 
     def self.quoted(text) = text.scan(QUOTED).flatten.uniq.map { |name| name.gsub(/\bHero\b/, "HERO") }
 
@@ -45,6 +45,7 @@ module Decks
 
     def initialize(card, setcodes)
       @card = card
+      @name = card.name
       @kind, @types, @level, @property = card.card_type, card.monster_types, card.level, card.property
       @setcodes = setcodes
       @codes = setcodes.reject { |code| JUST_A_WORD.include?(code & FAMILY) }
@@ -61,7 +62,6 @@ module Decks
 
     def races = @helps.races.size > MOST_RACES ? [] : @helps.races
     def attributes = @helps.attributes.size > MOST_ATTRIBUTES ? [] : @helps.attributes
-    def name = card.name
     def titles = @titles ||= [ name, *card.text.to_s.scan(TITLES).flatten ]
     def keys = @keys ||= titles.map(&:downcase).flat_map { |title| [ title, "#{title}s" ] }
     def titled?(name) = keys.include?(name.downcase)
@@ -73,9 +73,10 @@ module Decks
 
     def named?(names) = names.any? { |name| in_family?(name) || card.card_attribute == name }
     def purpose = @purpose ||= Purpose.new(card)
+    def parts = @parts ||= Materials.new(self)
     def scale = @scale ||= (Scale.new(card) if card.scale)
     def race = card.race
-    def era = Card::ERAS.index(DmEra.shown(card.era, false))
+    def era = Card::ERA_GROUPS.values.index { |eras| eras.include?(card.era) }
     def card? = true
     def monster? = kind == "Monster"
     def support? = !monster?

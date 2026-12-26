@@ -128,7 +128,7 @@ module Decks
 
     def family_fusions
       family = allowed.select { |traits| @theme.follows(traits) >= Theme::LINKED && traits.monster? && !traits.extra? }
-      @theme.candidates.select { |traits| traits.needs_fusion_spell? && @theme.heart?(traits) && Materials.new(traits).in?(family) }
+      @theme.candidates.select { |traits| traits.needs_fusion_spell? && @theme.heart?(traits) && traits.parts.in?(family) }
     end
 
     def pool = @pool ||= strongest.uniq | start.keys

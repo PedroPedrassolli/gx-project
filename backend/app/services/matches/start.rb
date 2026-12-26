@@ -25,10 +25,10 @@ module Matches
 
     private
 
-    def ready?(players) = @room.waiting? && players.size == @room.seats && players.all? { |player| player.ready && player.deck_id }
+    def ready?(players) = @room.waiting? && players.size == @room.seats && players.all?(&:ready)
 
     def decks_still_valid?(players, decks)
-      invalid = players.select { |player| @room.deck_errors(decks.fetch(player.deck_id)).any? }
+      invalid = players.reject { |player| decks[player.deck_id]&.then { |deck| @room.deck_errors(deck).empty? } }
       invalid.each { |player| player.update!(ready: false) }
       invalid.empty?
     end

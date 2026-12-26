@@ -22,7 +22,7 @@ class Shop::AvailabilityTest < ActiveSupport::TestCase
     assert check(pack, packs: { "Pack A" => { owned: 2, cards: 4 } })[:available]
 
     total = { "regra" => "porcentagem_do_total", "porcentagem" => 60 }
-    assert_equal [ "Tenha 60% de todas as cartas do jogo (você tem 30%).", 50 ], check(total).values_at(:hint, :progress)
+    assert_equal [ "Tenha 60% de todas as cartas de DM e GX (você tem 30%).", 50 ], check(total).values_at(:hint, :progress)
   end
 
   it "todos os desafios: os que dá para concluir, com quantos o jogador já tem" do
@@ -53,7 +53,7 @@ class Shop::AvailabilityTest < ActiveSupport::TestCase
   it "qualquer uma das regras libera, e a dica junta as que faltam" do
     any = { "regra" => "qualquer", "regras" => [ { "regra" => "porcentagem_do_total", "porcentagem" => 90 }, { "regra" => "todos_os_desafios" },
                                                 { "regra" => "nivel", "nivel" => 50 } ] }
-    assert_equal "Tenha 90% de todas as cartas do jogo (você tem 30%), ou conclua todos os desafios (você tem 7 de 101), ou chegue ao nível 50.",
+    assert_equal "Tenha 90% de todas as cartas de DM e GX (você tem 30%), ou conclua todos os desafios (você tem 7 de 101), ou chegue ao nível 50.",
                  check(any)[:hint]
     assert_equal 33, check(any)[:progress]
     assert check(any, level: 50)[:available]

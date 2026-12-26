@@ -101,7 +101,7 @@ module Decks
     def asked(seed) = seed.codes.any? ? HELPS : ASKED
 
     def together?(seed, traits)
-      (@fusions ||= {})[seed] ||= @stock.playable.select(&:extra?).map { |extra| Materials.new(extra) }.select { |materials| materials.cites?(seed) }
+      (@fusions ||= {})[seed] ||= @stock.playable.select(&:extra?).map(&:parts).select { |materials| materials.cites?(seed) }
       @fusions[seed].any? { |materials| materials.names?(traits) }
     end
 

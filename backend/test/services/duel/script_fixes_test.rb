@@ -6,6 +6,9 @@ class Duel::ScriptFixesTest < ActiveSupport::TestCase
   SEPHYLON = 8_967_776
   PYRO_CLOCK = 1_082_946
   FRANKENDERP = 27_995_943
+  DOUBLE_SPELL = 24_096_228
+  ATTRIBUTE_BOMB = 100_000_197
+  DOBLE_PASSE = 79_997_591
   PENDULUM_SORCERER = 47_075_569
   SPLENDID_VENUS = 5_645_210
   SWORDS_OF_REVEALING_LIGHT = 72_302_403
@@ -13,10 +16,12 @@ class Duel::ScriptFixesTest < ActiveSupport::TestCase
   DD_CROW = 24_508_238
   MYSTICAL_SPACE_TYPHOON = 5_318_639
   JAR_OF_GREED = 83_968_380
+  POT_OF_GREED = 55_144_522
   HAND = Duel::Query::HAND
   MZONE = Duel::Query::MONSTERS
   SZONE = Duel::Query::SPELLS
   GRAVE = Duel::Query::GRAVE
+  LIGHT = 0x10
   UP = DuelPuzzle::FACE_UP_ATTACK
   DOWN = DuelPuzzle::FACE_DOWN_DEFENSE
   LISTS = { "activate" => :activatable, "summon" => :summonable }.freeze
@@ -42,8 +47,9 @@ class Duel::ScriptFixesTest < ActiveSupport::TestCase
       command, code, location = actions.shift
       { command:, index: prompt[LISTS.fetch(command)].index { |card| card.values_at(:code, :location) == [ code, location ] } }
     when :select_chain then { index: (prompt[:chains].pluck(:code).index(response) if actions.empty?) || -1 }
-    when :select_card then { indexes: [ prompt[:cards].pluck(:code).index(target) ] }
+    when :select_card then { indexes: [ Array(target).filter_map { |code| prompt[:cards].pluck(:code).index(code) }.first ] }
     when :select_effectyn then { yes: true }
+    when :announce_attrib then { mask: LIGHT }
     end
   end
 
@@ -88,5 +94,36 @@ class Duel::ScriptFixesTest < ActiveSupport::TestCase
 
     assert_equal 2, resolved
     assert_empty puzzle.query_location(0, Duel::Query::DECK)
+  end
+
+  it "a Double Spell copia a Pot of Greed sem se perder na outra Double Spell do Cemitério do oponente" do
+    grave = [ DOUBLE_SPELL, POT_OF_GREED ].map { |code| [ 1, code, GRAVE, 0, UP ] }
+    puzzle = DuelPuzzle.new(in_hand(DOUBLE_SPELL, SWORDS_OF_REVEALING_LIGHT) + grave).start
+    _, resolved = play(puzzle, [ [ "activate", DOUBLE_SPELL, HAND ] ], response: nil, target: [ SWORDS_OF_REVEALING_LIGHT, POT_OF_GREED ])
+
+    assert_equal 1, resolved
+    assert_equal [ DuelPuzzle::FILLER ] * (5 + 1 + 2), puzzle.query_location(0, HAND).pluck(:code)
+  end
+
+  it "a Attribute Bomb não faz nada se é destruída antes de equipar" do
+    cards = in_hand(ATTRIBUTE_BOMB, MYSTICAL_SPACE_TYPHOON) + [ [ 0, SPLENDID_VENUS, MZONE, 0, UP ] ]
+    puzzle = DuelPuzzle.new(cards).start
+    _, resolved = play(puzzle, [ [ "activate", ATTRIBUTE_BOMB, HAND ] ], response: MYSTICAL_SPACE_TYPHOON, target: [ ATTRIBUTE_BOMB, SPLENDID_VENUS ])
+
+    assert_equal 2, resolved
+    assert_empty puzzle.query_location(0, SZONE).compact
+  end
+
+  it "a segunda Doble Passe da corrente não faz nada, porque o ataque já virou direto" do
+    puzzle = DuelPuzzle.new([ [ 1, PENDULUM_SORCERER, MZONE, 0, UP ], [ 0, PENDULUM_SORCERER, MZONE, 0, UP ],
+                              *[ 0, 1 ].map { |sequence| [ 0, DOBLE_PASSE, SZONE, sequence, DOWN ] } ]).start
+    puzzle.choose(puzzle.next_prompt, command: "end")
+    puzzle.choose(puzzle.next_prompt, command: "battle")
+    puzzle.choose(puzzle.next_prompt, command: "attack", index: 0)
+    puzzle.choose(puzzle.next_prompt, indexes: [ 0 ])
+    2.times { puzzle.choose(puzzle.next_prompt, index: 0) }
+
+    assert_equal :select_battlecmd, puzzle.next_prompt[:type]
+    assert_equal [ 8000 - 1500, 8000 - 1500 ], puzzle.query_field.pluck(:lp)
   end
 end

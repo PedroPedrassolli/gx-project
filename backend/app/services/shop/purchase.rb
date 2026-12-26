@@ -37,7 +37,7 @@ module Shop
     end
 
     def draw_packs(rng)
-      by_rarity = @pack.pack_cards.shown_to(@user).pluck(:rarity, :card_id).group_by(&:first).transform_values { |rows| rows.map(&:last) }
+      by_rarity = @pack.pack_cards.pluck(:rarity, :card_id).group_by(&:first).transform_values { |rows| rows.map(&:last) }
       owned = @user.collection_cards.where(card_id: by_rarity.values.flatten).pluck(:card_id).to_set
       streak = Pity.streaks(@user, [ @pack.id ]).fetch(@pack.id, 0)
       Array.new(@count) do

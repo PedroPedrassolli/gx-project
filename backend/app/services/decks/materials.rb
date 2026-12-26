@@ -25,14 +25,7 @@ module Decks
       @parts = self.class.parts(target.materials)
     end
 
-    def choices
-      return [] if @target.materials.match?(ANY) || @parts.any?(&:extra?)
-      return levels if @target.type?("Synchro")
-      return @target.purpose.choices if @parts.empty?
-
-      [ [ *@parts, *key ] ]
-    end
-
+    def choices = @choices ||= all_choices
     def without_spell = choices.map { |requests| requests.grep(Request) }
     def fused_by?(spell) = key.any? { |request| request.met_by?(spell) }
     def in?(monsters) = @parts.any? && @parts.all? { |part| monsters.any? { |traits| material?(part, traits) } }
@@ -45,9 +38,19 @@ module Decks
 
     private
 
+    def all_choices
+      return [] if @target.materials.match?(ANY) || @parts.any?(&:extra?)
+      return levels if @target.type?("Synchro")
+      return @target.purpose.choices if @parts.empty?
+
+      [ [ *@parts, *key ] ]
+    end
+
     def material?(part, traits) = traits.monster? && part.met_by?(traits)
 
-    def key
+    def key = @key ||= summoner
+
+    def summoner
       return [ Request.new("\"#{@target.summoned_by}\"") ] if @target.summoned_by
 
       @target.needs_fusion_spell? ? [ Spell.new(@target, @parts.sum(&:amount)) ] : []

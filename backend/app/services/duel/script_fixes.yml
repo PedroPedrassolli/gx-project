@@ -18,3 +18,26 @@ c27995943.lua:
   carta: "Dr. Frankenderp"
   antes_de: "local b1=g:GetFirst():IsAbleToHand()"
   inclui: "if #g==0 then return end"
+c24096228.lua:
+  carta: "Double Spell"
+  antes_de: "function s.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)"
+  inclui: >-
+    for _,name in ipairs({"filter1","filter2"}) do
+    local filter=s[name]
+    s[name]=function(c,e,tp,...)
+    if not c:IsCode(id) then return filter(c,e,tp,...) end
+    return Duel.IsExistingMatchingCard(function(tc,...) return not tc:IsCode(id) and filter(tc,...) end,tp,0,LOCATION_GRAVE,1,nil,e,tp,...)
+    end
+    end
+c100000197.lua:
+  carta: "Attribute Bomb"
+  antes_de: "local rc=ec:GetReasonCard()"
+  inclui: "if not ec then return false end"
+c79997591.lua:
+  carta: "Doble Passe"
+  antes_de: "if not (bt:IsRelateToBattle()"
+  inclui: "if not bt then return end"
+c86100785.lua:
+  carta: "Zone Eater"
+  antes_de: "e3:SetCountLimit(1)"
+  inclui: "e3:SetCondition(function() return #g>0 end)"

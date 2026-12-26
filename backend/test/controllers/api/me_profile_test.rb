@@ -28,7 +28,7 @@ class Api::MeProfileTest < ActionDispatch::IntegrationTest
     assert_equal({ "earned" => 0, "from" => 0, "to" => 1_200 }, data["next_level"])
     assert_equal({ "player" => { "wins" => 0, "losses" => 0, "draws" => 0 }, "character" => { "wins" => 0, "losses" => 0, "draws" => 0 },
                    "surrenders" => 0, "streak" => 0, "best_streak" => 0 }, data["record"])
-    assert_equal [ 0, 30, [] ], data["characters"].values_at("beaten", "total", "cards")
+    assert_equal [ 0, 82, [] ], data["characters"].values_at("beaten", "total", "cards")
     assert_equal({ "done" => 0, "total" => Economy::Challenges::SHOWN.size }, data["challenges"])
     assert_equal [ 0, 0 ], [ data.dig("collection", "owned"), data["decks"] ]
     assert_equal [ [ "red", "Dormitório vermelho", true ], [ "yellow", "Dormitório amarelo", true ], [ "blue", "Dormitório azul", true ] ],

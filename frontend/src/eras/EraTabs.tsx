@@ -1,5 +1,4 @@
-import type { EraId, Eras } from "./eras.ts";
-import { useEras } from "./useEras.ts";
+import { ERAS, type Era, type EraId } from "./eras.ts";
 
 const ALL = { id: "", name: "Todas", short: "Todas" } as const;
 
@@ -9,19 +8,18 @@ type Props = {
   notes?: Record<string, string>;
   label?: string;
   all?: boolean;
-  eras?: Eras;
+  eras?: readonly Era[];
 };
 
-export function EraTabs({ value, onChange, notes, label = "Época", all = !notes, eras }: Props) {
-  const seen = useEras();
-  const list = eras ?? seen;
+export function EraTabs(props: Props) {
+  const { value, onChange, notes, label = "Época", all = !notes, eras = ERAS } = props;
   return (
     <div
       className={notes ? "segmented era-tabs with-notes" : "segmented era-tabs"}
       role="group"
       aria-label={label}
     >
-      {(all ? [ALL, ...list] : list).map((era) => (
+      {(all ? [ALL, ...eras] : eras).map((era) => (
         <button
           key={era.id}
           type="button"

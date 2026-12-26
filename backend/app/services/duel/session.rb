@@ -74,7 +74,7 @@ module Duel
     def keep(engine, messages)
       win = messages.index { |message| message.type == MessageParser::WIN }
       @finished = !win.nil?
-      @finished ? engine.close : @cache.put(@id, @version, engine)
+      @cache.put(@id, @version, engine)
       win ? messages[..win] : messages
     end
   end
