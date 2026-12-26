@@ -203,4 +203,11 @@ class Api::DecksControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     _(response.parsed_body["error"]["message"]).must_equal "Você chegou ao limite de 50 decks."
   end
+
+  it "confere o limite de decks com o jogador travado, para pedidos ao mesmo tempo não passarem de 50" do
+    locked = /FROM "users".*FOR UPDATE/
+
+    assert_queries_match(locked) { post api_decks_path, params: { name: "Novo", cards: [] }, as: :json }
+    assert_queries_match(locked) { post import_api_decks_path, params: { kind: "text", content: "1 Armed Ninja" }, as: :json }
+  end
 end
