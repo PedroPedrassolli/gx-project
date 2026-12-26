@@ -5,6 +5,7 @@ class Bots::TurnRunTest < ActiveSupport::TestCase
   MYSTIC_TOMATO = 83_011_277
   POLYMERIZATION = 24_094_653
   DIVINE_WRATH = 49_010_598
+  ZONE_EATER = 86_100_785
   SPELLS = Duel::Query::SPELLS
   HAND = Duel::Query::HAND
   MZONE = Duel::Query::MONSTERS
@@ -98,5 +99,17 @@ class Bots::TurnRunTest < ActiveSupport::TestCase
     Bots::Player.any_instance.stubs(:choose).returns({ command: "voar" })
 
     run_turn([]) { |result, engine| assert_equal [ [], Bots::TableScore.call(engine, 1) ], [ result.steps, result.score ] }
+  end
+
+  it "se a engine recusa a primeira resposta, tenta outra e segue o ensaio" do
+    Bots::TrialPlayer.any_instance.stubs(:choose).returns({ command: "summon", index: 9 }, { command: "end" })
+
+    run_turn([]) { |result, _engine| assert_equal %w[end], commands(result) }
+  end
+
+  it "a Zone Eater virada do oponente, que no ensaio é uma carta desconhecida, não dá erro no fim do turno" do
+    Duel::Engine.any_instance.expects(:record_error).never
+
+    run_turn([ [ 0, ZONE_EATER, MZONE, 0, DOWN ] ]) { |result, _engine| assert_equal %w[end], commands(result) }
   end
 end
