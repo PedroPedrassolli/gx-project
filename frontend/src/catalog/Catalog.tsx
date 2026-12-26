@@ -11,6 +11,7 @@ import { currentQuery, filtersFromQuery, filtersQuery, replaceQuery } from "./qu
 import { BusyButton } from "../BusyButton.tsx";
 import { useSession } from "../account/api.ts";
 import { useCollection } from "../collection/api.ts";
+import { count } from "../format.ts";
 import { OwnedCopies } from "./OwnedCopies.tsx";
 
 const PAGE = 60;
@@ -107,9 +108,7 @@ export function Catalog() {
         )}
         <section className="results" aria-label="Cartas">
           <p role="status">
-            {catalog.data
-              ? `${results.length} ${results.length === 1 ? "carta" : "cartas"}`
-              : "Carregando as cartas…"}
+            {catalog.data ? count(results.length, "carta", "cartas") : "Carregando as cartas…"}
           </p>
           {catalog.data && results.length === 0 && (
             <p className="muted">

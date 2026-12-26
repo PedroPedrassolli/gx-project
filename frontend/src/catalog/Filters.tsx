@@ -14,6 +14,7 @@ import { EraTabs } from "../eras/EraTabs.tsx";
 import { Choices } from "./Choices.tsx";
 import { Field } from "./Field.tsx";
 import { PackField } from "./PackField.tsx";
+import { count } from "../format.ts";
 
 const numbers = (from: number, to: number) =>
   Object.fromEntries(Array.from({ length: to - from + 1 }, (_, i) => [from + i, String(from + i)]));
@@ -79,7 +80,7 @@ export function CatalogFilters(props: Props) {
   const { filters, onChange } = props;
   const sheet = useRef<HTMLDialogElement>(null);
   const sheetTitle = useId();
-  const count = moreCount(filters, props.pack);
+  const active = moreCount(filters, props.pack);
   return (
     <form
       className="filters"
@@ -121,7 +122,7 @@ export function CatalogFilters(props: Props) {
             <path d="M3 5h18l-7 8v6l-4 2v-8z" />
           </svg>
           Filtros
-          {count > 0 && <span className="filter-count">{count}</span>}
+          {active > 0 && <span className="filter-count">{active}</span>}
         </button>
       </div>
       <div className="filter-chips">
@@ -180,7 +181,7 @@ export function CatalogFilters(props: Props) {
           <button type="button" className="cta" onClick={() => sheet.current?.close()}>
             {props.results === undefined
               ? "Ver as cartas"
-              : `Ver ${props.results} ${props.results === 1 ? "carta" : "cartas"}`}
+              : `Ver ${count(props.results, "carta", "cartas")}`}
           </button>
         </p>
       </dialog>

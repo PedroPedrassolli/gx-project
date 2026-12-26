@@ -92,6 +92,7 @@ h3 {
   font-family: var(--font-title);
   font-weight: 600;
   letter-spacing: 0.005em;
+  overflow-wrap: anywhere;
   text-wrap: balance;
 }
 
@@ -678,6 +679,7 @@ progress::-moz-progress-bar {
   font-family: var(--font-text);
   font-weight: 700;
   letter-spacing: 0.01em;
+  text-align: center;
   text-decoration: none;
 }
 
@@ -723,6 +725,7 @@ progress::-moz-progress-bar {
 .search-field {
   position: relative;
   flex: 1;
+  min-width: 0;
 }
 
 .search-field svg,
@@ -891,6 +894,7 @@ progress::-moz-progress-bar {
 
   position: relative;
   display: inline-flex;
+  align-items: center;
   margin: 0 0.4rem 0.4rem 0;
   padding: 0.15rem clamp(0.5rem, 2.5vw, 0.85rem);
   border: 1px solid var(--color-field-border);
@@ -1009,6 +1013,12 @@ button[aria-busy="true"] {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
   gap: 0.75rem 1rem;
+
+  > .choice {
+    justify-content: center;
+    margin: 0;
+    text-align: center;
+  }
 }
 
 :is(input, select, button):focus-visible {
@@ -1573,6 +1583,7 @@ button[aria-busy="true"] {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  min-width: 0;
   margin-left: auto;
   white-space: nowrap;
 }
@@ -1600,6 +1611,7 @@ button[aria-busy="true"] {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
+  min-width: 0;
   color: var(--color-text);
   font-weight: 600;
   text-decoration: none;
@@ -1611,6 +1623,7 @@ button[aria-busy="true"] {
 
   display: grid;
   place-items: center;
+  flex: none;
   width: 2.25rem;
   height: 2.25rem;
   border: 2px solid transparent;
@@ -1623,13 +1636,15 @@ button[aria-busy="true"] {
 }
 
 .nickname {
+  overflow: hidden;
+  text-overflow: ellipsis;
+
   @media (width < 80rem) {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
-    white-space: nowrap;
   }
 }
 
@@ -1999,6 +2014,10 @@ input[type="file"]::file-selector-button {
   gap: 0.5rem 0.75rem;
   align-items: center;
   margin: 0.75rem 0 0;
+
+  + .hint {
+    margin-top: 0.75rem;
+  }
 }
 
 .seats {
@@ -2115,6 +2134,7 @@ input[type="file"]::file-selector-button {
 
 .seat.empty {
   grid-template-columns: 1fr;
+  place-content: center;
   place-items: center;
   border-style: dashed;
   color: var(--color-muted);
@@ -2955,11 +2975,19 @@ dialog {
   overflow-x: auto;
   scrollbar-width: none;
 
+  &:has(> :nth-child(5)) {
+    @media (40rem <= width < 60rem) {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
   :is(button, a) {
     display: inline-flex;
     flex: none;
     gap: 0.45rem;
     align-items: baseline;
+    justify-content: center;
     min-height: 2.75rem;
     padding: 0.6rem 1rem;
     border: 1px solid var(--color-border);
@@ -3001,9 +3029,34 @@ dialog {
   padding: 0;
   list-style: none;
 
+  @media (width < 36rem) {
+    > :last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+
+      .character-art {
+        --art-ratio: 2;
+        --art-top: -57%;
+      }
+    }
+  }
+
   @media (width >= 36rem) {
     grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
     gap: 1rem;
+
+    &:has(> :nth-child(4):last-child) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (width >= 60rem) {
+    &:has(> :nth-child(4):last-child) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    &:has(> :nth-child(5):last-child) {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
   }
 }
 
@@ -3248,6 +3301,10 @@ dialog {
   padding: 1rem 1rem 0.75rem;
   overflow: hidden;
   border-radius: var(--radius) var(--radius) 0 0;
+
+  @media (height < 30rem) {
+    min-height: 5rem;
+  }
 
   &::before {
     position: absolute;
@@ -4093,6 +4150,7 @@ button.picker-close {
     display: grid;
     gap: 0.4rem;
     justify-items: center;
+    align-content: start;
     width: 100%;
     min-height: 2.75rem;
     padding: 0.6rem 0.4rem;
@@ -4282,6 +4340,7 @@ button.picker-close {
   display: inline-flex;
   gap: 0.5rem;
   align-items: center;
+  justify-content: center;
 
   .sleeve-preview {
     width: 1.1rem;
@@ -4309,11 +4368,16 @@ button.picker-close {
 
 .sleeve-options {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem 0.25rem;
   margin: 0;
   padding: 0;
   list-style: none;
+
+  @media (width >= 40rem) {
+    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+    gap: 0.75rem;
+  }
 
   label {
     display: grid;

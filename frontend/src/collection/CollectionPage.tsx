@@ -22,6 +22,7 @@ import { useEraName } from "../eras/useEras.ts";
 import { CollectionHead } from "./CollectionHead.tsx";
 import { CollectionLoading } from "./CollectionLoading.tsx";
 import { OpenPack } from "./OpenPack.tsx";
+import { count } from "../format.ts";
 import { percentText } from "./progressText.ts";
 import { SHOWN, shownFromQuery, type Shown } from "./shown.ts";
 import "./collection.css";
@@ -162,7 +163,7 @@ function Collection() {
         <section className="results" aria-label="Cartas da coleção">
           <p role="status">
             {collection.data && catalog.data
-              ? `${results.length} ${results.length === 1 ? "carta" : "cartas"}`
+              ? count(results.length, "carta", "cartas")
               : "Carregando a coleção…"}
           </p>
           <ul className="card-grid">

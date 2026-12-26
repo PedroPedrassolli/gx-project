@@ -136,8 +136,8 @@
   }
 }
 
-.secret-code {
-  max-width: 24rem;
+.secret-code .actions > button {
+  text-align: center;
 }
 
 .code-typed {
@@ -558,6 +558,7 @@
   border: 0;
   background: #07090f;
   color: var(--color-text);
+  overflow: hidden auto;
   overscroll-behavior: contain;
 }
 
@@ -866,8 +867,16 @@
 
   ol {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.5rem;
+
+    @media (width >= 40rem) {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+
+  ol button {
+    width: 100%;
   }
 }
 
