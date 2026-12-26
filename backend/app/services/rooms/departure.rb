@@ -15,6 +15,11 @@ module Rooms
       end
     end
 
+    def self.leave(user)
+      player = user.reload_room_player
+      call(player) if player&.room&.waiting?
+    end
+
     def self.of(user, replace:)
       player = user.room_player
       return unless player

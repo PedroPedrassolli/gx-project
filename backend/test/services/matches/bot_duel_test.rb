@@ -2,6 +2,7 @@ require "test_helper"
 
 class Matches::BotDuelTest < ActiveSupport::TestCase
   MAX_RESPONSES = 3000
+  PARTS = 8
   SEEDS = Rails.root.join("db/seeds/jogo")
   CARDS = YAML.safe_load_file(SEEDS.join("cartas.yml")).index_by { |card| card["nome"] }
   NEW_CARDS = GameData::Pool.new_cards(SEEDS).to_h { |card| [ card["nome"], card["passcode"] ] }
@@ -70,10 +71,12 @@ class Matches::BotDuelTest < ActiveSupport::TestCase
     assert_operator wins, :>=, 5, "o computador venceu só #{wins} de 6"
   end
 
-  it "termina o duelo com o deck de cada personagem, sem desistir e com um ensaio só por turno" do
-    Bots::Rehearsal.any_instance.stubs(:late?).returns(true)
-    Characters::Roster.all.each_with_index do |character, index|
-      play(100 + index, character: character.id, bot_team: index % 2)
+  PARTS.times do |part|
+    it "termina o duelo com o deck de cada personagem, sem desistir e com um ensaio só por turno (#{part + 1} de #{PARTS})" do
+      Bots::Rehearsal.any_instance.stubs(:late?).returns(true)
+      Characters::Roster.all.each_with_index do |character, index|
+        play(100 + index, character: character.id, bot_team: index % 2) if index % PARTS == part
+      end
     end
   end
 

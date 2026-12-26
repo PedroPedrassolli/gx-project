@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-script="$(cd "$(dirname "$0")" && pwd)/dependabot-queue.sh"
+script="$(cd "$(dirname "$0")" && pwd)/merge-queue.sh"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/bin"
@@ -35,18 +35,18 @@ FAKE
 chmod +x "$work/bin/gh"
 
 pr() {
-  local number=$1 behind=$2 ci=$3 author=${4:-dependabot[bot]} label=${5:-} draft=${6:-false}
+  local number=$1 behind=$2 ci=$3 label=${4:-} draft=${5:-false} repo=${6:-dono/repo}
   local runs="[{\"status\":\"completed\",\"conclusion\":\"$ci\"}]"
   [ "$ci" != "running" ] || runs='[{"status":"in_progress","conclusion":null}]'
   [ "$ci" != "none" ] || runs='[]'
   [ "$ci" != "waiting-approval" ] ||
     runs='[{"status":"completed","conclusion":"action_required"},{"status":"in_progress","conclusion":null}]'
   jq -n --argjson number "$number" --argjson behind "$behind" --argjson runs "$runs" \
-    --arg author "$author" --arg label "$label" --argjson draft "$draft" '{
+    --arg label "$label" --argjson draft "$draft" --arg repo "$repo" '{
       number: $number, behind: $behind, ci: $runs, draft: $draft,
-      user: {login: $author},
       labels: [$label | select(. != "") | {name: .}],
-      head: {ref: "b\($number)", sha: "sha\($number)"}}'
+      base: {repo: {full_name: "dono/repo"}},
+      head: {ref: "b\($number)", sha: "sha\($number)", repo: {full_name: $repo}}}'
 }
 
 check() {
@@ -59,7 +59,7 @@ check() {
   if [ "$calls" = "$expected" ]; then
     echo "ok: $name"
   else
-    echo "::error title=Fila do Dependabot::$name: esperava \"$expected\", veio \"$calls\""
+    echo "::error title=Fila do merge::$name: esperava \"$expected\", veio \"$calls\""
     cat "$work/output"
     touch "$work/failed"
   fi
@@ -85,8 +85,8 @@ check "sem PR aberto, não faz nada" "" < /dev/null
 { pr 7 1 none; pr 8 0 success; } |
   check "não mexe em PR sem CI nem em PR pronto para entrar" ""
 
-{ pr 6 1 success PedroPedrassolli; pr 7 1 success "dependabot[bot]" segurar; pr 8 1 success "dependabot[bot]" "" true; } |
-  check "ignora PR de gente, com o rótulo segurar e em rascunho" ""
+{ pr 6 1 success "" false outra/repo; pr 7 1 success segurar; pr 8 1 success "" true; } |
+  check "ignora PR de fork, com o rótulo segurar e em rascunho" ""
 
 { pr 7 1 success; pr 8 1 success; } |
   CONFLICT=b7 check "com conflito, passa para o próximo" "main -> b7;main -> b8;ci b8"
