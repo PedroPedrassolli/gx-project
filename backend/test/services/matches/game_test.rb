@@ -21,7 +21,7 @@ class Matches::GameTest < ActiveSupport::TestCase
 
   it "passa sozinho pelas cadeias sem opção e grava essas respostas" do
     assert_operator match.responses.count, :>, 0
-    assert(match.responses.all? { |response| response.bytes == Matches::Game::PASS })
+    assert(match.responses.all? { |response| response.bytes == Matches::ChainRules::PASS })
   end
 
   PANTHER_WARRIOR = 42_035_044
@@ -46,13 +46,13 @@ class Matches::GameTest < ActiveSupport::TestCase
     match.players.create!(team: 1, seat: 1, chain_mode: "always", deck: { main: [ CHAMBERLAIN ] * 40, extra: [] })
     game = Matches::Game.new(match)
 
-    assert_equal Matches::Game::PASS, game.send(:automatic, chain_prompt(0, spe_count: 0))
+    assert_equal Matches::ChainRules::PASS, game.send(:automatic, chain_prompt(0, spe_count: 0))
     assert_nil game.send(:automatic, chain_prompt(0, spe_count: 1))
     assert_nil game.send(:automatic, chain_prompt(0, spe_count: 1, forced: true, chains: [ { code: 1 }, { code: 2 } ]))
     assert_nil game.send(:automatic, chain_prompt(1, spe_count: 0))
     assert_nil game.send(:automatic, chain_prompt(1, spe_count: 0, chains: []))
     match.players.find { |player| player.team == 1 }.update!(chain_mode: "never")
-    assert_equal Matches::Game::PASS, game.send(:automatic, chain_prompt(1, spe_count: 1))
+    assert_equal Matches::ChainRules::PASS, game.send(:automatic, chain_prompt(1, spe_count: 1))
     assert_nil game.send(:automatic, chain_prompt(1, spe_count: 1, forced: true, chains: [ { code: 1 }, { code: 2 } ]))
   end
 
@@ -90,14 +90,14 @@ class Matches::GameTest < ActiveSupport::TestCase
     prompt = end_phase(puzzle)
 
     assert_equal [ :select_chain, true, 0, [ SATELLITE_CANNON ] ], shape(prompt)
-    assert_equal Matches::Game::FIRST, chain_game.send(:automatic, prompt)
-    assert_equal Matches::Game::FIRST, chain_game(choose_order: true).send(:automatic, prompt)
+    assert_equal Matches::ChainRules::FIRST, chain_game.send(:automatic, prompt)
+    assert_equal Matches::ChainRules::FIRST, chain_game(choose_order: true).send(:automatic, prompt)
   end
 
   it "dois gatilhos obrigatórios ao mesmo tempo ficam na ordem da engine, a menos que o jogador escolha" do
-    prompt = chain_prompt(1, spe_count: Matches::Game::OPTIONAL_TRIGGERS, forced: true, chains: [ { code: 1 }, { code: 1 } ])
+    prompt = chain_prompt(1, spe_count: Matches::ChainRules::OPTIONAL_TRIGGERS, forced: true, chains: [ { code: 1 }, { code: 1 } ])
 
-    assert_equal Matches::Game::FIRST, chain_game.send(:automatic, prompt)
+    assert_equal Matches::ChainRules::FIRST, chain_game.send(:automatic, prompt)
     assert_nil chain_game(choose_order: true).send(:automatic, prompt)
   end
 
@@ -123,7 +123,7 @@ class Matches::GameTest < ActiveSupport::TestCase
     2.times { |team| match.players.create!(team:, seat: team, deck: { main: [ CHAMBERLAIN ] * 40, extra: [] }) }
     game = Matches::Game.new(match)
 
-    assert_equal Matches::Game::PASS, game.send(:automatic, chain_prompt(0, spe_count: 1))
+    assert_equal Matches::ChainRules::PASS, game.send(:automatic, chain_prompt(0, spe_count: 1))
     assert_nil game.send(:automatic, chain_prompt(1, spe_count: 1))
     match.players.find { |player| player.team == 0 }.update!(self_chain: true)
     assert_nil game.send(:automatic, chain_prompt(0, spe_count: 1))
@@ -135,7 +135,7 @@ class Matches::GameTest < ActiveSupport::TestCase
     match = Match.create!(mode: "1x1", banlist: true, destiny_draw: false, seed: [ 1, 2, 3, 4 ], started_at: Time.current,
                           chain: [ { code: SHINING_ANGEL, controller: 0, location: 0x10, sequence: 0 } ])
     2.times { |team| match.players.create!(team:, seat: team, deck: { main: [ CHAMBERLAIN ] * 40, extra: [] }) }
-    second = chain_prompt(0, spe_count: Matches::Game::OPTIONAL_TRIGGERS, chains: [ { code: SHINING_ANGEL } ])
+    second = chain_prompt(0, spe_count: Matches::ChainRules::OPTIONAL_TRIGGERS, chains: [ { code: SHINING_ANGEL } ])
 
     assert_nil Matches::Game.new(match).send(:automatic, second)
   end
@@ -158,7 +158,7 @@ class Matches::GameTest < ActiveSupport::TestCase
     game = Matches::Game.new(match)
 
     assert_nil game.send(:automatic, chain_prompt(1, spe_count: 0))
-    assert_equal Matches::Game::PASS, game.send(:automatic, chain_prompt(1, spe_count: 0, chains: []))
+    assert_equal Matches::ChainRules::PASS, game.send(:automatic, chain_prompt(1, spe_count: 0, chains: []))
   end
 
   def chamberlain_match(**times)
@@ -354,12 +354,15 @@ class Matches::GameTest < ActiveSupport::TestCase
     assert_equal [ "waiting", [ false, false ] ], [ room.reload.status, room.players.pluck(:ready) ]
   end
 
-  it "passou do limite do duelo: ganha quem tem mais PV, e PV iguais dão empate" do
-    match.update!(deadline_at: 2.hours.from_now)
-    travel_to(match.started_at + 60.minutes + 1.second) do
-      assert Matches::Game.new(match).expire!
+  { [ 8000, 8000 ] => nil, [ 3000, 2900 ] => 0, [ 100, 8000 ] => 1 }.each do |lp, winner|
+    it "passou do limite do duelo com #{lp.join(" x ")} de PV: #{winner ? "ganha o time #{winner}" : "empate"}" do
+      match.update!(deadline_at: 2.hours.from_now)
+      Duel::Engine.any_instance.stubs(:query_field).returns(lp.map { |points| { lp: points } })
+      travel_to(match.started_at + 60.minutes + 1.second) do
+        assert Matches::Game.new(match).expire!
+      end
+      assert_equal [ "finished", winner, "time_limit" ], [ match.reload.status, match.winner_team, match.finish_reason ]
     end
-    assert_equal [ "finished", nil, "time_limit" ], [ match.reload.status, match.winner_team, match.finish_reason ]
   end
 
   it "o tempo que o dono da sala escolheu vale: 30 s por decisão e banco de 2 min no turno" do
@@ -419,10 +422,10 @@ class Matches::GameTest < ActiveSupport::TestCase
     assert_equal first[:sides][0][:hand].size, second[:sides][0][:hand].count { |card| card[:hidden] }
   end
 
-  def bot_match(character: "chumley", deck: [ CHAMBERLAIN ] * 40)
+  def bot_match(character: "chumley", deck: [ CHAMBERLAIN ] * 40, bot_team: 0)
     match = Match.create!(mode: "1x1", banlist: false, destiny_draw: false, seed: [ 1, 2, 3, 4 ], started_at: Time.current)
-    match.players.create!(team: 0, seat: 0, character:, deck: { main: deck, extra: [] })
-    match.players.create!(team: 1, seat: 1, deck: { main: [ CHAMBERLAIN ] * 40, extra: [] })
+    decks = { bot_team => { character:, main: deck }, 1 - bot_team => { main: [ CHAMBERLAIN ] * 40 } }
+    decks.sort.each { |team, player| match.players.create!(team:, seat: team, character: player[:character], deck: { main: player[:main], extra: [] }) }
     match
   end
 
@@ -465,6 +468,18 @@ class Matches::GameTest < ActiveSupport::TestCase
     assert(types.none? { |step| (step - %w[phase turn]).empty? })
     assert_not_empty types.flatten & %w[summon set]
     assert_equal frames.pluck("step").sort, frames.pluck("step").uniq
+  end
+
+  it "quando o computador é o segundo, os quadros são da mesa de quem começou, e nenhum evento aparece em dois" do
+    duel = bot_match(bot_team: 1)
+    game = Matches::Game.new(duel)
+    game.start!
+    game.respond!(0, { command: "end" })
+    views = duel.reload.frames.pluck("view")
+    ids = views.flat_map { |view| view["events"].pluck("id") }
+
+    assert_equal [ 0 ], views.pluck("you").uniq
+    assert_equal ids.uniq, ids
   end
 
   it "a jogada seguinte do jogador troca os quadros pelos da resposta do computador, e a sala não guarda quadros" do
