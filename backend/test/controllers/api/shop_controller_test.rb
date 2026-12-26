@@ -29,21 +29,15 @@ class Api::ShopControllerTest < ActionDispatch::IntegrationTest
 
     data = response.parsed_body["data"]
     assert_equal [ 300, 1 ], data.values_at("balance", "level")
-    assert_equal({ "id" => pack_a.id, "name" => "Pack A", "price" => 50, "cards_per_pack" => 5, "available" => true, "hint" => nil,
+    assert_equal({ "id" => pack_a.id, "name" => "Pack A", "era" => "gx", "price" => 50, "cards_per_pack" => 5, "available" => true, "hint" => nil,
                    "progress" => nil, "new" => true, "card_count" => 2, "missing" => 2, "ultra_left" => 20 }, data["packs"].first.except("chances"))
     assert_nil data["packs"].second["ultra_left"]
     assert_equal [ false, "Chegue ao nível 10.", 10, false ], data["packs"].second.values_at("available", "hint", "progress", "new")
   end
 
-  it "com as novas eras abertas, a loja diz a época de cada pacote, abre o do personagem vencido e a dica fala das cartas de DM e GX" do
-    Pack.find_by!(name: "Pack B").update!(upcoming: true, era: "5ds", availability: { regra: "vitoria", personagem: "yusei" })
+  it "a loja diz a época de cada pacote, abre o do personagem vencido, e a dica fala das cartas de DM e GX" do
+    Pack.find_by!(name: "Pack B").update!(era: "5ds", availability: { regra: "vitoria", personagem: "yusei" })
     pack_a.update!(availability: { regra: "porcentagem_do_total", porcentagem: 60 })
-    get api_shop_path
-    assert_equal [ [ "Pack A", nil, "Tenha 60% de todas as cartas do jogo (você tem 0%)." ] ],
-                 response.parsed_body.dig("data", "packs").first(1).map { |pack| pack.values_at("name", "era", "hint") }
-    assert_not_includes response.parsed_body.dig("data", "packs").pluck("name"), "Pack B"
-
-    GameSetting.create!(key: "new_eras", value: { access: "everyone" })
     user.character_wins.create!(character: "yusei", wins: 1)
     get api_shop_path
 
@@ -207,9 +201,8 @@ class Api::ShopControllerTest < ActionDispatch::IntegrationTest
       assert_response :not_found
     end
 
-    it "com as novas eras abertas, a época do pedido vale na lista e na troca; a que não existe vira a primeira" do
-      GameSetting.create!(key: "new_eras", value: { access: "everyone" })
-      utopia = Card.create!(engine_code: 990, name: "Utopia", source_revision: 1, era: "zexal", upcoming: true)
+    it "a época do pedido vale na lista e na troca; a que não existe vira a primeira" do
+      utopia = Card.create!(engine_code: 990, name: "Utopia", source_revision: 1, era: "zexal")
       ConverterGroup.find_by!(amount: 10).cards << utopia
       group = ->(era) { get(converter_group_api_shop_path(10, era:)) && response.parsed_body.dig("data", "cards") }
 

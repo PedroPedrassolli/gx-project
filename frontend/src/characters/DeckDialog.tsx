@@ -100,7 +100,7 @@ export function DeckDialog(props: {
         <DeckPicker
           decks={decks}
           choice={choice}
-          factsOf={(each) => character.era && <DeckPrize deck={each} character={character} />}
+          factsOf={(each) => <DeckPrize deck={each} character={character} />}
         />
       )}
     </PickerDialog>

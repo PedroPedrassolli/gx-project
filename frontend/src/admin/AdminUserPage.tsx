@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useParams, Link } from "react-router";
+import { ApiError } from "../api.ts";
+import { LoadError } from "../LoadError.tsx";
 import { PageNotice } from "../PageNotice.tsx";
 import { ActionDialog } from "./ActionDialog.tsx";
 import { useAdminUser, type AdminUserDetail, userAction, finishMatch } from "./api.ts";
@@ -30,7 +32,7 @@ function UserDetail() {
   const client = useQueryClient();
   const [open, setOpen] = useState<Open>(null);
 
-  if (detail.isError) {
+  if (detail.error instanceof ApiError && detail.error.status === 404) {
     return (
       <PageNotice title="Admin">
         <p role="alert">Não achamos este jogador.</p>
@@ -43,7 +45,8 @@ function UserDetail() {
   if (!detail.data) {
     return (
       <PageNotice title="Admin">
-        <p role="status">Carregando o jogador…</p>
+        <LoadError what="o jogador" query={detail} />
+        {!detail.isError && <p role="status">Carregando o jogador…</p>}
       </PageNotice>
     );
   }

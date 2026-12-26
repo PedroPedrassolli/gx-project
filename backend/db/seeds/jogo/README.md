@@ -10,23 +10,22 @@ arquivos de nomes, frases e fichas em português são escritos à mão. As decis
 | `cartas.yml` | 3.499 cartas: nome atual, nome no jogo (quando mudou depois), passcode ou o número interno do jogo (versões do anime), o passcode da impressão posterior das cartas do anime, tipo, atributo, raça, nível, ATK, DEF, o texto em inglês e, quando a carta saiu em português, nome e texto em português, e a fonte | 1 |
 | `pacotes.yml` | 48 pacotes na ordem da loja: preço em DP, cartas por pacote, tamanho e cada carta com a raridade | 2 |
 | `disponibilidade.yml` | como cada pacote fica disponível (escrito à mão) | 2 |
-| `deck_inicial.yml` | deck principal, side e as 3 cartas marcadas como Destiny | 4 |
-| `decks_iniciais.yml` | o deck inicial de cada época (DM, GX, 5D's, ZEXAL e Arc-V): as cartas, a capa, as 3 Destiny, o que ele ensina e os três passos da tela de receber; escondido até a era DM abrir (escrito à mão; ADR 0009, item 10) | — |
+| `decks_iniciais.yml` | o deck inicial de cada época (DM, GX, 5D's, ZEXAL e Arc-V): as cartas, a capa, as 3 Destiny, o que ele ensina e os três passos da tela de receber (escrito à mão; ADR 0009, item 10) | 4 |
 | `conversor.yml` | grupos de 10 a 99 cartas | 5 |
 | `desafios.yml` | os 104 desafios, com o texto original em inglês | 6 |
 | `banlist.yml` | banlist padrão: a oficial do OCG de 1º de janeiro de 2017 e as 14 cartas que jogam com o texto antigo (na importação, cada carta passa a permitir as cópias que o personagem que mais a usa tem no `personagens.yml` ou no `novos_personagens.yml`; escrito à mão, ADR 0029) | 8 |
 | `extras.yml` | cartas que saem por DLC, num minigame e no reconhecimento de UMD | 1 |
 | `personagens.yml` | os personagens da F5 na ordem, com o deck de cada um, as trocas e a carta-símbolo (escrito à mão, a partir das listas da Yugipedia; ADR 0013) | — |
-| `novos_personagens.yml` | os 32 personagens do 5D's, do ZEXAL e do Arc-V, uma trilha por época, com o deck, o prêmio e a carta-símbolo de cada um; escondidos até a chave do admin abrir (escrito à mão; ADRs 0026 e 0027) | — |
-| `personagens_dm.yml` | os personagens da era DM, escondidos até a chave dela abrir; os decks deles só entram na conta da banlist quando a era está aberta para todos (escrito à mão; ADR 0030) | — |
+| `novos_personagens.yml` | os 32 personagens do 5D's, do ZEXAL e do Arc-V, uma trilha por época, com o deck, o prêmio e a carta-símbolo de cada um (escrito à mão; ADRs 0026 e 0027) | — |
+| `personagens_dm.yml` | os 20 rivais da era DM; as quatro lendas, que fecham a trilha dela, estão no `personagens.yml` (escrito à mão; ADR 0030) | — |
 | `traducoes.yml` | nossa tradução para o português dos 1.880 textos sem tradução oficial que possa aparecer (1.010 do jogo e 870 das novas eras), com o inglês traduzido ao lado (escrito à mão; ADR 0014) | 1 |
 | `nomes_em_portugues.yml` | o nome em português das 908 cartas que os outros arquivos trazem só em inglês: 846 oficiais (yaml-yugi) e 62 nossos (ADR 0014) | — |
 | `frases_dos_efeitos.yml` | as 3.115 frases de efeito em português, com um resumo do inglês como chave (escrito à mão; ADR 0014) | — |
 | `fichas.yml` | nome e texto das 115 fichas que as cartas criam e, em 18 delas, a imagem ou o desenho que substitui a do YGOPRODeck (escrito à mão; ADRs 0006 e 0014) | — |
 | `nomes_dos_pacotes.yml` | o nome em português dos 48 pacotes do jogo de referência (escrito à mão; ADR 0014) | — |
-| `novas_eras.yml` | 4.921 cartas que vêm depois do jogo, até o fim do Arc-V, escondidas até a chave do admin abrir (ADR 0026): 110 que faltavam até julho de 2008, 1.452 do 5D's, 1.593 do ZEXAL e 1.766 do Arc-V (gerado por `bin/rails dados:novas_eras`) | — |
+| `novas_eras.yml` | 4.921 cartas que vêm depois do jogo, até o fim do Arc-V (ADR 0026): 110 que faltavam até julho de 2008, 1.452 do 5D's, 1.593 do ZEXAL e 1.766 do Arc-V (gerado por `bin/rails dados:novas_eras`) | — |
 | `cartas_do_dm.yml` | as 2.072 cartas da era DM, pelo nome: as que a Konami numerou até o fim de 2004. As outras antigas são do GX (ADR 0030; gerado por `bin/rails dados:cartas_do_dm`) | — |
-| `pacotes_por_epoca.yml` | como a loja fica com a era DM aberta: a época e a capa de cada pacote do DM e do GX, e os 30 pacotes novos com as cartas que mudaram de lugar (escrito à mão; ADR 0030) | — |
+| `pacotes_por_epoca.yml` | os pacotes de DM e de GX na loja: a época e a capa de cada pacote do DM e do GX, e os 30 pacotes novos com as cartas que mudaram de lugar (escrito à mão; ADR 0030) | — |
 | `temas_dos_pacotes.yml` | os temas dos pacotes novos: a época, a faixa, as famílias de cartas de cada um e o personagem que abre os do topo (escrito à mão) | — |
 | `novos_pacotes.yml` | os 77 pacotes novos, com o preço, o jeito de abrir e cada carta com a raridade (gerado por `bin/rails dados:novos_pacotes`) | — |
 | `decks_prontos.yml` | 91 decks que a Konami vendeu, com as cartas do nosso pool; a montagem automática lê deles o que joga junto com uma carta sem família (ADR 0028; gerado por `bin/rails dados:decks_prontos`) | — |

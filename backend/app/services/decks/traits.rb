@@ -76,7 +76,7 @@ module Decks
     def parts = @parts ||= Materials.new(self)
     def scale = @scale ||= (Scale.new(card) if card.scale)
     def race = card.race
-    def era = Card::ERAS.index(DmEra.shown(card.era, false))
+    def era = Card::ERA_GROUPS.values.index { |eras| eras.include?(card.era) }
     def card? = true
     def monster? = kind == "Monster"
     def support? = !monster?

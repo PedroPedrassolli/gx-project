@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { PERSONAL } from "../browserData.ts";
 import { BusyButton } from "../BusyButton.tsx";
 import { DeckFan } from "../decks/DeckFan.tsx";
-import { useEraName } from "../eras/useEras.ts";
+import { eraName } from "../eras/eras.ts";
 import { PlainDialog } from "../PlainDialog.tsx";
 import { savePreference } from "../preferences.ts";
 import { queryKeys } from "../queryKeys.ts";
@@ -15,7 +15,6 @@ type Props = { starter: Starter; rival: Character | undefined; onDuel: () => voi
 
 export function StarterDeck({ starter, rival, onDuel }: Props) {
   const client = useQueryClient();
-  const eraName = useEraName();
   const [open, setOpen] = useState(false);
   const receive = useMutation({
     mutationFn: () => receiveStarter(starter.era),

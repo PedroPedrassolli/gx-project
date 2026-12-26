@@ -40,6 +40,7 @@ export const SETTINGS: Record<string, string> = {
   characters: "Duelos contra personagem",
   rooms: "Criação de salas",
   sign_up: "Cadastro",
+  era_bonus: "Prêmio por época",
   new_eras: "Novas eras (até o Arc-V)",
   dm_era: "Era DM",
 };

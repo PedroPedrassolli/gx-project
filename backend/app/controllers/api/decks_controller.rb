@@ -1,7 +1,7 @@
 class Api::DecksController < Api::BaseController
   before_action :require_authentication
   before_action :set_deck, only: %i[show update destroy export]
-  before_action :check_deck_limit, only: %i[create import]
+  around_action :within_deck_limit, only: %i[create import]
 
   class InvalidCards < StandardError; end
   rescue_from InvalidCards do
@@ -67,10 +67,12 @@ class Api::DecksController < Api::BaseController
 
   private
 
-  def check_deck_limit
-    return if current_user.decks.count < Deck::LIMIT_PER_USER
+  def within_deck_limit
+    current_user.with_lock do
+      next yield if current_user.decks.count < Deck::LIMIT_PER_USER
 
-    render_error(:unprocessable_content, "Você chegou ao limite de #{Deck::LIMIT_PER_USER} decks.")
+      render_error(:unprocessable_content, "Você chegou ao limite de #{Deck::LIMIT_PER_USER} decks.")
+    end
   end
 
   def set_deck
@@ -96,7 +98,7 @@ class Api::DecksController < Api::BaseController
   def summary(deck, validator)
     counts = DeckCard::SECTIONS.index_with { |section| deck.deck_cards.select { |row| row.section == section }.sum(&:quantity) }
     { id: deck.id, name: deck.name, updated_at: deck.updated_at, last_used_at: deck.last_used_at, counts:, valid: validator.valid?,
-      cover: Decks::Cover.of(deck), **Decks::Era.json(deck, current_user) }.merge(Decks::Sleeve.json(deck.sleeve))
+      cover: Decks::Cover.of(deck), **Decks::Era.json(deck) }.merge(Decks::Sleeve.json(deck.sleeve))
   end
 
   def detail(deck)

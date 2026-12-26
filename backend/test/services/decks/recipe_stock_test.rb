@@ -32,6 +32,6 @@ class Decks::RecipeStockTest < ActiveSupport::TestCase
   it "faz as mesmas consultas para um deck ou para vários" do
     beat("chumley")
     beat("syrus")
-    assert_queries_count(4) { Decks::RecipeStock.new(user).all }
+    assert_queries_count(3) { Decks::RecipeStock.new(user).all }
   end
 end

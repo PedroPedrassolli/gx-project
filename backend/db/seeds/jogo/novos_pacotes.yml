@@ -1,4 +1,4 @@
-# Pacotes com as cartas que entram depois do jogo de referência (ADR 0026), escondidos até a chave do admin abrir.
+# Pacotes com as cartas que entram depois do jogo de referência (ADR 0026).
 # Os temas de cada um são escritos à mão no temas_dos_pacotes.yml.
 # raridade: as cartas do pacote em ordem da raridade impressa na primeira coleção japonesa, com as mesmas
 # partes dos pacotes do jogo: 10% Ultra raras, 13% Super raras, 18% Raras e o resto Comum.

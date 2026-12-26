@@ -1,14 +1,12 @@
 module Decks
   module Era
+    DEFAULT = "gx"
+
     module_function
 
-    def json(deck, user)
-      return {} unless NewEras.open_to?(user) && deck.deck_cards.any?
+    def json(deck) = deck.deck_cards.any? ? { era: of(deck.deck_cards.map { |row| row.card.era }) } : {}
 
-      { era: of(deck.deck_cards.map { |row| row.card.era }, user) }
-    end
-
-    def of(eras, user) = DmEra.shown(newest(eras) || DmEra::JOINED, DmEra.open_to?(user))
+    def of(eras) = newest(eras) || DEFAULT
 
     def newest(eras) = eras.max_by { |era| Card::ERAS.index(era) }
 

@@ -21,6 +21,8 @@ import { ReportRoot } from "./report/ReportDialog.tsx";
 import { ExternalLink } from "./ExternalLink.tsx";
 import { readHomeSnapshot } from "./homeSnapshot.ts";
 import { BusyButton } from "./BusyButton.tsx";
+import { LoadError } from "./LoadError.tsx";
+import { PageNotice } from "./PageNotice.tsx";
 
 export function Layout() {
   const session = useSession();
@@ -41,6 +43,8 @@ export function Layout() {
   }, []);
   const [quickHome] = useState(() => pathname === "/" && readHomeSnapshot() !== null);
   const contentReady = !session.isPending || waitedForSession || quickHome;
+  const accountMissing =
+    session.isError && !session.data && !quickHome && !WITHOUT_ACCOUNT.test(pathname);
 
   return (
     <div className={inDuel ? "shell in-duel" : "shell"}>
@@ -93,7 +97,13 @@ export function Layout() {
       <div id="conteudo" tabIndex={-1} hidden={!contentReady}>
         <ErrorBoundary key={pathname}>
           <Suspense fallback={<Loading />}>
-            <Outlet />
+            {accountMissing ? (
+              <PageNotice title={BRAND}>
+                <LoadError what="o jogo" query={session} />
+              </PageNotice>
+            ) : (
+              <Outlet />
+            )}
             <FocusHeading key={pathname} />
           </Suspense>
         </ErrorBoundary>
@@ -270,6 +280,8 @@ function BrandMark() {
 }
 
 const SESSION_WAIT_MS = 1000;
+const WITHOUT_ACCOUNT =
+  /^\/(cartas|termos|privacidade|entrar|cadastro|esqueci-a-senha|nova-senha|verificar-email)\/?$/;
 
 function Loading() {
   return (

@@ -21,7 +21,9 @@ serviço para sozinho. Até lá, o robô do *Oracle máquina* segue tentando a m
   manda a que o navegador aceita (`precompressed` no `Caddyfile`). A página
   vai com `Cache-Control: no-cache`: o navegador sempre confere se há versão nova, senão uma página
   guardada de antes do deploy pediria scripts de `/assets/` que já não existem. Os arquivos de
-  `/assets/` têm hash no nome e ficam guardados por um ano.
+  `/assets/` têm hash no nome e ficam guardados por um ano; o que não existe mais responde 404, sem
+  ficar guardado. Quem estava com o jogo aberto na hora da publicação e abre uma tela nova recebe
+  esse 404, e o site recarrega uma vez, já na versão nova (`frontend/src/lazyPage.ts`).
 - A CI monta a imagem do site em todo PR e confere a compressão e o cache (job *Site*). O
   workflow confere de novo em produção depois de publicar.
 - O GitHub entra no Google Cloud sem chave guardada (Workload Identity Federation), só pelos
