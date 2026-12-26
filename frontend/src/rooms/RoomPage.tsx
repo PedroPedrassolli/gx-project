@@ -6,6 +6,7 @@ import { AvatarBadge } from "../account/AvatarBadge.tsx";
 import { useSession } from "../account/api.ts";
 import { catalogQuery } from "../catalog/api.ts";
 import { useDecks } from "../decks/api.ts";
+import { LoadError } from "../LoadError.tsx";
 import { PageNotice } from "../PageNotice.tsx";
 import { SignInFirst } from "../SignInFirst.tsx";
 import { useRealtime } from "../realtime/useRealtime.ts";
@@ -98,11 +99,11 @@ function WaitingRoom({ code }: { code: string }) {
   if (room.error && !room.data) {
     return (
       <PageNotice title={`Sala ${code}`}>
-        <p role="alert">
-          {gone
-            ? "Não achamos esta sala. Confira o código ou crie outra."
-            : "Não deu para abrir a sala agora. Confira a internet e tente de novo."}
-        </p>
+        {gone ? (
+          <p role="alert">Não achamos esta sala. Confira o código ou crie outra.</p>
+        ) : (
+          <LoadError what="a sala" query={room} />
+        )}
         <p>
           <Link to="/salas">Ver as salas</Link>
         </p>

@@ -1,6 +1,8 @@
 import { useState, useId } from "react";
 import { useQueryClient, useMutation } from "@tanstack/react-query";
 import { useParams, Link } from "react-router";
+import { ApiError } from "../api.ts";
+import { LoadError } from "../LoadError.tsx";
 import { PageNotice } from "../PageNotice.tsx";
 import { reasonLabel } from "../report/reasons.ts";
 import { AdminOnly } from "./AdminOnly.tsx";
@@ -24,7 +26,7 @@ export function AdminReportPage() {
 function ReportLoader() {
   const id = useParams().id ?? "";
   const report = useBugReport(id);
-  if (report.isError) {
+  if (report.error instanceof ApiError && report.error.status === 404) {
     return (
       <PageNotice title={`Report nº ${id}`}>
         <p role="alert">Não achamos este report.</p>
@@ -37,7 +39,8 @@ function ReportLoader() {
   if (!report.data) {
     return (
       <PageNotice title={`Report nº ${id}`}>
-        <p role="status">Carregando o report…</p>
+        <LoadError what="o report" query={report} />
+        {!report.isError && <p role="status">Carregando o report…</p>}
       </PageNotice>
     );
   }
