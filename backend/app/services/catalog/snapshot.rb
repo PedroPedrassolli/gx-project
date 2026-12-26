@@ -28,13 +28,7 @@ module Catalog
 
     def self.reset! = @current = nil
 
-    def self.stamp
-      ApplicationRecord.connection.select_rows(<<~SQL).first
-        SELECT (SELECT max(updated_at) FROM cards), (SELECT max(updated_at) FROM packs),
-               (SELECT max(updated_at) FROM pack_cards), (SELECT max(updated_at) FROM banlist_entries),
-               (SELECT count(*) FROM pack_cards), (SELECT count(*) FROM banlist_entries)
-      SQL
-    end
+    def self.stamp = BanlistEntry.maximum(:id)
 
     def self.warm_up
       Rails.application.executor.wrap { current }
