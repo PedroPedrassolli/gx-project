@@ -31,9 +31,8 @@ module Admin
       raise Refused, "O ajuste vai até #{DP_LIMIT.to_fs(:delimited, delimiter: ".")} DP, para mais ou para menos." if amount.abs > DP_LIMIT
 
       User.transaction do
-        before = Economy::Ledger.balance(user)
-        Economy::Ledger.post!(user, amount, reason: "admin", key: "admin:#{SecureRandom.uuid}", note: @reason)
-        record!("adjust_dp", user:, before: { dp: before }, after: { dp: before + amount })
+        balance = Economy::Ledger.post!(user, amount, reason: "admin", key: "admin:#{SecureRandom.uuid}", note: @reason).balance_after
+        record!("adjust_dp", user:, before: { dp: balance - amount }, after: { dp: balance })
       end
     rescue Economy::Ledger::InsufficientBalance
       raise Refused, "O saldo não pode ficar negativo."

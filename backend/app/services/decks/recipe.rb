@@ -16,9 +16,11 @@ module Decks
 
     def save
       check_beaten!
-      raise Refused, "Você chegou ao limite de #{Deck::LIMIT_PER_USER} decks." if @user.decks.count >= Deck::LIMIT_PER_USER
+      @user.with_lock do
+        raise Refused, "Você chegou ao limite de #{Deck::LIMIT_PER_USER} decks." if @user.decks.count >= Deck::LIMIT_PER_USER
 
-      Editor.new(deck).save(name: "#{@character.deck.name} (#{@character.name})".first(40), cards: rows)
+        Editor.new(deck).save(name: "#{@character.deck.name} (#{@character.name})".first(40), cards: rows)
+      end
     end
 
     def missing
