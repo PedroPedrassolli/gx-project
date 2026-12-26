@@ -10,6 +10,9 @@ import {
 } from "react-router";
 import { ApiError } from "../api.ts";
 import { useSession } from "../account/api.ts";
+import { LoadError } from "../LoadError.tsx";
+import { PageNotice } from "../PageNotice.tsx";
+import { SignInFirst } from "../SignInFirst.tsx";
 import { displayName, type Language } from "../catalog/cards.ts";
 import { type CardSummary, type Pack, useCatalog } from "../catalog/api.ts";
 import { CardPanel } from "../catalog/CardPanel.tsx";
@@ -47,27 +50,34 @@ import { BusyButton } from "../BusyButton.tsx";
 
 export function DeckEditPage() {
   const id = Number(useParams().id);
-  const user = useSession().data?.user;
+  const session = useSession();
+  const user = session.data?.user;
   const deck = useDeck(id);
   const catalog = useCatalog();
   const collection = useCollection(Boolean(user));
   const [language, setLanguage] = useCardLanguage();
 
-  if (deck.isError) {
+  if (session.isSuccess && !user) {
+    return <SignInFirst title="Editar deck" reason="para montar seus decks" />;
+  }
+  if (deck.error instanceof ApiError && deck.error.status === 404) {
     return (
-      <main className="page narrow">
-        <h1>Deck não encontrado</h1>
+      <PageNotice title="Deck não encontrado">
         <p>
           <Link to="/decks">Voltar para os decks</Link>
         </p>
-      </main>
+      </PageNotice>
     );
   }
   if (!deck.data || !catalog.data || !collection.data) {
+    const failed = deck.isError || catalog.isError || collection.isError;
     return (
-      <main className="page">
-        <p role="status">Carregando o deck…</p>
-      </main>
+      <PageNotice title="Editar deck">
+        <LoadError what="o deck" query={deck} />
+        <LoadError what="as cartas" query={catalog} />
+        <LoadError what="a sua coleção" query={collection} />
+        {!failed && <p role="status">Carregando o deck…</p>}
+      </PageNotice>
     );
   }
 

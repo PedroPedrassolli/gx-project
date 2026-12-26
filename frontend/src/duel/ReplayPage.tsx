@@ -6,6 +6,7 @@ import { useSession } from "../account/api.ts";
 import { useMediaQuery } from "../catalog/useMediaQuery.ts";
 import { NO_CARDS, NO_PACKS, useCatalog } from "../catalog/api.ts";
 import { useCardLanguage } from "../catalog/language.ts";
+import { LoadError } from "../LoadError.tsx";
 import { PageNotice } from "../PageNotice.tsx";
 import { SignInFirst } from "../SignInFirst.tsx";
 import { useReplayTurn } from "./api.ts";
@@ -78,14 +79,15 @@ export function ReplayPage() {
     return <SignInFirst title="Replay" reason="para ver o replay" />;
   }
   if (replay.error) {
-    const gone = replay.error instanceof ApiError && replay.error.status === 404;
+    const status = replay.error instanceof ApiError ? replay.error.status : 0;
+    const gone = status === 404;
     return (
       <PageNotice title="Replay">
-        <p role="alert">
-          {gone
-            ? "Este replay não existe mais: os replays ficam 7 dias e depois somem."
-            : replay.error.message}
-        </p>
+        {gone && (
+          <p role="alert">Este replay não existe mais: os replays ficam 7 dias e depois somem.</p>
+        )}
+        {status === 409 && <p role="alert">{replay.error.message}</p>}
+        {!gone && status !== 409 && <LoadError what="o replay" query={replay} />}
         <p>
           {gone ? (
             <Link to="/replays">Ver os seus replays</Link>

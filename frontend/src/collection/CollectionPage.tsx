@@ -17,6 +17,7 @@ import { useCardLanguage } from "../catalog/language.ts";
 import { CardTile } from "../catalog/CardTile.tsx";
 import { OwnedCopies } from "../catalog/OwnedCopies.tsx";
 import { useCollection, useMarkSeen } from "./api.ts";
+import { LoadError } from "../LoadError.tsx";
 import { SignInFirst } from "../SignInFirst.tsx";
 import { useEraName } from "../eras/useEras.ts";
 import { CollectionHead } from "./CollectionHead.tsx";
@@ -160,11 +161,15 @@ function Collection() {
           </CardPanel>
         )}
         <section className="results" aria-label="Cartas da coleção">
-          <p role="status">
-            {collection.data && catalog.data
-              ? `${results.length} ${results.length === 1 ? "carta" : "cartas"}`
-              : "Carregando a coleção…"}
-          </p>
+          <LoadError what="a coleção" query={collection} />
+          <LoadError what="as cartas" query={catalog} />
+          {!collection.isError && !catalog.isError && (
+            <p role="status">
+              {collection.data && catalog.data
+                ? `${results.length} ${results.length === 1 ? "carta" : "cartas"}`
+                : "Carregando a coleção…"}
+            </p>
+          )}
           <ul className="card-grid">
             {results.slice(0, limit).map((card, index) => {
               const copies = owned.get(card.id) ?? 0;
