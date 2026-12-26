@@ -38,7 +38,7 @@ class Api::Characters::RecipesControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ 422, "Vença Chumley para usar o deck dele como receita." ], [ response.status, error ]
     post api_recipe_path("chumley"), as: :json
     assert_equal [ 422, 0 ], [ response.status, jaden.decks.count ]
-    get api_recipe_path("pegasus")
+    get api_recipe_path("quem")
     assert_response :not_found
   end
 

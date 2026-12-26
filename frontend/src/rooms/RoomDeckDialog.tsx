@@ -2,8 +2,7 @@ import type { DeckSummary } from "../decks/api.ts";
 import { deckSizeProblem } from "../decks/deck.ts";
 import { deckArt, useDeckChoice } from "../decks/deckChoice.ts";
 import { DeckPicker } from "../decks/DeckPicker.tsx";
-import { eraLimitProblem, eraLimitText } from "../eras/eras.ts";
-import { useEraName } from "../eras/useEras.ts";
+import { deckEra, eraLimitProblem, eraLimitText, eraName } from "../eras/eras.ts";
 import { PickerDialog } from "../PickerDialog.tsx";
 import { roomDeckStatus, type RoomRules } from "./deckRules.ts";
 
@@ -14,12 +13,11 @@ export function RoomDeckDialog(props: {
   onUse: (id: string) => void;
   onClose: () => void;
 }) {
-  const eraName = useEraName();
   const { rules } = props;
   const choice = useDeckChoice(props.decks, props.start);
   const { deck } = choice;
   const problem =
-    deck && (eraLimitProblem(deck.era, rules.max_era) ?? deckSizeProblem(deck.counts));
+    deck && (eraLimitProblem(deckEra(deck), rules.max_era) ?? deckSizeProblem(deck.counts));
   return (
     <PickerDialog
       id="room-deck-title"
@@ -59,7 +57,7 @@ export function RoomDeckDialog(props: {
         decks={props.decks}
         choice={choice}
         statusOf={(each) => roomDeckStatus(each, rules)}
-        factsOf={(each) => each.era && <span>{eraName(each.era)}</span>}
+        factsOf={(each) => <span>{eraName(deckEra(each))}</span>}
       />
     </PickerDialog>
   );

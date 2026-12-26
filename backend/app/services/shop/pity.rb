@@ -7,7 +7,7 @@ module Shop
     module_function
 
     def streaks(user, pack_ids)
-      sources = sources(user, pack_ids)
+      sources = sources(pack_ids)
       opened = openings(user, pack_ids | sources.values.flatten)
       pack_ids.filter_map { |id|
         own = opened.fetch(id, [])
@@ -26,12 +26,9 @@ module Shop
 
     def since_ultra(opened) = opened.index(true) || opened.size
 
-    def sources(user, pack_ids)
-      names = Pack.dm_sources(user)
-      return {} if names.empty?
-
+    def sources(pack_ids)
       ids = Pack.pluck(:name, :id).to_h
-      names.transform_keys { |name| ids.fetch(name) }.slice(*pack_ids).transform_values { |list| ids.values_at(*list).compact }
+      Pack.sources.transform_keys { |name| ids.fetch(name) }.slice(*pack_ids).transform_values { |list| ids.values_at(*list).compact }
     end
 
     def chance(streak, base)

@@ -11,6 +11,8 @@ const character = (
   id,
   name,
   position,
+  era: "gx",
+  era_bonus: 50,
   description: `O deck de ${name}.`,
   group: { id: group[0], name: group[1], short: group[2] },
   deck: `Deck de ${name}`,
@@ -54,7 +56,7 @@ const DECKS = [
 
 async function mockCharacters(page: Page, { decks = DECKS } = {}) {
   await page.route("**/api/characters", (route) =>
-    route.fulfill({ json: { data: { characters: CHARACTERS } } }),
+    route.fulfill({ json: { data: { characters: CHARACTERS, starters: [] } } }),
   );
   await page.route("**/api/decks", (route) => route.fulfill({ json: { data: decks } }));
 }

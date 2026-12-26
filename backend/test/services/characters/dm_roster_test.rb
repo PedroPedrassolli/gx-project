@@ -13,7 +13,7 @@ describe "rivais da era DM" do
 
   let(:pool) { self.class.pool }
   let(:groups) { %w[amigos reino castelo cidade finalistas] }
-  let(:rivals) { Characters::Roster.trail(DmEra::ID).select { |character| groups.include?(character.group.id) } }
+  let(:rivals) { Characters::Roster.trail("dm").select { |character| groups.include?(character.group.id) } }
 
   def copies(deck) = deck.main.merge(deck.extra)
   def materials(fusion) = pool.fetch(fusion)["texto"].scan(/"([^"]+)"/).flatten.map { |name| name.delete("#") }
@@ -33,16 +33,6 @@ describe "rivais da era DM" do
   it "pagam pela posição, com a mesma conta do GX" do
     _(rivals.map(&:victory_bonus)).must_equal (1..20).map { |position| position * (39 + position) }
     _(rivals.map(&:victory_bonus).minmax).must_equal [ 40, 1180 ]
-  end
-
-  it "só aparecem para quem vê a era DM" do
-    NewEras.stubs(:access).returns("everyone")
-    seen = %w[off admins everyone].map do |access|
-      DmEra.stubs(:access).returns(access)
-      [ User.new, User.new(role: "admin") ].map { |user| (Characters::Roster.shown_to(user) & rivals).size }
-    end
-
-    _(seen).must_equal [ [ 0, 0 ], [ 0, rivals.size ], [ rivals.size, rivals.size ] ]
   end
 
   it "têm o deck do jogo da série, com o nome, o nível e a página de onde saiu" do
@@ -88,14 +78,5 @@ describe "rivais da era DM" do
 
   it "não travam o duelo: no máximo uma carta que impede os ataques enquanto fica na mesa" do
     rivals.each { |character| _(character.deck.main.values_at("Gravity Bind", "Level Limit - Area B").compact.sum).must_be :<=, 1, character.id }
-  end
-
-  it "não soltam nenhuma proibida: só o Templo dos Reis e a Troca de Espírito pedem uma banlist mais solta" do
-    statuses = Catalog::DefaultBanlist.new(self.class.seeds, dm: false).statuses
-    looser = rivals.flat_map do |character|
-      copies(character.deck).select { |name, count| count > Catalog::DefaultBanlist::COPIES.fetch(statuses[name], 3) }.keys
-    end
-
-    _(looser.uniq.sort).must_equal [ "Exchange of the Spirit", "Temple of the Kings" ]
   end
 end

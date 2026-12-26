@@ -38,8 +38,7 @@ import {
   type DeckEdit,
   type DeckRow,
 } from "./deck.ts";
-import { newestEra } from "../eras/eras.ts";
-import { useEraName } from "../eras/useEras.ts";
+import { eraName, newestEra } from "../eras/eras.ts";
 import "./decks.css";
 import { PlainDialog } from "../PlainDialog.tsx";
 import { queryKeys } from "../queryKeys.ts";
@@ -79,7 +78,6 @@ export function DeckEditPage() {
       deck={deck.data}
       cards={cards}
       packs={catalog.data.packs}
-      eras={catalog.data.eras}
       owned={owned}
       language={language}
       onLanguage={setLanguage}
@@ -91,14 +89,12 @@ type EditorProps = {
   deck: Deck;
   cards: Map<number, CardSummary>;
   packs: Pack[];
-  eras: boolean;
   owned: Map<number, number>;
   language: Language;
   onLanguage: (language: Language) => void;
 };
 
-function Editor({ deck, cards, packs, eras, owned, language, onLanguage }: EditorProps) {
-  const eraName = useEraName();
+function Editor({ deck, cards, packs, owned, language, onLanguage }: EditorProps) {
   const [rows, setRows] = useState<DeckRow[]>(deck.cards);
   const [selected, setSelected] = useState(0);
   const [tab, setTab] = useState<"deck" | "chest">("deck");
@@ -174,7 +170,7 @@ function Editor({ deck, cards, packs, eras, owned, language, onLanguage }: Edito
   };
   const selectedCard = cards.get(selected);
   const mainCount = sectionCount(rows, "main");
-  const era = eraName(newestEra(rows.map((row) => cards.get(row.card_id))));
+  const era = newestEra(rows.map((row) => cards.get(row.card_id)));
   const extraCount = sectionCount(rows, "extra");
   const finishRename = () => {
     if (name.trim() === "") setName(deck.name);
@@ -223,7 +219,7 @@ function Editor({ deck, cards, packs, eras, owned, language, onLanguage }: Edito
             {errors.length === 0
               ? `Válido · ${mainCount} no Main`
               : `${errors.length} ${errors.length === 1 ? "problema" : "problemas"}`}
-            {era && ` · ${era}`}
+            {era && ` · ${eraName(era)}`}
           </p>
         </div>
         <div className="deck-tools">
@@ -445,7 +441,6 @@ function Editor({ deck, cards, packs, eras, owned, language, onLanguage }: Edito
           <Chest
             cards={cardList}
             packs={packs}
-            eras={eras}
             owned={owned}
             rows={rows}
             language={language}

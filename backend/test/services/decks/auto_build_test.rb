@@ -3,7 +3,14 @@ require "test_helper"
 class Decks::AutoBuildTest < ActiveSupport::TestCase
   include PoolCards
 
-  STARTER = YAML.safe_load_file(Decks::StarterDeck::FILE).fetch("principal").pluck("passcode").freeze
+  WARRIORS = [
+    "Chamberlain of the Six Samurai", "X-Saber Anu Piranha", "Armed Ninja", "Command Knight", "Crimson Ninja", "D.D. Assailant", "D.D. Warrior",
+    "Dream Clown", "Exiled Force", "Freed the Matchless General", "Hayabusa Knight", "Marauding Captain", "Mystic Swordsman LV2", "Sword Hunter",
+    "Tactical Espionage Expert", "Warrior Lady of the Wasteland", "White Ninja", "Future Samurai", "X-Saber Pashuul", "Back to Square One",
+    "Banner of Courage", "Creature Swap", "Divine Sword - Phoenix Blade", "Enemy Controller", "Fusion Sword Murasame Blade", "Gaia Power",
+    "Lightning Vortex", "Reinforcement of the Army", "Share the Pain", "Shield Crush", "Sogen", "The A. Forces", "The Warrior Returning Alive",
+    "Twister", "Bottomless Trap Hole", "Dust Tornado", "Ready for Intercepting", "Trap Hole", "Widespread Ruin"
+  ].freeze
   HEROES = { "Elemental HERO Avian" => 2, "Elemental HERO Burstinatrix" => 2, "Elemental HERO Clayman" => 1, "Elemental HERO Sparkman" => 1,
              "Elemental HERO Bubbleman" => 1, "Elemental HERO Flame Wingman" => 1, "Polymerization" => 1 }.freeze
   MACHINA = [ "Commander Covington", *%w[Gearframe Fortress Peacekeeper Soldier Sniper Defender Force].map { |name| "Machina #{name}" } ].freeze
@@ -18,7 +25,7 @@ class Decks::AutoBuildTest < ActiveSupport::TestCase
 
   let(:user) { User.create!(email: "jaden@example.com", password: "duelista123", nickname: "Jaden", age_group: "18+") }
 
-  def starter = PoolCards.pool.values.select { |card| STARTER.include?(card["passcode"]) }.to_h { |card| [ card["nome"], 2 ] }
+  def starter = WARRIORS.index_with(2)
   def row(name, quantity = 1, section: "main", destiny: false) = { card_id: Card.find_by!(name:).id, section:, quantity:, destiny: }
   def build(*rows) = Decks::AutoBuild.new(user, rows).call
   def names(ids) = Card.where(id: ids).order(:name).pluck(:name)
@@ -441,7 +448,7 @@ class Decks::AutoBuildTest < ActiveSupport::TestCase
     assert_equal 0, built[:matching]
   end
 
-  it "quem começa no DM monta em volta das cartas do DM, e o deck é o mesmo com a era fechada ou aberta" do
+  it "quem começa no DM monta em volta das cartas do DM" do
     yugi = YAML.safe_load_file("db/seeds/jogo/decks_iniciais.yml").find { |deck| deck["era"] == "dm" }
     dm = { "Dark Magician" => [ "Dark Magician Girl", "Skilled Dark Magician", "Dark Magic Attack", "Thousand Knives" ],
            "Harpie Lady" => [ "Harpie Lady 1", "Harpie Lady Sisters", "Harpies' Hunting Ground", "Elegant Egotist" ],
@@ -449,11 +456,8 @@ class Decks::AutoBuildTest < ActiveSupport::TestCase
            "Gravekeeper's Spy" => [ "Gravekeeper's Spear Soldier", "Gravekeeper's Assailant", "Gravekeeper's Chief", "Necrovalley" ] }
     own(user, yugi["principal"].to_h { |card| card.values_at("nome", "quantidade") }.merge(dm.to_a.flatten.index_with(3)))
     Card.where(name: YAML.safe_load_file("db/seeds/jogo/cartas_do_dm.yml")).update_all(era: "dm")
-    closed = dm.keys.index_with { |seed| copies(build(row(seed))) }
-    %w[new_eras dm_era].each { |key| GameSetting.create!(key:, value: { access: "everyone" }) }
 
-    dm.each { |seed, family| assert_operator closed[seed].values_at(*family).compact.sum, :>=, 8, seed }
-    assert_equal closed, dm.keys.index_with { |seed| copies(build(row(seed))) }
+    dm.each { |seed, family| assert_operator copies(build(row(seed))).values_at(*family).compact.sum, :>=, 8, seed }
   end
 
   it "só monta em volta de carta que o jogador tem" do

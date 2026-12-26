@@ -41,7 +41,7 @@ class Economy::BonusCalculatorTest < ActiveSupport::TestCase
     assert_not dp(result: :loss, character: rival.call("arcv", "gx")).key?("era")
 
     Current.reset
-    GameSetting.create!(key: "new_eras", value: { access: "everyone", bonus_percent: 20 })
+    GameSetting.create!(key: "era_bonus", value: { percent: 20 })
     assert_equal 450, dp(character: rival.call("5ds", "gx"))["era"]
   end
 

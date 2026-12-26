@@ -64,9 +64,7 @@ export function PacksPage() {
         aria-label="Filtrar pacotes"
         onSubmit={(event) => event.preventDefault()}
       >
-        {meta?.eras && (
-          <EraTabs all value={filters.era} notes={notes} onChange={(era) => change({ era })} />
-        )}
+        <EraTabs all value={filters.era} notes={notes} onChange={(era) => change({ era })} />
         <PackSearch
           label="Buscar pacote"
           placeholder="Buscar pacote"

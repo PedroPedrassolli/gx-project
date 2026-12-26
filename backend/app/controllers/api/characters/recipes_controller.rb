@@ -20,7 +20,7 @@ class Api::Characters::RecipesController < Api::BaseController
   private
 
   def set_recipe
-    character = ::Characters::Roster.find_for(current_user, params.expect(:id)) || raise(ActiveRecord::RecordNotFound)
+    character = ::Characters::Roster.find(params.expect(:id)) || raise(ActiveRecord::RecordNotFound)
     @recipe = Decks::Recipe.new(current_user, character)
   end
 

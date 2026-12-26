@@ -1,8 +1,9 @@
 class Card < ApplicationRecord
-  include Upcoming
+  self.ignored_columns += %w[upcoming]
 
   ERA_NAMES = { "dm" => "DM", "gx" => "GX", "5ds" => "5D's", "zexal" => "ZEXAL", "arcv" => "Arc-V" }.freeze
   ERAS = ERA_NAMES.keys.freeze
+  ERA_GROUPS = { "gx" => %w[dm gx], "5ds" => %w[5ds], "zexal" => %w[zexal], "arcv" => %w[arcv] }.freeze
 
   has_many :pack_cards, dependent: :destroy
   has_many :packs, through: :pack_cards

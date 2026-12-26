@@ -10,6 +10,11 @@ module Decks
 
     def self.find(era) = all.find { |starter| starter.era == era }
 
+    def self.give_first(user)
+      all.first.give_to(user)
+      user.collection_cards.update_all(seen_at: Time.current)
+    end
+
     def self.listing(user)
       received = user.starter_deck_receipts.pluck(:era)
       images = Card.where(name: all.flat_map(&:cover)).pluck(:name, :image_code).to_h

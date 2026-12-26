@@ -81,17 +81,11 @@ class Api::RoomsControllerTest < ActionDispatch::IntegrationTest
     assert_nil Room.sole.max_era
   end
 
-  it "sala só com cartas do DM existe quando a era está aberta para todos" do
+  it "cria a sala só com cartas do DM" do
     owner = session_for(jaden)
-    created = lambda do |access|
-      %w[new_eras dm_era].zip([ "everyone", access ]) { |key, value| GameSetting.find_or_initialize_by(key:).update!(value: { access: value }) }
-      owner.post api_rooms_path, params: { max_era: "dm", replace: true }, as: :json
-      owner.response.status
-    end
+    owner.post api_rooms_path, params: { max_era: "dm" }, as: :json
 
-    jaden.update!(role: "admin")
-    assert_equal [ 422, 422, 201 ], %w[off admins everyone].map(&created)
-    assert_equal "dm", Room.sole.max_era
+    assert_equal [ 201, "dm" ], [ owner.response.status, Room.sole.max_era ]
   end
 
   it "lista as salas públicas esperando gente, sem as privadas e as paradas há mais de 1 hora" do
@@ -213,7 +207,7 @@ class Api::RoomsControllerTest < ActionDispatch::IntegrationTest
     it "fica pronto com um deck válido, e o outro só vê que escolheu" do
       room = room_for(jaden)
       room.players.create!(user: syrus, seat: 1)
-      Decks::StarterDeck.give_to(jaden)
+      Decks::EraStarter.give_first(jaden)
       deck = jaden.decks.sole
       session = session_for(jaden)
       session.post ready_api_room_path(room.code), params: { deck_id: deck.id, ready: true }, as: :json
@@ -224,8 +218,8 @@ class Api::RoomsControllerTest < ActionDispatch::IntegrationTest
 
     def ready_room
       room = room_for(jaden)
-      Decks::StarterDeck.give_to(jaden)
-      Decks::StarterDeck.give_to(syrus)
+      Decks::EraStarter.give_first(jaden)
+      Decks::EraStarter.give_first(syrus)
       room.players.first.update!(deck: jaden.decks.sole, ready: true)
       room.players.create!(user: syrus, seat: 1, deck: syrus.decks.sole, ready: true)
       room
@@ -233,8 +227,8 @@ class Api::RoomsControllerTest < ActionDispatch::IntegrationTest
 
     it "com os dois prontos, o pedra, papel e tesoura decide quem começa e o duelo começa" do
       room = room_for(jaden)
-      room.players.create!(user: syrus, seat: 1, deck: Decks::StarterDeck.give_to(syrus) && syrus.decks.sole, ready: true)
-      Decks::StarterDeck.give_to(jaden)
+      room.players.create!(user: syrus, seat: 1, deck: Decks::EraStarter.give_first(syrus) && syrus.decks.sole, ready: true)
+      Decks::EraStarter.give_first(jaden)
       owner = session_for(jaden)
       guest = session_for(syrus)
       owner.post ready_api_room_path(room.code), params: { deck_id: jaden.decks.sole.id, ready: true }, as: :json
@@ -331,27 +325,13 @@ class Api::RoomsControllerTest < ActionDispatch::IntegrationTest
       assert_equal [ "O deck tem carta do GX, e a sala só aceita o DM." ], room.deck_errors(deck.reload)
     end
 
-    it "carta das novas eras ainda em teste não entra na sala nem com o dono admin, e tira do duelo quem já estava pronto" do
-      room = ready_room
-      jaden.update!(role: "admin")
-      jaden.decks.sole.deck_cards.where(section: "main").first.card.update!(upcoming: true)
-      GameSettings.update!("new_eras", { "access" => "admins" }, admin: jaden, reason: "Teste", version: 0)
-
-      assert Decks::Validator.for(jaden.decks.sole, banlist: false).valid?
-      assert_nil Matches::Start.new(room).call
-      assert_equal [ false, false ], room.players.reload.map(&:ready)
-      session = session_for(jaden)
-      session.post ready_api_room_path(room.code), params: { ready: true }, as: :json
-      assert_equal [ 422, "Este deck não vale nesta sala." ], [ session.response.status, session.response.parsed_body.dig("error", "message") ]
-    end
-
     it "a revanche fica pronta com o deck de antes; sem deck nenhum, pede um" do
       room = room_for(jaden)
       session = session_for(jaden)
       session.post ready_api_room_path(room.code), params: { ready: true }, as: :json
       assert_equal [ 422, "Escolha um deck." ], [ session.response.status, session.response.parsed_body.dig("error", "message") ]
 
-      Decks::StarterDeck.give_to(jaden)
+      Decks::EraStarter.give_first(jaden)
       room.players.first.update!(deck: jaden.decks.sole)
       session.post ready_api_room_path(room.code), params: { ready: true }, as: :json
       assert_equal [ 200, true ], [ session.response.status, room.players.first.reload.ready ]
@@ -408,7 +388,7 @@ class Api::RoomsControllerTest < ActionDispatch::IntegrationTest
     load_starter_deck_cards
     room = room_for(jaden)
     room.players.create!(user: syrus, seat: 1)
-    [ jaden, syrus ].each { |user| Decks::StarterDeck.give_to(user) }
+    [ jaden, syrus ].each { |user| Decks::EraStarter.give_first(user) }
     room.players.each { |player| player.update!(deck: player.user.decks.sole, ready: true) }
     match = Matches::Start.new(room).call
     owner = session_for(jaden)

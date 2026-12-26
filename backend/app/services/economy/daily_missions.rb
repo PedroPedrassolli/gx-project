@@ -6,10 +6,9 @@ module Economy
 
     def self.all = @all ||= YAML.safe_load_file(FILE)
 
-    def self.of_day(day, eras: false)
+    def self.of_day(day)
       random = Random.new(day.jd)
-      pool = eras ? all : all.reject { |mission| mission["epoca"] }
-      DIFFICULTIES.keys.flat_map { |difficulty| pool.select { |mission| mission["dificuldade"] == difficulty }.sample(PER_DIFFICULTY, random:) }
+      DIFFICULTIES.keys.flat_map { |difficulty| all.select { |mission| mission["dificuldade"] == difficulty }.sample(PER_DIFFICULTY, random:) }
     end
 
     def initialize(user, day = Date.current)
@@ -38,7 +37,7 @@ module Economy
 
     private
 
-    def missions = @missions ||= self.class.of_day(@day, eras: NewEras.open_to?(@user))
+    def missions = @missions ||= self.class.of_day(@day)
 
     def name(mission) = format(mission["nome"], mission["objetivo"].values.sole.to_fs(:delimited, delimiter: "."))
 
@@ -51,7 +50,7 @@ module Economy
       when "duelos" then duels.size
       when "vitorias" then duels.count { |duel| duel[:win] }
       when "vitorias_contra_personagens" then duels.count { |duel| duel[:win] && duel[:character] }
-      when "vitorias_contra_epoca_mais_nova" then duels.count { |duel| duel[:win] && EraWin.of(duel[:player], @user, eras:).newer_rival? }
+      when "vitorias_contra_epoca_mais_nova" then duels.count { |duel| duel[:win] && EraWin.of(duel[:player], eras:).newer_rival? }
       else duels.sum { |duel| duel[:counters][goal].to_i }
       end
     end
