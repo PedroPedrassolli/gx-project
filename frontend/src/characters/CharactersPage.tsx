@@ -23,6 +23,7 @@ import {
 import { preloadDuelPage } from "../duel/preload.ts";
 import { CharacterItem } from "./CharacterItem.tsx";
 import { DeckDialog } from "./DeckDialog.tsx";
+import { GroupTabs } from "./GroupTabs.tsx";
 import { RecipeDialog } from "./RecipeDialog.tsx";
 import { StarterDeck } from "./StarterDeck.tsx";
 
@@ -107,26 +108,12 @@ export function CharactersPage() {
               rival soma {eraBonus}% ao prêmio da vitória.
             </p>
           )}
-          <div className="group-tabs" role="group" aria-label="Grupos de personagens">
-            {groups.map((group) => {
-              const beaten = group.characters.filter((item) => item.status === "beaten").length;
-              const count = `${beaten} de ${group.characters.length}`;
-              const hasNext = group.id === next?.group.id;
-              return (
-                <button
-                  key={group.id}
-                  type="button"
-                  className={hasNext ? "has-next" : undefined}
-                  aria-pressed={group.id === shown.id}
-                  aria-label={`${group.short} ${count} vencidos${hasNext ? ", com o próximo desafio" : ""}`}
-                  onClick={() => setParam("grupo", group.id, true)}
-                >
-                  <span className="group-tab-name">{group.short}</span>{" "}
-                  <span className="group-tab-count">{count}</span>
-                </button>
-              );
-            })}
-          </div>
+          <GroupTabs
+            groups={groups}
+            shown={shown.id}
+            next={next?.group.id}
+            onChange={(group) => setParam("grupo", group, true)}
+          />
           <section aria-labelledby={`grupo-${shown.id}`}>
             <h2 id={`grupo-${shown.id}`}>{shown.name}</h2>
             <ol className="characters" start={shown.characters[0]?.position}>

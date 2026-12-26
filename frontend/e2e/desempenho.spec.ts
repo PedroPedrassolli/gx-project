@@ -72,7 +72,7 @@ test("com 3.500 cartas, digitar na busca e pedir mais cartas não trava a tela",
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/cartas");
-  await expect(page.getByRole("status").filter({ hasText: `${TOTAL} cartas` })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "3.500 cartas" })).toBeVisible();
   await page.waitForTimeout(2500);
   await reset(page);
 

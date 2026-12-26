@@ -9,6 +9,7 @@ import {
 import { type CardSummary, type Pack, usePackRarities } from "../catalog/api.ts";
 import { useCollection, useMarkSeen } from "../collection/api.ts";
 import { CatalogFilters } from "../catalog/Filters.tsx";
+import { count } from "../format.ts";
 import { CardTile } from "../catalog/CardTile.tsx";
 import { copies, type DeckRow, type Section } from "./deck.ts";
 import { allowDrop, dragCard, droppedRow } from "./drag.ts";
@@ -167,7 +168,7 @@ export function Chest(props: Props) {
         </p>
       )}
 
-      <p role="status">{`${results.length} ${results.length === 1 ? "carta" : "cartas"}`}</p>
+      <p role="status">{count(results.length, "carta", "cartas")}</p>
       <ul className="card-grid chest-grid">
         {results.slice(0, shown).map((card) => {
           const have = owned.get(card.id) ?? 0;

@@ -233,7 +233,7 @@ test("troca o avatar entre os liberados, e o topo muda na hora", async ({ page }
   const dialog = page.getByRole("dialog", { name: "Trocar avatar" });
   await expect(dialog.getByRole("button", { name: "Syrus" })).toBeDisabled();
   await expect(dialog.getByRole("button", { name: "Syrus" })).toHaveAccessibleDescription(
-    "Vença Syrus para liberar",
+    "Vença para liberar",
   );
   await expectAccessible(page, "dialog[open]");
 

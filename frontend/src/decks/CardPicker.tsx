@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { CardSummary } from "../catalog/api.ts";
 import { displayName, hasName, type Language } from "../catalog/cards.ts";
+import { count } from "../format.ts";
 import { CardTile } from "../catalog/CardTile.tsx";
 
 const PAGE = 24;
@@ -38,7 +39,7 @@ export function CardPicker({ cards, owned, language, onPick }: Props) {
           }}
         />
       </div>
-      <p role="status">{`${found.length} ${found.length === 1 ? "carta" : "cartas"}`}</p>
+      <p role="status">{count(found.length, "carta", "cartas")}</p>
       <ul className="deck-grid" aria-label="Suas cartas">
         {found.slice(0, shown).map((card) => (
           <li key={card.id}>

@@ -124,6 +124,7 @@ export function ConverterPage() {
         decks usam.
       </p>
       <LoadError what="as suas repetidas" query={converter} />
+      <LoadError what="as cartas" query={catalog} />
       {user && converter.isPending && <p role="status">Carregando as suas repetidas…</p>}
       {data && (data.cards.length === 0 || (all.length === 0 && keep === 1)) && catalog.data && (
         <p className="notice">

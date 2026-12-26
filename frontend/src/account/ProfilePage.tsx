@@ -24,7 +24,7 @@ import { duelTotals, levelProgress } from "./profile.ts";
 import { TextField } from "./TextField.tsx";
 import { useFirstErrorFocus } from "./useFirstErrorFocus.ts";
 import { InstallApp } from "../install/InstallApp.tsx";
-import { formatNumber } from "../format.ts";
+import { count, formatNumber } from "../format.ts";
 import { queryKeys } from "../queryKeys.ts";
 import { BusyButton } from "../BusyButton.tsx";
 import { Choices } from "../catalog/Choices.tsx";
@@ -35,9 +35,6 @@ import { useMatchList, type MatchSummary } from "../duel/api.ts";
 import { RESULTS } from "../duel/replays.ts";
 
 const AGE_GROUPS = { "13-17": "13 a 17 anos", "18+": "18 anos ou mais" };
-
-const count = (value: number, one: string, many: string) =>
-  `${formatNumber(value)} ${value === 1 ? one : many}`;
 
 const results = (side: Profile["record"]["player"]) =>
   `${count(side.wins, "vitória", "vitórias")}, ${count(side.losses, "derrota", "derrotas")} e ${count(side.draws, "empate", "empates")}`;
@@ -302,8 +299,8 @@ function AvatarDialog(props: { open: boolean; user: User; profile: Profile; onCl
             <BusyButton
               type="button"
               aria-pressed={choice.key === current}
-              busy={choose.isPending}
-              disabled={!choice.unlocked}
+              busy={choose.isPending && choose.variables === choice.key}
+              disabled={choose.isPending || !choice.unlocked}
               aria-describedby={choice.unlocked ? undefined : `avatar-${choice.key}-dica`}
               onClick={() => choose.mutate(choice.key)}
             >
@@ -315,7 +312,7 @@ function AvatarDialog(props: { open: boolean; user: User; profile: Profile; onCl
             </BusyButton>
             {!choice.unlocked && (
               <span id={`avatar-${choice.key}-dica`} className="hint">
-                Vença {choice.label} para liberar
+                Vença para liberar
               </span>
             )}
           </li>

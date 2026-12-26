@@ -14,6 +14,7 @@ import {
 import { BuildDialog } from "./BuildDialog.tsx";
 import { deckStatus, lastUsedDeck } from "./deck.ts";
 import { DeckFan } from "./DeckFan.tsx";
+import { LoadError } from "../LoadError.tsx";
 import { PlainDialog } from "../PlainDialog.tsx";
 import { RecipeDialog } from "../characters/RecipeDialog.tsx";
 import { SignInFirst } from "../SignInFirst.tsx";
@@ -133,6 +134,7 @@ export function DecksPage() {
           Você chegou ao limite de {DECK_LIMIT} decks: apague um para criar ou importar outro.
         </p>
       )}
+      <LoadError what="os seus decks" query={decks} />
       {decks.data && (
         <ul className="deck-tiles" aria-label="Seus decks">
           {decks.data.map((deck) => (
@@ -140,12 +142,17 @@ export function DecksPage() {
           ))}
           {!atLimit && (
             <li className="deck-tile new">
-              <button type="button" className="deck-new" onClick={() => create.mutate()}>
+              <BusyButton
+                type="button"
+                className="deck-new"
+                busy={create.isPending}
+                onClick={() => create.mutate()}
+              >
                 <span className="deck-new-plus" aria-hidden="true">
                   +
                 </span>
                 Novo deck
-              </button>
+              </BusyButton>
             </li>
           )}
         </ul>

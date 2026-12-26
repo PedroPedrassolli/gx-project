@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { isConflict } from "../api.ts";
 import { useSession } from "../account/api.ts";
 import { ERAS, eraLimitText, isEra } from "../eras/eras.ts";
+import { LoadError } from "../LoadError.tsx";
 import { SignInFirst } from "../SignInFirst.tsx";
 import { createRoom, roomAction, useOpenRooms, type RoomFlags, type RoomOptions } from "./api.ts";
 import { useMaintenance } from "../useMaintenance.ts";
@@ -267,6 +268,7 @@ export function RoomsPage() {
 
       <section aria-labelledby="open-title" className="rooms-open">
         <h2 id="open-title">Salas abertas</h2>
+        <LoadError what="as salas" query={rooms} />
         {rooms.data && rooms.data.open.length === 0 && (
           <p>Nenhuma sala aberta agora. Crie uma e mande o código para um amigo.</p>
         )}

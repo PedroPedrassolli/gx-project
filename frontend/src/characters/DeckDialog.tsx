@@ -86,7 +86,7 @@ export function DeckDialog(props: {
       }
     >
       <p className="hint">
-        Deck dele: {character.deck}. Sem relógio e sem banlist, dos dois lados.
+        {character.name} joga com “{character.deck}”. Sem relógio e sem banlist, dos dois lados.
         {decks.length > 0 && " Escolha o seu:"}
       </p>
       <LoadError what="os seus decks" query={props.query} />

@@ -226,7 +226,7 @@ test("duelar abre o modal do deck e começa o duelo com o deck escolhido", async
 
   await page.getByRole("button", { name: "Duelar contra Syrus" }).click();
   const dialog = page.getByRole("dialog", { name: "Duelar contra Syrus" });
-  await expect(dialog).toContainText("Deck dele: Deck de Syrus.");
+  await expect(dialog).toContainText("Syrus joga com “Deck de Syrus”.");
   await expect(page).toHaveURL(/duelar=syrus/);
   await expectAccessible(page);
   await expect(dialog.locator(".art-head-image")).toHaveCount(0);
