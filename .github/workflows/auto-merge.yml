@@ -20,12 +20,8 @@ env:
 jobs:
   merge:
     if: >-
-      (github.event_name == 'workflow_run' &&
-       (github.event.workflow_run.conclusion == 'success' ||
-        startsWith(github.event.workflow_run.head_branch, 'dependabot/')) &&
-       github.event.workflow_run.event == 'pull_request') ||
-      github.event_name == 'pull_request' ||
-      github.event_name == 'workflow_dispatch'
+      github.event_name != 'workflow_run' ||
+      github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -95,7 +91,7 @@ jobs:
           [ "$ci" = "success" ] || skip "CI do commit ${SHA:0:7}: $ci."
 
           behind=$(gh api "repos/$REPO/compare/main...$SHA" --jq .behind_by)
-          [ "$behind" = "0" ] || skip "está $behind commit(s) atrás da main; clique em \"Update branch\"."
+          [ "$behind" = "0" ] || skip "está $behind commit(s) atrás da main; a fila atualiza quando chegar a vez dele."
 
           gh pr merge "$number" --repo "$REPO" --squash --delete-branch --match-head-commit "$SHA" \
             --subject "$title (#$number)" --body "Mesclado automaticamente: CI aprovada."
@@ -116,9 +112,9 @@ jobs:
             .github/scripts/jira-transition.sh "${key^^}" "Concluído" "new,indeterminate"
           fi
 
-      - name: Atualizar o próximo PR do Dependabot
+      - name: Atualizar o próximo PR da fila
         if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
-        run: .github/scripts/dependabot-queue.sh
+        run: .github/scripts/merge-queue.sh

@@ -42,8 +42,8 @@ jobs:
           VERSION: 1.32.0
         run: pipx run "zizmor==$VERSION" --offline --min-severity medium --format github .github/workflows
 
-      - name: Testes da fila do Dependabot
-        run: .github/scripts/dependabot-queue.test.sh
+      - name: Testes da fila do merge
+        run: .github/scripts/merge-queue.test.sh
 
       - name: Testes da nitidez das imagens e da ficha montada
         run: |
@@ -362,7 +362,7 @@ jobs:
 
   auto-merge:
     name: Chamar o auto-merge
-    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/dependabot/') }}
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' }}
     needs: [workflows, backend, e2e-full, container, site, frontend, e2e]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
