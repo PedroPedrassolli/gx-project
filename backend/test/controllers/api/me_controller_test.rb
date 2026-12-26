@@ -129,7 +129,7 @@ class Api::MeControllerTest < ActionDispatch::IntegrationTest
 
     it "no meio do duelo conta como desistência, e quem ficou vê o fim do duelo e a sala fechar" do
       other = User.create!(email: "syrus@example.com", password: "duelista123", nickname: "Syrus", age_group: "18+")
-      Decks::StarterDeck.give_to(other)
+      Decks::EraStarter.give_first(other)
       room = Room.create!(owner: user, code: "ABC234", decision_seconds: nil, duel_minutes: nil)
       [ user, other ].each_with_index { |player, seat| room.players.create!(user: player, seat:, deck: player.decks.sole, ready: true) }
       match = Matches::Start.new(room, first_seat: 0).call
