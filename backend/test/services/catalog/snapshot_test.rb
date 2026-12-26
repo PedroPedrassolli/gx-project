@@ -3,6 +3,8 @@ require "test_helper"
 class Catalog::SnapshotTest < ActiveSupport::TestCase
   include CatalogFixture
 
+  CATALOG = Rails.root.join("test/fixtures/files/catalogo")
+
   before { load_catalog }
 
   it "sem mudança no banco, fica com o mesmo catálogo, por mais tempo que passe" do
@@ -13,10 +15,11 @@ class Catalog::SnapshotTest < ActiveSupport::TestCase
     end
   end
 
-  it "remonta quando o banco muda, conferindo no máximo a cada 30 s" do
+  it "remonta depois de uma importação, conferindo no máximo a cada 30 s" do
     first = Catalog::Snapshot.current
     travel 1.second
     Card.find_by!(engine_code: 200).update!(name: "Trap Hole Renamed")
+    Catalog::BanlistImport.new(CATALOG).call
 
     _(Catalog::Snapshot.current).must_be_same_as first
     travel 31.seconds do
@@ -26,13 +29,34 @@ class Catalog::SnapshotTest < ActiveSupport::TestCase
     end
   end
 
-  it "as linhas dos pacotes, que toda importação regrava, também contam como mudança" do
-    first = Catalog::Snapshot.current
-    travel 1.minute do
-      PackCard.first.touch
+  it "toda importação conta como mudança, mesmo com os mesmos dados" do
+    before = Catalog::Snapshot.stamp
+    Catalog::Importer.new(CATALOG).run
 
-      _(Catalog::Snapshot.current).wont_be_same_as first
-    end
+    _(Catalog::Snapshot.stamp).must_be :>, before
+  end
+
+  it "a versão é a mesma em todo servidor: não depende da ordem em que o banco guardou as linhas" do
+    version = Catalog::Snapshot.current.version
+    [ PackCard, BanlistEntry ].each { |rows| rows.order(id: :desc).each(&:touch) }
+    Catalog::Snapshot.reset!
+
+    _(Catalog::Snapshot.current.version).must_equal version
+  end
+
+  it "sem banlist no banco, monta o catálogo do mesmo jeito" do
+    BanlistEntry.delete_all
+    Catalog::Snapshot.reset!
+
+    _(Catalog::Snapshot.current.search({}).size).must_equal Card.count
+  end
+
+  it "confere a mudança sem ler as tabelas grandes do catálogo" do
+    assert_queries_count(1) { assert_no_queries_match(/"(cards|packs|pack_cards)"/) { Catalog::Snapshot.stamp } }
+  end
+
+  it "a busca de carta pelo nome, que várias telas fazem, tem índice" do
+    _(Card.connection.index_exists?(:cards, :name)).must_equal true
   end
 
   it "o aquecimento monta o catálogo antes do primeiro pedido, e um erro só vai para o log" do

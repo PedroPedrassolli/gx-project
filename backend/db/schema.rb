@@ -114,6 +114,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_180000) do
     t.text "pendulum_text_pt"
     t.integer "source_page"
     t.index ["engine_code"], name: "index_cards_on_engine_code", unique: true
+    t.index ["name"], name: "index_cards_on_name"
     t.check_constraint "era::text = ANY (ARRAY['dm'::character varying, 'gx'::character varying, '5ds'::character varying, 'zexal'::character varying, 'arcv'::character varying]::text[])", name: "cards_era_check"
   end
 
