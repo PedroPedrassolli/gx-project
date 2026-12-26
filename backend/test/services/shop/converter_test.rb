@@ -73,6 +73,7 @@ class Shop::ConverterTest < ActiveSupport::TestCase
     assert_equal "Só dá para converter as cópias repetidas que nenhum deck usa.", error.message
     assert_raises(Shop::Converter::Invalid) { convert({ trap_hole.id => 11, assailant.id => -1 }) }
     assert_raises(Shop::Converter::Invalid) { convert({ trap_hole.id => 5, clear_wall.id => 5 }) }
+    assert_raises(Shop::Converter::Invalid) { convert({ trap_hole.id => 7, assailant.id => 2, clear_wall.id => 1 }) }
     assert_equal({ trap_hole.id => 8, assailant.id => 6, clear_wall.id => 1 }, owned)
   end
 end

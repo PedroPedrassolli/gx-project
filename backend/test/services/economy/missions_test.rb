@@ -46,7 +46,10 @@ class Economy::MissionsTest < ActiveSupport::TestCase
   end
 
   it "campeonato de domingo: 5 vitórias no mesmo domingo; as de outro dia não contam" do
-    travel_to(SUNDAY - 1.day) { award(5) }
+    travel_to(SUNDAY - 1.day) do
+      award(5)
+      assert_equal 0, state("campeonato_de_domingo")[:progress]
+    end
     travel_to(SUNDAY) do
       assert_equal 0, state("campeonato_de_domingo")[:progress]
       assert_empty award(4).pluck(:name) & [ "Campeonato de domingo" ]

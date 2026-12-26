@@ -30,12 +30,12 @@ class Api::VitalsControllerTest < ActionDispatch::IntegrationTest
   end
 
   it "guarda como a página abriu, as partes do TTFB e do LCP e os elementos do LCP e do CLS" do
-    send_vitals(details: { navigation: "reload", ttfb_wait: 12.4, ttfb_dns: 9000.2, ttfb_connection: 1500, ttfb_request: 80,
+    send_vitals(details: { navigation: "reload", ttfb_wait: 0, ttfb_dns: 9000.2, ttfb_connection: 1500, ttfb_request: 80,
                            lcp_load_delay: 3900.4, lcp_load_time: 1200, lcp_render: 2100.6,
                            lcp_target: "main > img.hero-card", cls_target: "a" * 200 })
 
     assert_equal 204, response.status
-    assert_equal [ "reload", 12, 9000, 1500, 80, 3900, 1200, 2101, "main > img.hero-card", "a" * 120 ],
+    assert_equal [ "reload", 0, 9000, 1500, 80, 3900, 1200, 2101, "main > img.hero-card", "a" * 120 ],
                  WebVital.sole.values_at(:navigation, *WebVital::PARTS, *WebVital::TARGETS)
   end
 

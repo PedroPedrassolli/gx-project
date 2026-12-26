@@ -32,6 +32,14 @@ class Api::Admin::ActionsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 3, data(session).size
   end
 
+  it "com 50 ações ou menos, não há página seguinte" do
+    50.times { AdminAction.create!(admin:, user: jaden, kind: "unban", reason: "Teste") }
+    session = session_for(admin)
+    session.get api_admin_actions_path, as: :json
+
+    assert_equal [ 50, nil ], [ data(session).size, session.response.parsed_body.dig("meta", "next") ]
+  end
+
   it "vem de 50 em 50, com o cursor da página seguinte" do
     actions = Array.new(51) { AdminAction.create!(admin:, user: jaden, kind: "unban", reason: "Teste") }
     session = session_for(admin)
