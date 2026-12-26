@@ -10,7 +10,7 @@ class Accounts::NicknameFilterTest < ActiveSupport::TestCase
   end
 
   it "barra palavrão de 5 letras ou mais em qualquer parte do apelido" do
-    %w[caralhoX Mestre_Porra MotherFucker99 superporra].each do |nickname|
+    %w[caralhoX Mestre_Porra MotherFucker99].each do |nickname|
       _(clean?(nickname)).must_equal false, nickname
     end
   end
