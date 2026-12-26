@@ -24,6 +24,7 @@ class Duel::CardRulesTest < ActiveSupport::TestCase
   VOLCANIC_DOOMFIRE = 32_543_380
   VOLCANIC_WALL = 100_000_290
   TIME_WIZARD = 71_625_222
+  SOUL_RELEASE = 5_758_500
   ARCANA_FORCE_FOOL = 62_892_347
   DECK_TOP = 38
   HAND = Duel::Query::HAND
@@ -166,6 +167,17 @@ class Duel::CardRulesTest < ActiveSupport::TestCase
 
     assert_equal :select_battlecmd, puzzle.next_prompt[:type]
     assert_equal 5000, puzzle.query_field[0][:lp]
+  end
+
+  it "a última carta de uma lista de 70 também pode ser escolhida" do
+    graves = [ 0, 1 ].flat_map { |team| Array.new(35) { [ team, DARK_MAGICIAN, GRAVE, 0, UP ] } }
+    puzzle = DuelPuzzle.new([ [ 0, SOUL_RELEASE, HAND, 0, DOWN ], *graves ]).start
+    choice = activate(puzzle, SOUL_RELEASE)
+    assert_equal 70, choice[:cards].size
+
+    puzzle.choose(choice, indexes: [ 69 ])
+    puzzle.next_prompt
+    assert_equal [ DARK_MAGICIAN ], puzzle.query_location(1, Duel::Query::BANISHED).pluck(:code)
   end
 
   it "com a Convulsion of Nature, a carta do topo de cada Deck fica à mostra para os dois" do
