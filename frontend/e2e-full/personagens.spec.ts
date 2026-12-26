@@ -6,7 +6,7 @@ async function surrenderDuelFromEarlierRun(page: Page) {
   if (!(await backToTable.isVisible())) return;
   await backToTable.click();
   await surrender(page);
-  await page.goto("/personagens");
+  await page.goto("/personagens?epoca=gx");
 }
 
 test("duelo contra personagem: o computador joga o turno dele e o resultado leva de volta", async ({
@@ -14,7 +14,7 @@ test("duelo contra personagem: o computador joga o turno dele e o resultado leva
 }) => {
   await signIn(page, "bastion@example.com");
 
-  await page.goto("/personagens");
+  await page.goto("/personagens?epoca=gx");
   await expect(page.locator("ol.characters > li").first()).toContainText("Chumley");
   await surrenderDuelFromEarlierRun(page);
   await page.getByRole("button", { name: "Duelar contra Chumley" }).click();
@@ -76,7 +76,7 @@ test("duelo inteiro contra o computador, até alguém vencer, e o replay dele", 
   test.setTimeout(360_000);
   await signIn(page, "bastion@example.com");
 
-  await page.goto("/personagens");
+  await page.goto("/personagens?epoca=gx");
   await expect(page.locator("ol.characters > li").first()).toContainText("Chumley");
   await expect(page.getByRole("link", { name: "Bastion" })).toBeVisible();
   await surrenderDuelFromEarlierRun(page);

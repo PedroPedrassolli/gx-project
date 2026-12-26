@@ -5,6 +5,7 @@ import { useCollection } from "../collection/api.ts";
 import { useCatalog, type CardSummary } from "../catalog/api.ts";
 import { displayName } from "../catalog/cards.ts";
 import { useCardLanguage } from "../catalog/language.ts";
+import { LoadError } from "../LoadError.tsx";
 import { PlainDialog } from "../PlainDialog.tsx";
 import { completeDeck, saveNewDeck, type CreatedDeck } from "./api.ts";
 import { BuiltDeck } from "./BuiltDeck.tsx";
@@ -35,8 +36,10 @@ export function BuildDialog({ onCreated, onClose }: Props) {
 
   return (
     <PlainDialog id="build-title" title="Montar deck automático" open onClose={onClose}>
+      <LoadError what="as cartas" query={catalog} />
+      <LoadError what="a sua coleção" query={collection} />
       {!cards || !collection.data ? (
-        <p role="status">Carregando a sua coleção…</p>
+        !catalog.isError && !collection.isError && <p role="status">Carregando a sua coleção…</p>
       ) : (
         <>
           {!picked && <CardPicker cards={cards} owned={owned} language={language} onPick={pick} />}

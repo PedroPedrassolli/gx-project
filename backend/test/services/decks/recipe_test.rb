@@ -55,7 +55,7 @@ class Decks::RecipeTest < ActiveSupport::TestCase
                  [ assert_raises(Decks::Recipe::Refused) { syrus.save }, assert_raises(Decks::Recipe::Refused) { syrus.preview } ].map(&:message)
 
     Deck.insert_all!(Array.new(Deck::LIMIT_PER_USER) { |index| { user_id: user.id, name: "Deck #{index}" } })
-    error = assert_raises(Decks::Recipe::Refused) { Decks::Recipe.new(user, chumley).save }
+    error = assert_queries_match(/FROM "users".*FOR UPDATE/) { assert_raises(Decks::Recipe::Refused) { Decks::Recipe.new(user, chumley).save } }
     assert_equal "Você chegou ao limite de #{Deck::LIMIT_PER_USER} decks.", error.message
     assert_equal 45, Decks::Recipe.new(user, chumley).preview[:cards]
   end

@@ -6,9 +6,8 @@ import { displayName, plain } from "../catalog/cards.ts";
 import { CardTile } from "../catalog/CardTile.tsx";
 import { useCatalog } from "../catalog/api.ts";
 import { useCardLanguage } from "../catalog/language.ts";
-import { useNewEras } from "../brand.ts";
 import { EraTabs } from "../eras/EraTabs.tsx";
-import { JOINED_ERAS, type EraId } from "../eras/eras.ts";
+import { ERAS, type EraId } from "../eras/eras.ts";
 import { LoadError } from "../LoadError.tsx";
 import { SignInFirst } from "../SignInFirst.tsx";
 import { convertCards, useConverter, useConverterGroup, useRetryKey } from "./api.ts";
@@ -25,6 +24,8 @@ const KINDS = [
   ["Trap", "Armadilhas"],
 ] as const;
 
+const PRIZE_ERAS = [{ id: "gx", name: "DM e GX", short: "DM e GX" }, ...ERAS.slice(2)] as const;
+
 export function ConverterPage() {
   const session = useSession();
   const user = session.data?.user;
@@ -39,7 +40,6 @@ export function ConverterPage() {
   const [byName, setByName] = useState(false);
   const [amount, setAmount] = useState("");
   const [pickNote, setPickNote] = useState("");
-  const newEras = useNewEras();
   const [era, setEra] = useState<EraId>("gx");
   const conversionKey = useRetryKey();
   const convert = useMutation({
@@ -124,6 +124,7 @@ export function ConverterPage() {
         decks usam.
       </p>
       <LoadError what="as suas repetidas" query={converter} />
+      <LoadError what="as cartas" query={catalog} />
       {user && converter.isPending && <p role="status">Carregando as suas repetidas…</p>}
       {data && (data.cards.length === 0 || (all.length === 0 && keep === 1)) && catalog.data && (
         <p className="notice">
@@ -162,18 +163,16 @@ export function ConverterPage() {
               </button>
             </p>
           </div>
-          {newEras && (
-            <div className="converter-era">
-              <p className="hint">Época da carta que sai</p>
-              <EraTabs
-                value={era}
-                onChange={(id) => setEra(id || "gx")}
-                label="Época da carta que sai"
-                all={false}
-                eras={JOINED_ERAS}
-              />
-            </div>
-          )}
+          <div className="converter-era">
+            <p className="hint">Época da carta que sai</p>
+            <EraTabs
+              value={era}
+              onChange={(id) => setEra(id || "gx")}
+              label="Época da carta que sai"
+              all={false}
+              eras={PRIZE_ERAS}
+            />
+          </div>
           {ready && <Group amount={total} era={era} language={language} />}
           {convert.error && (
             <p role="alert" className="form-error">

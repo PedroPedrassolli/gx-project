@@ -7,6 +7,7 @@ import type { EmotePlayer } from "./emotes.ts";
 import { POLL_MS } from "../realtime/poll.ts";
 import type { RealtimeMode } from "../realtime/useRealtime.ts";
 import { queryKeys } from "../queryKeys.ts";
+import { newestMatch } from "./newestMatch.ts";
 
 export type CardHint = {
   kind: "turn" | "card" | "race" | "attribute" | "number" | "coin";
@@ -144,6 +145,7 @@ export function useMatch(id: string, mode: RealtimeMode, enabled: boolean) {
       if (query.state.data?.character) return false;
       return mode === "live" ? 10_000 : POLL_MS;
     },
+    structuralSharing: newestMatch,
     retry: false,
     enabled,
   });

@@ -1,9 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Pack } from "../catalog/api.ts";
+import type { EraId } from "../eras/eras.ts";
 import { countText, isComplete, missingText, shelf, shelfFilters, shelfQuery } from "./packs.ts";
 
-const pack = (id: number, name: string, era?: string): Pack => ({
+const pack = (id: number, name: string, era: EraId): Pack => ({
   id,
   name,
   era,
@@ -43,7 +44,7 @@ test("as outras ordens são a do jogo e a de quem tem mais cartas faltando", () 
 test("a busca não liga para acento nem maiúscula, e soma com a época", () => {
   assert.deepEqual(ids({ q: " aguas " }), [2]);
   assert.deepEqual(ids({ era: "zexal" }), [3]);
-  assert.deepEqual(ids({ era: "dm" }), ids({}));
+  assert.deepEqual(ids({ era: "dm" }), []);
   assert.deepEqual(ids({ q: "aguas", era: "zexal" }), []);
 });
 

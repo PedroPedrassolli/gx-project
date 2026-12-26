@@ -101,11 +101,10 @@ export function shownPacks(
   byCard: Map<number, string[]>,
 ) {
   const name = plain(filters.q.trim());
-  const era = packs.some((pack) => pack.era === filters.era) ? filters.era : "";
   const shown = packs.filter(
     (pack) =>
       (name === "" || plain(pack.name).includes(name) || byCard.has(pack.id)) &&
-      (era === "" || pack.era === era) &&
+      (filters.era === "" || pack.era === filters.era) &&
       SITUATIONS[filters.status](pack, balance) &&
       (!filters.missing || pack.missing > 0),
   );

@@ -13,7 +13,7 @@ class Rooms::OpeningTest < ActiveSupport::TestCase
   before do
     load_starter_deck_cards
     [ jaden, syrus ].each_with_index do |user, seat|
-      Decks::StarterDeck.give_to(user)
+      Decks::EraStarter.give_first(user)
       room.players.create!(user:, seat:, deck: user.decks.sole, ready: true)
     end
   end

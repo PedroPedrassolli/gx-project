@@ -55,12 +55,12 @@ inválido pode ser salvo, nem como é o formato de texto, nem como a Destiny via
    coleção). Importar deixa de fora o Side do `.ydk` e do texto, com um aviso só (o `Decks::Import`;
    os formatos continuam lendo e escrevendo a seção, como os outros programas).
 
-10. **Um deck inicial por época (GXP-376, 26/12/2026):** com a era DM aberta, a conta nova começa
+10. **Um deck inicial por época (GXP-376, 26/12/2026):** a conta nova começa
    com o deck do DM, e os outros quatro esperam na aba da época deles, em Personagens. Conta que
    já existe não perde nada e pode receber os cinco. `POST /api/starter_decks` (`{ era }`) soma as
    cartas na coleção, cria o deck e guarda a entrega em `starter_deck_receipts`, com a conta
    travada e um índice único por conta e época: dois toques ou duas abas recebem um deck só, e
-   pedir de novo devolve o mesmo. Com a chave fechada, a conta nova recebe o deck de sempre.
+   pedir de novo devolve o mesmo.
 
 ## Consequências
 

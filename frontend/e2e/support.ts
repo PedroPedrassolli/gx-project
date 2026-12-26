@@ -25,16 +25,12 @@ export async function mockSession(
     room = null,
     admin = false,
     maintenance = {},
-    new_eras,
-    dm_era,
   }: {
     loggedIn?: boolean;
     duel?: Duel | null;
     room?: SessionRoom | null;
     admin?: boolean;
     maintenance?: Record<string, string>;
-    new_eras?: boolean;
-    dm_era?: boolean;
   } = {},
 ) {
   const account = admin ? { ...PLAYER, role: "admin" } : PLAYER;
@@ -52,9 +48,6 @@ export async function mockSession(
           duel: user ? duel : null,
           room: user ? currentRoom : null,
           maintenance: currentMaintenance,
-          new_eras,
-          dm_era,
-          dm_rooms: dm_era,
         },
       });
     }
@@ -92,7 +85,9 @@ export async function mockCatalog(
   await page.route("**/api/cards", (route) => route.fulfill({ json: { data: cards } }));
   await page.route("**/api/packs", (route) => route.fulfill({ json: { data: packs } }));
   if (details) {
-    await page.route("**/api/cards/details", (route) => route.fulfill({ json: { data: details } }));
+    await page.route("**/api/cards/details?*", (route) =>
+      route.fulfill({ json: { data: details } }),
+    );
   }
 }
 

@@ -16,9 +16,11 @@ module Decks
 
     def save
       check_beaten!
-      raise Refused, "Você chegou ao limite de #{Deck::LIMIT_PER_USER} decks." if @user.decks.count >= Deck::LIMIT_PER_USER
+      @user.with_lock do
+        raise Refused, "Você chegou ao limite de #{Deck::LIMIT_PER_USER} decks." if @user.decks.count >= Deck::LIMIT_PER_USER
 
-      Editor.new(deck).save(name: "#{@character.deck.name} (#{@character.name})".first(40), cards: rows)
+        Editor.new(deck).save(name: "#{@character.deck.name} (#{@character.name})".first(40), cards: rows)
+      end
     end
 
     def missing
@@ -52,7 +54,7 @@ module Decks
     end
 
     def with_packs(missing)
-      packs = PackCard.shown_to(@user).joins(:pack).merge(Pack.shown_to(@user)).where(card_id: missing.pluck(:card_id)).order("packs.position")
+      packs = PackCard.joins(:pack).where(card_id: missing.pluck(:card_id)).order("packs.position")
                       .pluck(:card_id, "packs.id", "packs.name").group_by(&:first)
       missing.each { |item| item[:packs] = packs.fetch(item[:card_id], []).map { |_, id, name| { id:, name: Pack.title(name) } } }
     end

@@ -11,7 +11,6 @@ import { moment } from "../dates.ts";
 import { chances, RARITIES } from "../shop/chances.ts";
 import { SETTINGS } from "./format.ts";
 import { ExternalLink } from "../ExternalLink.tsx";
-import { Choices } from "../catalog/Choices.tsx";
 import { displayName } from "../catalog/cards.ts";
 import { queryKeys } from "../queryKeys.ts";
 import { BusyButton } from "../BusyButton.tsx";
@@ -25,16 +24,10 @@ const NUMBERS: Record<string, string> = {
   short_minutes: "Duelo curto: menos de quantos minutos",
   short_dp: "DP do duelo curto",
   daily_cap: "Teto diário de DP em duelos",
-  bonus_percent: "Prêmio a mais por época de diferença (%)",
+  percent: "Prêmio a mais por época de diferença (%)",
 };
 
 const SWITCHES = ["shop", "characters", "rooms", "sign_up"];
-
-const WHO_SEES: Record<string, string> = {
-  off: "Ninguém",
-  admins: "Admins",
-  everyone: "Todos",
-};
 
 const BANLIST: Record<string, string> = {
   forbidden: "Proibidas",
@@ -64,7 +57,7 @@ function GameSettings() {
       <AdminNav />
       <LoadError what="os valores do jogo" query={settings} />
       {settings.data &&
-        ["rarity_weights", "anti_farm", ...SWITCHES, "new_eras", "dm_era"].map((key) => {
+        ["rarity_weights", "anti_farm", "era_bonus", ...SWITCHES].map((key) => {
           const item = find(key);
           return (
             item && (
@@ -216,36 +209,6 @@ function Fields(props: { item: Setting; values: Values; onChange: (values: Value
             onChange={(event) => set("message", event.target.value)}
           />
         </div>
-      </>
-    );
-  }
-
-  if (item.key === "new_eras") {
-    return (
-      <>
-        <Choices
-          name={item.key}
-          title="Quem vê as cartas, os pacotes e os personagens novos"
-          value={String(values.access)}
-          options={WHO_SEES}
-          onChange={(access) => set("access", access)}
-        />
-        <Numbers item={item} names={["bonus_percent"]} values={values} onChange={set} />
-      </>
-    );
-  }
-
-  if (item.key === "dm_era") {
-    return (
-      <>
-        <Choices
-          name={item.key}
-          title="Quem vê o DM separado do GX, com os personagens dele"
-          value={String(values.access)}
-          options={WHO_SEES}
-          onChange={(access) => set("access", access)}
-        />
-        <p className="hint">Só vale para quem também vê as novas eras.</p>
       </>
     );
   }

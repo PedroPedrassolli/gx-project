@@ -10,7 +10,6 @@ module Decks
     WEAK = { /\A(?:You can )?(?:gain|increase your) .{0,30}(?:LP|Life Points)/i => -2, /destroy this (?:face-up )?card|return this card to the hand|End Phase[^.]*(?:destroy|send) it|If you cannot, destroy it/i => -3,
              /attacks[^.]*, (?:it is )?changed? (?:it |this card )?to Defense Position/i => -2, /to your opponent's (?:side of the )?field/i => -6,
              /(?:\A|\n|\. )(?:This card )?cannot attack\b(?! directly| the turn)|can only attack/i => -6, /this card loses \d+ ATK/i => -2 }.freeze
-    ONLY_ATTACK = /gains? \d+ (?:ATK|DEF)/i
     EASY = [ /(?:\A|[.\n] ?)You can (?:Special Summon this card \(?from your hand\)?\.|Normal Summon(?:\/Set)? this card without Tribut)/i,
              /(?:your opponent controls an? (?:card|monster)|you control no (?:cards|monsters))[^."]{0,80}you can (?:Special|Normal) Summon(?:\/Set)? this card/i,
              /If you control (?!no |only )[^.:]{0,140}you can (?:Special|Normal) Summon(?:\/Set)? this card/i ].freeze

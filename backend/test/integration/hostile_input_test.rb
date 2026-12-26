@@ -41,7 +41,7 @@ class HostileInputTest < ActionDispatch::IntegrationTest
 
   let(:jaden) { player("Jaden") }
   let(:syrus) { player("Syrus") }
-  let(:card) { Card.find_by!(name: "Armed Ninja") }
+  let(:card) { Card.find_by!(name: "Kuriboh") }
 
   let(:match) do
     room = Room.create!(owner: syrus, code: "DEF567")
@@ -51,7 +51,7 @@ class HostileInputTest < ActionDispatch::IntegrationTest
 
   before do
     load_starter_deck_cards
-    [ jaden, syrus ].each { |user| Decks::StarterDeck.give_to(user) }
+    [ jaden, syrus ].each { |user| Decks::EraStarter.give_first(user) }
   end
 
   def waiting_room
@@ -87,7 +87,7 @@ class HostileInputTest < ActionDispatch::IntegrationTest
     when "POST /api/matches/:id/emotes" then { "emote" => "gg" }
     when "POST /api/matches/:id/settings" then { "chain_mode" => "auto" }
     when %r{\A(POST|PATCH|PUT) /api/decks(/:id|/validate|/build)?\z} then { "name" => "Deck", "cards" => [ { "card_id" => card.id, "quantity" => 1 } ] }
-    when "POST /api/decks/import" then { "kind" => "text", "name" => "Deck", "content" => "3 Armed Ninja" }
+    when "POST /api/decks/import" then { "kind" => "text", "name" => "Deck", "content" => "3 Kuriboh" }
     when "POST /api/rooms/:code/ready" then { "ready" => true, "deck_id" => jaden.decks.first.id }
     when %r{\APOST /api/characters/}
       load_character_cards("chumley")

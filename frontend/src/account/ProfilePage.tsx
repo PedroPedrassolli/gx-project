@@ -302,8 +302,8 @@ function AvatarDialog(props: { open: boolean; user: User; profile: Profile; onCl
             <BusyButton
               type="button"
               aria-pressed={choice.key === current}
-              busy={choose.isPending}
-              disabled={!choice.unlocked}
+              busy={choose.isPending && choose.variables === choice.key}
+              disabled={choose.isPending || !choice.unlocked}
               aria-describedby={choice.unlocked ? undefined : `avatar-${choice.key}-dica`}
               onClick={() => choose.mutate(choice.key)}
             >
