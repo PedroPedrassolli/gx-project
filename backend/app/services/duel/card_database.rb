@@ -9,6 +9,11 @@ module Duel
     QUERY = "SELECT id, alias, setcode, type, atk, def, level, race, attribute FROM datas WHERE id = ?".freeze
     STRINGS = "SELECT #{(1..16).map { |number| "str#{number}" }.join(", ")} FROM texts WHERE id = ?".freeze
     TEXTS = "SELECT name, desc FROM texts WHERE id = ?".freeze
+    OTHER_ARTS = <<~SQL.freeze
+      SELECT card.id, card.alias FROM datas card
+      JOIN texts name ON name.id = card.id
+      JOIN texts original ON original.id = card.alias AND original.name = name.name
+    SQL
 
     Card = Data.define(:code, :alias_code, :setcodes, :type, :level, :lscale, :rscale,
                        :attack, :defense, :link_marker, :race, :attribute)
@@ -40,6 +45,10 @@ module Duel
         @texts ||= {}
         @texts.fetch(code) { @texts[code] = @databases.lazy.map { |database| database.get_first_row(TEXTS, [ code ]) }.find(&:itself) }
       end
+    end
+
+    def other_arts
+      @mutex.synchronize { @other_arts ||= @databases.flat_map { |database| database.execute(OTHER_ARTS) }.to_h }
     end
 
     def fill(code, data)

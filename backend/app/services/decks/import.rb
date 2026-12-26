@@ -41,14 +41,18 @@ module Decks
 
     def ydk_rows
       rows = without_side(Ydk.parse(@content))
-      codes = rows.pluck(:code)
-      cards = @cards.where(engine_code: codes).index_by(&:engine_code).merge(@cards.where(passcode: codes).index_by(&:passcode))
+      originals = Duel::Engine.cards.other_arts.slice(*rows.pluck(:code))
+      cards = cards_by_code(rows.pluck(:code) + originals.values)
       rows.filter_map do |row|
-        card = cards[row[:code]]
+        card = cards[row[:code]] || cards[originals[row[:code]]]
         next skip("O código #{row[:code]} não está no pool.") unless card
 
         { card_id: card.id, section: card.deck_section, quantity: row[:quantity], destiny: false }
       end
+    end
+
+    def cards_by_code(codes)
+      @cards.where(engine_code: codes).index_by(&:engine_code).merge(@cards.where(passcode: codes).index_by(&:passcode))
     end
 
     def text_rows
