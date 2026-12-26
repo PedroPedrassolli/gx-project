@@ -99,4 +99,10 @@ class Bots::TurnRunTest < ActiveSupport::TestCase
 
     run_turn([]) { |result, engine| assert_equal [ [], Bots::TableScore.call(engine, 1) ], [ result.steps, result.score ] }
   end
+
+  it "se a engine recusa a primeira resposta, tenta outra e segue o ensaio" do
+    Bots::TrialPlayer.any_instance.stubs(:choose).returns({ command: "summon", index: 9 }, { command: "end" })
+
+    run_turn([]) { |result, _engine| assert_equal %w[end], commands(result) }
+  end
 end
