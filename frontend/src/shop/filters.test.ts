@@ -14,6 +14,7 @@ import {
 const shopPack = (id: number, name: string, extra: Partial<ShopPack> = {}): ShopPack => ({
   id,
   name,
+  era: "gx",
   price: 100,
   cards_per_pack: 5,
   available: true,
@@ -56,12 +57,20 @@ test("a busca acha o pacote pelo nome, sem acento nem maiúscula, ou pela carta 
     { id: 8, name: "Blue-Eyes White Dragon", name_pt: "Dragão Branco de Olhos Azuis" },
     { id: 9, name: "Pot of Greed", name_pt: "Pote da Ganância" },
   ] as CardSummary[];
+  const pack = (id: number, name: string, card_ids?: number[]): Pack => ({
+    id,
+    name,
+    era: "gx",
+    position: id,
+    card_count: card_ids?.length ?? 1,
+    card_ids,
+  });
   const packs = [
-    { id: 1, name: "Legend of Blue Eyes", position: 1, card_count: 2, card_ids: [8, 9] },
-    { id: 2, name: "Pharaoh's Servant", position: 2, card_count: 1, card_ids: [7] },
-    { id: 3, name: "Dark Crisis", position: 3, card_count: 1 },
-  ] satisfies Pack[];
-  const everything = { id: 4, name: "Tudo", position: 4, card_count: 3, card_ids: [9, 8, 7] };
+    pack(1, "Legend of Blue Eyes", [8, 9]),
+    pack(2, "Pharaoh's Servant", [7]),
+    pack(3, "Dark Crisis"),
+  ];
+  const everything = pack(4, "Tudo", [9, 8, 7]);
 
   const byCard = cardsByPack("ganancia", cards, packs, "pt");
   assert.deepEqual([...byCard], [[1, ["Pote da Ganância"]]]);
@@ -79,7 +88,7 @@ test("a busca acha o pacote pelo nome, sem acento nem maiúscula, ou pela carta 
   ]);
 });
 
-test("a aba da época deixa só os pacotes dela, e quem não vê as épocas não perde nenhum", () => {
+test("a aba da época deixa só os pacotes dela", () => {
   const eras = [
     shopPack(1, "Antigo", { era: "gx" }),
     shopPack(2, "Novo", { era: "5ds" }),
@@ -90,8 +99,7 @@ test("a aba da época deixa só os pacotes dela, e quem não vê as épocas não
     ids(shownPacks(eras, { ...ALL, era: "5ds", status: "liberados" }, 0, NONE)),
     [2],
   );
-  assert.deepEqual(ids(shownPacks(eras, { ...ALL, era: "dm" }, 0, NONE)), [1, 2, 3]);
-  assert.deepEqual(ids(shownPacks(PACKS, { ...ALL, era: "arcv" }, 0, NONE)), [1, 2, 3]);
+  assert.deepEqual(ids(shownPacks(eras, { ...ALL, era: "dm" }, 0, NONE)), []);
 });
 
 test("os filtros vão e voltam do endereço, e o que não existe vira o padrão", () => {

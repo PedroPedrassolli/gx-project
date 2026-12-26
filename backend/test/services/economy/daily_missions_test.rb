@@ -31,19 +31,6 @@ class Economy::DailyMissionsTest < ActiveSupport::TestCase
     assert(Economy::DailyMissions.all.all? { |item| item["nome"].scan("%s").one? && item["nome"].count("0-9").zero? })
   end
 
-  it "as de época só entram no sorteio com as novas eras abertas" do
-    ids = ->(**options) { (0..60).flat_map { |offset| Economy::DailyMissions.of_day(DAY + offset, **options).pluck("id") }.uniq }
-    new_ones = %w[extra_em_campo_3 rival_do_futuro_1]
-    shown = -> { (0..60).flat_map { |offset| Economy::DailyMissions.new(user, DAY + offset).progress.pluck(:id) } & new_ones }
-
-    assert_empty ids.call & new_ones
-    assert_empty shown.call
-    assert_empty new_ones - ids.call(eras: true)
-    GameSetting.create!(key: "new_eras", value: { access: "everyone" })
-    Current.reset
-    assert_equal new_ones, shown.call.sort
-  end
-
   it "vencer um personagem de uma época mais nova que o deck conta; o de uma mais velha, não" do
     Economy::DailyMissions.stubs(:of_day).returns([ mission("rival_do_futuro_1") ])
 

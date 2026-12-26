@@ -9,7 +9,7 @@ module Characters
       player = @match.players.find { |item| item != bot }
       return unless bot && player.user_id && @match.winner_team == player.team
 
-      character = Roster.seen_by(player.user, bot.character)
+      character = Roster.find(bot.character)
       return unless character
 
       win = CharacterWin.create_or_find_by!(user_id: player.user_id, character: character.id)
@@ -22,7 +22,7 @@ module Characters
     def first_win(player, character)
       card = Card.find_by!(name: character.signature)
       CollectionCard.add!(player.user, { card.id => 1 })
-      after = Roster.shown_to(player.user).find { |other| other.id == character.following }
+      after = Roster.after(character)
       { card: card.summary,
         unlocked: ({ id: after.id, name: after.name } if after) }.compact
     end

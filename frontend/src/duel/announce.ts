@@ -68,9 +68,7 @@ const RACE_BITS: [number, string][] = [
 ];
 const OTHER_RACES: Record<string, string> = {
   "Creator God": "Deus Criador",
-  Wyrm: "Wyrm",
   Cyberse: "Ciberso",
-  Illusion: "Ilusão",
 };
 
 const ATTRIBUTE_BITS: [number, string][] = [

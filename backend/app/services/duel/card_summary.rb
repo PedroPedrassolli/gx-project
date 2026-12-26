@@ -23,7 +23,7 @@ module Duel
 
     def from_catalog(code)
       id = Card.where(engine_code: code).pick(:id)
-      Catalog::Snapshot.current(upcoming: true).card(id) if id
+      Catalog::Snapshot.current.card(id) if id
     end
 
     def from_engine(code, database)

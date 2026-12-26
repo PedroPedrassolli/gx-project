@@ -18,7 +18,7 @@ module Decks
     def weak? = @main.sum { |traits, copies| traits.quality * copies } < WEAK * @main.values.sum
 
     def stuck = @seeds.select { |seed| stuck?(seed) }
-    def missing = Card.shown_to(@user).where(name: stuck.flat_map { |seed| absent(seed) }).order(:name).pluck(:id)
+    def missing = Card.where(name: stuck.flat_map { |seed| absent(seed) }).order(:name).pluck(:id)
 
     def stuck?(seed)
       return !ExtraPicks.new(@main).possible?(seed) if seed.extra?

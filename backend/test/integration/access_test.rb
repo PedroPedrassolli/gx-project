@@ -70,11 +70,11 @@ class AccessTest < ActionDispatch::IntegrationTest
 
   it "quem não é dono não vê nem mexe no deck, na partida e na sala dos outros" do
     load_starter_deck_cards
-    [ jaden, syrus, chazz ].each { |user| Decks::StarterDeck.give_to(user) }
+    [ jaden, syrus, chazz ].each { |user| Decks::EraStarter.give_first(user) }
     room = Room.create!(owner: jaden, code: "ABC234")
     [ jaden, syrus ].each_with_index { |user, seat| room.players.create!(user:, seat:, deck: user.decks.sole, ready: true) }
     match = Matches::Start.new(room).call
-    bastion = player("Bastion").tap { |user| Decks::StarterDeck.give_to(user) }
+    bastion = player("Bastion").tap { |user| Decks::EraStarter.give_first(user) }
     waiting = Room.create!(owner: bastion, code: "DEF567")
     waiting.players.create!(user: bastion, seat: 0, deck: bastion.decks.sole)
     deck = jaden.decks.sole
@@ -88,7 +88,7 @@ class AccessTest < ActionDispatch::IntegrationTest
     end
 
     assert_equal OWNER_ONLY, statuses
-    assert_equal [ "Deck inicial", "dueling", answered ], [ deck.reload.name, match.reload.status, match.responses.count ]
+    assert_equal [ "Mago e Cavaleiro", "dueling", answered ], [ deck.reload.name, match.reload.status, match.responses.count ]
     assert_equal [ bastion.id ], waiting.players.pluck(:user_id)
 
     member = session_for(bastion)
@@ -100,7 +100,7 @@ class AccessTest < ActionDispatch::IntegrationTest
 
   it "nenhuma resposta para outro jogador traz o e-mail ou a senha de quem está na sala com ele" do
     load_starter_deck_cards
-    [ jaden, chazz ].each { |user| Decks::StarterDeck.give_to(user) }
+    [ jaden, chazz ].each { |user| Decks::EraStarter.give_first(user) }
     room = Room.create!(owner: jaden, code: "ABC234", public: true)
     room.players.create!(user: jaden, seat: 0, deck: jaden.decks.sole)
     session_for(jaden)

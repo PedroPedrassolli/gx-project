@@ -105,45 +105,20 @@ class Decks::ValidatorTest < ActiveSupport::TestCase
   end
 end
 
-class Decks::ValidatorStarterDeckTest < ActiveSupport::TestCase
-  SEEDS = Rails.root.join("db/seeds/jogo")
-
-  def seed(name) = YAML.safe_load_file(SEEDS.join("#{name}.yml"))
-
-  it "aceita o deck inicial do jogo, com a banlist do jogo" do
-    deck = seed("deck_inicial")
-    names = (deck["principal"] + deck["side"]).map { |card| card["nome"] }
-    cards = seed("cartas").select { |card| names.include?(card["nome"]) }
-      .to_h { |card| [ card["passcode"], Card.new(id: card["passcode"], name: card["nome"], monster_types: card["tipos"].to_a) ] }
-    banlist = Catalog::DefaultBanlist.new(SEEDS).statuses.slice(*names).to_h do |name, status|
-      [ cards.values.find { |card| card.name == name }.id, Catalog::Importer::STATUSES.fetch(status) ]
-    end
-    entries = deck["principal"].map do |row|
-      Decks::Entry.new(row["passcode"], "main", row["quantidade"], deck["destiny"].include?(row["nome"]))
-    end
-    collection = (deck["principal"] + deck["side"]).group_by { |row| row["passcode"] }
-                                                  .transform_values { |rows| rows.sum { |row| row["quantidade"] } }
-
-    validator = Decks::Validator.new(entries:, cards:, banlist:, collection:)
-
-    _(validator.errors).must_be_empty
-    _(cards.size).must_equal names.uniq.size
-    _(entries.count(&:destiny)).must_equal 3
-  end
-
+class Decks::ValidatorManyDecksTest < ActiveSupport::TestCase
   describe "vários decks de uma vez" do
     include StarterDeckCards
 
-    it "valida a lista de decks com 4 consultas no total, cada deck com os próprios erros" do
+    it "valida a lista de decks com 3 consultas no total, cada deck com os próprios erros" do
       load_starter_deck_cards
       user = User.create!(email: "jaden@example.com", password: "duelista123", nickname: "JadenYuki", age_group: "13-17")
-      Decks::StarterDeck.give_to(user)
+      Decks::EraStarter.give_first(user)
       draft = user.decks.create!(name: "Rascunho")
       draft.deck_cards.create!(card: Card.first, section: "main", quantity: 1)
       decks = user.decks.includes(:deck_cards).order(:id).to_a
       Current.reset
 
-      validators = assert_queries_count(4) { Decks::Validator.for_decks(user, decks) }
+      validators = assert_queries_count(3) { Decks::Validator.for_decks(user, decks) }
 
       _(validators.keys).must_equal decks.map(&:id)
       _(validators.values.map(&:valid?)).must_equal [ true, false ]

@@ -38,7 +38,7 @@ test.beforeEach(async ({ page }) => {
     route.fulfill({
       json: {
         data: [1, 2, 3, 5].map((card_id) => ({ card_id, quantity: 3 })),
-        meta: { total: { owned: 4, cards: 6, percent: 66 }, packs: [] },
+        meta: { total: { owned: 4, cards: 6, percent: 66 }, packs: [], eras: [] },
       },
     }),
   );

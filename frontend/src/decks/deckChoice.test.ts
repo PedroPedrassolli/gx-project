@@ -1,9 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import type { EraId } from "../eras/eras.ts";
 import type { DeckSummary } from "./api.ts";
 import { chooseDeck, deckArt, decksByEra, suggestedDeck } from "./deckChoice.ts";
 
-const deck = (id: number, era?: string, more: Partial<DeckSummary> = {}): DeckSummary => ({
+const deck = (id: number, era?: EraId, more: Partial<DeckSummary> = {}): DeckSummary => ({
   id,
   name: `Deck ${id}`,
   updated_at: "2026-12-23T12:00:00Z",
@@ -29,15 +30,14 @@ test("trocar de época marca o primeiro deck dela, e a época vazia não marca n
   assert.deepEqual(chooseDeck(DECKS, "3", "zexal"), { era: "zexal", listed: [], deck: undefined });
 });
 
-test("com as épocas fechadas, o seletor mostra todos os decks sem abas", () => {
+test("o deck ainda sem cartas fica com os do GX, e sem nenhum deck nada fica marcado", () => {
   const choice = chooseDeck([deck(1), deck(2)], "2");
-  assert.equal(choice.era, undefined);
-  assert.deepEqual(ids(choice.listed), [1, 2]);
+  assert.equal(choice.era, "gx");
   assert.equal(choice.deck?.id, 2);
   assert.equal(chooseDeck([], "").deck, undefined);
 });
 
-test("as abas contam os decks de cada época, e o deck sem época conta em DM e GX", () => {
+test("as abas contam os decks de cada época, e o deck ainda sem cartas conta no GX", () => {
   assert.deepEqual(decksByEra(DECKS), {
     dm: "0 decks",
     gx: "3 decks",
@@ -48,7 +48,7 @@ test("as abas contam os decks de cada época, e o deck sem época conta em DM e 
 });
 
 test("a sala sugere o último deck usado que vale nela", () => {
-  const used = (id: number, era: string, day: number, main = 40) =>
+  const used = (id: number, era: EraId, day: number, main = 40) =>
     deck(id, era, { last_used_at: `2026-12-${day}T12:00:00Z`, counts: { main, extra: 0 } });
   const decks = [deck(1, "gx"), used(2, "gx", 20), used(3, "arcv", 22), used(4, "gx", 23, 12)];
   assert.equal(suggestedDeck(decks, null)?.id, 3);

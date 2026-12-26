@@ -3,15 +3,13 @@ import { expectAccessible, mockCatalog, mockSession, apiError } from "./support.
 
 const SWITCH = { enabled: true, message: "" };
 const WEIGHTS = { common: 75, rare: 18, super_rare: 5, ultra_rare: 2 };
-const NEW_ERAS = { access: "off", bonus_percent: 50 };
-const DM_ERA = { access: "off" };
+const ERA_BONUS = { percent: 50 };
 const FARM = { short_turns: 3, short_minutes: 2, short_dp: 10, daily_cap: 15000 };
 
 const VALUES: Record<string, object> = {
   rarity_weights: WEIGHTS,
   anti_farm: FARM,
-  new_eras: NEW_ERAS,
-  dm_era: DM_ERA,
+  era_bonus: ERA_BONUS,
 };
 
 const setting = (key: string, value: object, extra: object = {}) => ({
@@ -28,8 +26,7 @@ const DEFAULTS = [
   setting("rarity_weights", WEIGHTS),
   setting("anti_farm", FARM),
   ...["shop", "characters", "rooms", "sign_up"].map((key) => setting(key, SWITCH)),
-  setting("dm_era", DM_ERA),
-  setting("new_eras", NEW_ERAS),
+  setting("era_bonus", ERA_BONUS),
 ];
 
 const CHANGED = { version: 1, changed_by: "Crowler", changed_at: "2026-11-28T15:00:00Z" };
@@ -174,61 +171,27 @@ test("a banlist mostra as cartas em português, em ordem alfabética", async ({ 
   ]);
 });
 
-test("a chave das novas eras tem três posições, nasce desligada e manda a escolhida e o prêmio por época", async ({
-  page,
-}) => {
+test("o prêmio por época mostra a porcentagem de hoje e manda a nova", async ({ page }) => {
   await mockSession(page, { loggedIn: true, admin: true });
   const sent = await mockSettings(page, () => ({
-    list: [
-      ...DEFAULTS.slice(0, -1),
-      setting("new_eras", { access: "admins", bonus_percent: 40 }, CHANGED),
-    ],
+    list: [...DEFAULTS.slice(0, -1), setting("era_bonus", { percent: 40 }, CHANGED)],
   }));
   await page.goto("/admin/jogo");
 
-  const eras = page.getByRole("region", { name: "Novas eras (até o Arc-V)" });
-  await expect(eras.getByRole("radio")).toHaveCount(3);
-  await expect(eras.getByRole("radio", { name: "Ninguém" })).toBeChecked();
-  await eras.getByRole("radio", { name: "Admins" }).check();
-  await eras.getByLabel("Prêmio a mais por época de diferença (%)").fill("40");
-  await eras.getByLabel("Motivo").fill("Ensaio geral");
+  const bonus = page.getByRole("region", { name: "Prêmio por época" });
+  const percent = bonus.getByLabel("Prêmio a mais por época de diferença (%)");
+  await expect(percent).toHaveValue("50");
+  await percent.fill("40");
+  await bonus.getByLabel("Motivo").fill("Prêmio menor");
   await expectAccessible(page);
-  await eras.getByRole("button", { name: "Salvar" }).click();
+  await bonus.getByRole("button", { name: "Salvar" }).click();
 
-  await expect(eras).toContainText("Mudado por Crowler em");
-  await expect(eras.getByRole("radio", { name: "Admins" })).toBeChecked();
+  await expect(bonus).toContainText("Mudado por Crowler em");
+  await expect(percent).toHaveValue("40");
   expect(sent.find((item) => item.method === "PUT")).toEqual({
     method: "PUT",
-    path: "/api/admin/settings/new_eras",
-    body: { value: { access: "admins", bonus_percent: 40 }, reason: "Ensaio geral", version: 0 },
-  });
-});
-
-test("a chave da era DM nasce desligada, diz que depende das novas eras e manda só quem vê", async ({
-  page,
-}) => {
-  await mockSession(page, { loggedIn: true, admin: true });
-  const sent = await mockSettings(page, () => ({
-    list: [
-      ...DEFAULTS.filter((item) => item.key !== "dm_era"),
-      setting("dm_era", { access: "admins" }, CHANGED),
-    ],
-  }));
-  await page.goto("/admin/jogo");
-
-  const era = page.getByRole("region", { name: "Era DM" });
-  await expect(era.getByRole("radio", { name: "Ninguém" })).toBeChecked();
-  await expect(era).toContainText("Só vale para quem também vê as novas eras.");
-  await era.getByRole("radio", { name: "Admins" }).check();
-  await era.getByLabel("Motivo").fill("Ensaio geral");
-  await expectAccessible(page);
-  await era.getByRole("button", { name: "Salvar" }).click();
-
-  await expect(era.getByRole("radio", { name: "Admins" })).toBeChecked();
-  expect(sent.find((item) => item.method === "PUT")).toEqual({
-    method: "PUT",
-    path: "/api/admin/settings/dm_era",
-    body: { value: { access: "admins" }, reason: "Ensaio geral", version: 0 },
+    path: "/api/admin/settings/era_bonus",
+    body: { value: { percent: 40 }, reason: "Prêmio menor", version: 0 },
   });
 });
 
