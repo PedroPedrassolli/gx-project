@@ -80,17 +80,14 @@
   dp: 500
   objetivo: { special_summons: 6 }
 
-# epoca: só entra no sorteio com as novas eras abertas (ADR 0026).
 - id: extra_em_campo_3
   nome: "Invocar %s monstros do Extra Deck"
   dificuldade: media
   dp: 250
-  epoca: true
   objetivo: { extra_summons: 3 }
 
 - id: rival_do_futuro_1
   nome: "Vencer %s duelista de uma época mais nova que o seu deck"
   dificuldade: dificil
   dp: 500
-  epoca: true
   objetivo: { vitorias_contra_epoca_mais_nova: 1 }

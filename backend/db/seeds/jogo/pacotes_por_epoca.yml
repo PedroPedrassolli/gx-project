@@ -1,12 +1,13 @@
-# Como a loja fica com a era DM aberta (ADR 0030): cada pacote só com cartas da época da aba dele. Escrito à mão.
-# Com a chave fechada nada daqui vale, e os pacotes são os do pacotes.yml e do novos_pacotes.yml.
+# Os pacotes de DM e de GX na loja (ADR 0030): cada um só com cartas da época da aba dele. Escrito à mão.
+# As cartas saem do pacotes.yml e do novos_pacotes.yml, que têm os pacotes do jogo de referência.
 #   nome    a chave do pacote no banco, que não muda mais depois que alguém abre um; os que não estão no pacotes.yml
-#           nem no novos_pacotes.yml só existem com a era aberta;
+#           nem no novos_pacotes.yml são daqui;
 #   era     a aba da loja. O pacote fica só com as cartas dessa época;
 #   capa    a carta da capa, que tem de estar no pacote;
 #   recebe  os pacotes de onde vêm as cartas desta época que saíram de lá. Quem já abre um deles abre este também,
 #           e a contagem da Ultra rara garantida segue junto;
-#   sai     o pacote só existe com a era fechada: sobravam 6 cartas do GX nele, que foram para o da Sadie.
+#   sai     o pacote não está mais na loja, e fica no banco pelo histórico de quem já abriu. Sobravam 6 cartas
+#           do GX nele, que foram para o da Sadie.
 # Só nos pacotes novos:
 #   ordem   o lugar na aba, o mesmo do pacote que ele acompanha na outra;
 #   preco   o do pacote de onde as cartas vieram (o menor, quando são vários);

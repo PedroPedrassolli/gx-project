@@ -20,9 +20,6 @@ export type Session = {
   duel?: { match_id: number; room_code: string | null } | null;
   room?: { code: string; owner: boolean; status: "waiting" | "dueling" } | null;
   maintenance?: Partial<Record<Switch, string>>;
-  new_eras?: boolean;
-  dm_era?: boolean;
-  dm_rooms?: boolean;
 };
 
 export type Switch = "shop" | "characters" | "rooms" | "sign_up";

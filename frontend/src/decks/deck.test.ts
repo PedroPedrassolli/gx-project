@@ -21,7 +21,7 @@ import {
   goesToExtra,
   startingRows,
 } from "./deck.ts";
-import { newestEra } from "../eras/eras.ts";
+import { newestEra, type EraId } from "../eras/eras.ts";
 
 const cards = new Map<number, CardSummary>(
   [
@@ -322,13 +322,12 @@ test("o resumo conta os monstros do Main por faixa de nível, só as que têm al
   assert.deepEqual(levelCounts([row(5, "main", 3)], leveled), []);
 });
 
-test("com as novas eras, o Extra separa Fusão, Sincro e Xyz; sem elas, fica num grupo só", () => {
-  const extra = (id: number, type: string, era?: string): CardSummary => ({
+test("o Extra separa Fusão, Sincro e Xyz, só os que o deck tem", () => {
+  const extra = (id: number, type: string): CardSummary => ({
     id,
     name: type,
     card_type: "Monster",
     monster_types: [type],
-    era,
   });
   const rows = [1, 2, 3].map((card_id) => ({
     card_id,
@@ -336,27 +335,25 @@ test("com as novas eras, o Extra separa Fusão, Sincro e Xyz; sem elas, fica num
     quantity: 1,
     destiny: false,
   }));
-  const deck = (era?: string) =>
-    new Map(
-      ["Fusion", "Synchro", "Xyz"].map((type, index) => [index + 1, extra(index + 1, type, era)]),
-    );
-  const groups = (cards: Map<number, CardSummary>, list = rows) =>
-    extraGroups(list, cards).map((group) => [group.title, group.rows.map((row) => row.card_id)]);
+  const deck = new Map(
+    ["Fusion", "Synchro", "Xyz"].map((type, index) => [index + 1, extra(index + 1, type)]),
+  );
+  const groups = (list = rows) =>
+    extraGroups(list, deck).map((group) => [group.title, group.rows.map((row) => row.card_id)]);
 
-  assert.deepEqual(groups(deck("zexal")), [
+  assert.deepEqual(groups(), [
     ["Fusão", [1]],
     ["Sincro", [2]],
     ["Xyz", [3]],
   ]);
-  assert.deepEqual(groups(deck("zexal"), rows.slice(1, 2)), [["Sincro", [2]]]);
-  assert.deepEqual(groups(deck()), [["Extra", [1, 2, 3]]]);
+  assert.deepEqual(groups(rows.slice(1, 2)), [["Sincro", [2]]]);
   assert.equal(goesToExtra(extra(3, "Xyz")), true);
 });
 
-test("a época do deck é a da carta mais nova dele; sem época, nenhuma", () => {
-  const card = (era?: string): CardSummary => ({ id: 1, name: "Carta", era });
+test("a época do deck é a da carta mais nova dele; sem carta, nenhuma", () => {
+  const card = (era: EraId): CardSummary => ({ id: 1, name: "Carta", era });
   assert.equal(newestEra([card("gx"), card("zexal"), undefined, card("5ds")]), "zexal");
-  assert.equal(newestEra([card(), undefined]), undefined);
+  assert.equal(newestEra([undefined]), undefined);
 });
 
 test("a montagem começa com todas as cópias que a pessoa pode usar, e uma só no Extra", () => {

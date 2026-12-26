@@ -9,7 +9,7 @@ class Api::MeControllerTest < ActionDispatch::IntegrationTest
 
   before do
     load_starter_deck_cards
-    Decks::StarterDeck.give_to(user)
+    Decks::EraStarter.give_first(user)
   end
 
   describe "GET /api/me/export" do
@@ -36,17 +36,17 @@ class Api::MeControllerTest < ActionDispatch::IntegrationTest
                                             level_started_dp banned_at banned_until ban_reason avatar]
       _(file["account"]["email"]).must_equal "jaden@example.com"
       _(file["sessions"].size).must_equal 1
-      _(file["collection"].sum { |card| card["quantity"] }).must_equal 55
-      _(file["collection"]).must_include({ "card" => "Warrior Lady of the Wasteland", "quantity" => 2,
+      _(file["collection"].sum { |card| card["quantity"] }).must_equal 42
+      _(file["collection"]).must_include({ "card" => "Gemini Elf", "quantity" => 2,
                                            "obtained_at" => user.collection_cards.first.obtained_at.as_json })
-      _(file["decks"].map { |deck| deck["name"] }).must_equal [ "Deck inicial" ]
-      _(file["decks"].first["cards"]).must_include({ "card" => "D.D. Assailant", "section" => "main", "quantity" => 1, "destiny" => true })
+      _(file["decks"].map { |deck| deck["name"] }).must_equal [ "Mago e Cavaleiro" ]
+      _(file["decks"].first["cards"]).must_include({ "card" => "Dark Hole", "section" => "main", "quantity" => 1, "destiny" => true })
       _(response.body).wont_include "password"
       _(response.body).wont_include "Syrus"
     end
 
     it "traz também o DP, os pacotes, as partidas, os desafios, as missões, os códigos e as conversões (F4)" do
-      card = Card.find_by!(name: "D.D. Assailant")
+      card = Card.find_by!(name: "Dark Hole")
       pack = Pack.create!(name: "Pacote de teste", position: 99, price: 50, cards_per_pack: 1, source_revision: 1)
       Economy::Ledger.post!(user, 100, reason: "duel", key: "teste:1", note: "duelo")
       user.pack_openings.create!(pack:, purchase_key: "k1", position: 0, seed: 1, cards: [ { id: card.id, rarity: "common", new: true } ])
@@ -67,15 +67,15 @@ class Api::MeControllerTest < ActionDispatch::IntegrationTest
 
       file = JSON.parse(response.body)
       _(file["dp"].map { |row| row.slice("amount", "balance_after", "reason") }).must_equal [ { "amount" => 100, "balance_after" => 100, "reason" => "duel" } ]
-      _(file["pack_openings"].map { |row| row.slice("pack", "cards") }).must_equal [ { "pack" => "Pacote de teste", "cards" => [ "D.D. Assailant" ] } ]
+      _(file["pack_openings"].map { |row| row.slice("pack", "cards") }).must_equal [ { "pack" => "Pacote de teste", "cards" => [ "Dark Hole" ] } ]
       _(file["matches"].map { |row| row.slice("result", "dp", "chain_mode", "self_chain", "choose_order") })
         .must_equal [ { "result" => "vitória", "dp" => 42, "chain_mode" => "always", "self_chain" => true, "choose_order" => true } ]
       _(file["challenges"].map { |row| row.slice("number", "label") }).must_equal [ { "number" => 26, "label" => "Empatar um duelo" } ]
-      _(file["missions"].map { |row| row.slice("mission", "period", "card") }).must_equal [ { "mission" => "Carta da semana", "period" => "2026-W46", "card" => "D.D. Assailant" } ]
+      _(file["missions"].map { |row| row.slice("mission", "period", "card") }).must_equal [ { "mission" => "Carta da semana", "period" => "2026-W46", "card" => "Dark Hole" } ]
       _(file["secret_codes"].map { |row| row["code"] }).must_equal [ "↑↑↓↓" ]
-      _(file["conversions"].map { |row| row.slice("spent", "card") }).must_equal [ { "spent" => { "D.D. Assailant" => 10 }, "card" => "D.D. Assailant" } ]
+      _(file["conversions"].map { |row| row.slice("spent", "card") }).must_equal [ { "spent" => { "Dark Hole" => 10 }, "card" => "Dark Hole" } ]
       _(file["characters"].map { |row| row.slice("character", "wins") }).must_equal [ { "character" => "Chumley", "wins" => 3 }, { "character" => "gx-antigo", "wins" => 1 } ]
-      _(file["starter_decks"].pluck("era")).must_equal [ "5D's" ]
+      _(file["starter_decks"].pluck("era")).must_equal [ "DM", "5D's" ]
     end
 
     it "traz o banimento e as ações do admin na conta, sem dizer quem foi o admin" do
@@ -127,6 +127,22 @@ class Api::MeControllerTest < ActionDispatch::IntegrationTest
       _(response.parsed_body["user"]).must_be_nil
     end
 
+    it "no meio do duelo conta como desistência, e quem ficou vê o fim do duelo e a sala fechar" do
+      other = User.create!(email: "syrus@example.com", password: "duelista123", nickname: "Syrus", age_group: "18+")
+      Decks::EraStarter.give_first(other)
+      room = Room.create!(owner: user, code: "ABC234", decision_seconds: nil, duel_minutes: nil)
+      [ user, other ].each_with_index { |player, seat| room.players.create!(user: player, seat:, deck: player.decks.sole, ready: true) }
+      match = Matches::Start.new(room, first_seat: 0).call
+      Realtime::Publisher.current.clear
+      log_in
+      delete api_me_path, params: { password: "duelista123" }, as: :json
+
+      _(match.reload.values_at(:status, :finish_reason, :winner_team)).must_equal [ "finished", "surrender", 1 ]
+      _(Match.current_for(other)).must_be_nil
+      _(Realtime::Publisher.current.events_for(other.id).map { |event| [ event.name, event.data ] })
+        .must_equal [ [ "duel.ended", { id: match.id } ], [ "room.closed", { code: "ABC234" } ] ]
+    end
+
     it "exporta e apaga tudo o que aponta para a conta, em toda tabela" do
       _(references_to_users.sort).must_equal EXPORTED.keys.sort
 
@@ -169,9 +185,9 @@ class Api::MeControllerTest < ActionDispatch::IntegrationTest
 
   def fill_every_table
     other = User.create!(email: "syrus@example.com", password: "duelista123", nickname: "Syrus", age_group: "13-17")
-    card = Card.find_by!(name: "D.D. Assailant")
+    card = Card.find_by!(name: "Dark Hole")
     pack = Pack.create!(name: "Pacote de teste", position: 99, price: 50, cards_per_pack: 1, source_revision: 1)
-    match = Match.create!(mode: "1x1", banlist: true, destiny_draw: false, seed: [ 1, 2, 3, 4 ], started_at: Time.current, status: "dueling")
+    match = Match.create!(mode: "1x1", banlist: true, destiny_draw: false, seed: [ 1, 2, 3, 4 ], started_at: Time.current, finished_at: Time.current, status: "finished")
     match.players.create!(team: 0, seat: 0, user:, deck: { main: [], extra: [] })
     Room.create!(owner: user, code: Room.new_code).players.create!(user:, seat: 0)
     AdminAction.create!(admin: user, user: other, kind: "adjust_dp", reason: "Compensação", before: { "dp" => 0 }, after: { "dp" => 5 })

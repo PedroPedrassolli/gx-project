@@ -1,38 +1,41 @@
 require "test_helper"
 
 describe Characters::Roster do
-  let(:roster) { everyone.select { |character| character.era == "gx" } }
-  let(:everyone) { Characters::Roster.all(dm: false) }
+  let(:roster) { Characters::Roster.trail("gx") }
+  let(:everyone) { Characters::Roster.all }
+  let(:old) { everyone.select { |character| %w[dm gx].include?(character.era) } }
 
-  it "tem os 30 personagens na ordem, de alunos a lendas, com o Yugi por último" do
+  it "tem os 26 personagens do GX na ordem, de alunos a chefes, e as quatro lendas no fim da trilha do DM" do
     _(roster.map(&:id)).must_equal %w[chumley syrus hassleberry blair alexis chazz bastion atticus
                                       titan abidos zaloog camula tania kagemaru adrian viper yubel axel sartorius bonaparte banner
-                                      zane crowler jesse aster jaden dark_magician_girl joey kaiba yugi]
-    _(roster.map(&:position)).must_equal (1..30).to_a
-    _(roster.chunk_while { |one, other| one.group == other.group }.map { |group| group.first.group.id })
-      .must_equal %w[alunos sombras rivais professores chefes lendas]
-    _(roster.map(&:group).uniq.map(&:short)).must_equal %w[Alunos Cavaleiros Rivais Professores Chefes Lendas]
-    _(roster.map(&:skill)).must_equal [ 1 ] * 8 + [ 2 ] * 18 + [ 3 ] * 4
+                                      zane crowler jesse aster jaden]
+    _(roster.map(&:position)).must_equal (1..26).to_a
+    _(roster.chunk_while { |one, other| one.group == other.group }.map { |group| group.first.group.id }).must_equal %w[alunos sombras rivais professores chefes]
+    _(roster.map(&:group).uniq.map(&:short)).must_equal %w[Alunos Cavaleiros Rivais Professores Chefes]
+    _(roster.map(&:skill)).must_equal [ 1 ] * 8 + [ 2 ] * 18
+
+    legends = Characters::Roster.trail("dm").last(4)
+    _(legends.map(&:id)).must_equal %w[dark_magician_girl joey kaiba yugi]
+    _(legends.map { |character| [ character.group.short, character.skill, character.victory_bonus ] }).must_equal [ 1782, 1876, 1972, 2070 ].map { |prize| [ "Lendas", 3, prize ] }
   end
 
-  it "todos ensaiam o turno, do primeiro aluno ao último de cada era" do
-    _(everyone.reject(&:rehearses)).must_be_empty
+  it "todos ensaiam o turno, menos os rivais do DM antes dos finalistas" do
+    _(everyone.reject(&:rehearses).map { |character| character.group.id }.uniq).must_equal %w[amigos reino castelo cidade]
   end
 
-  it "nas outras eras, o Trudge, a Luna e o Gong, do começo das trilhas, jogam no nível mais fácil" do
-    easiest = (everyone - roster).select { |character| character.skill == 1 }
+  it "nas épocas novas, o Trudge, a Luna e o Gong, do começo das trilhas, jogam no nível mais fácil" do
+    easiest = (everyone - old).select { |character| character.skill == 1 }
 
     _(easiest.map(&:id)).must_equal %w[trudge luna gong]
-    _((everyone - roster - easiest).reject { |character| character.skill == character.group.skill }).must_be_empty
+    _((everyone - old - easiest).reject { |character| character.skill == character.group.skill }).must_be_empty
   end
 
-  it "tem uma trilha para cada era nova, escondida, cada uma com o próprio começo e fim" do
+  it "tem uma trilha para cada época, cada uma com o próprio começo e fim" do
     trails = everyone.group_by(&:era).transform_values { |list| list.map(&:id) }
 
-    _(trails.transform_values(&:size)).must_equal({ "gx" => 30, "5ds" => 10, "zexal" => 10, "arcv" => 12 })
-    _(trails.values.drop(1).map { |ids| ids.values_at(0, -1) }).must_equal [ %w[trudge yusei], %w[bronk astral], %w[gong leo_akaba] ]
-    _(everyone.map(&:id).uniq.size).must_equal 62
-    _(everyone.select(&:upcoming)).must_equal everyone - roster
+    _(trails.transform_values(&:size)).must_equal({ "dm" => 24, "gx" => 26, "5ds" => 10, "zexal" => 10, "arcv" => 12 })
+    _(trails.values.map { |ids| ids.values_at(0, -1) }).must_equal [ %w[tea yugi], %w[chumley jaden], %w[trudge yusei], %w[bronk astral], %w[gong leo_akaba] ]
+    _(everyone.map(&:id).uniq.size).must_equal 82
     trudge, yusei = %w[trudge yusei].map { |id| Characters::Roster.find(id) }
     _([ Characters::Roster.before(trudge), Characters::Roster.after(yusei), Characters::Roster.after(trudge).id ]).must_equal [ nil, nil, "luna" ]
   end
@@ -63,7 +66,7 @@ describe Characters::Roster do
     _(Characters::Roster.find("kagemaru").victory_bonus).must_equal 742
     _(Characters::Roster.find("zane").victory_bonus).must_equal 1342
     _(Characters::Roster.find("yugi").victory_bonus).must_equal 2070
-    _(roster.map(&:victory_bonus).each_cons(2).map { |before, after| after - before }).must_equal (0...29).map { |index| 42 + (2 * index) }
+    _(roster.map(&:victory_bonus).each_cons(2).map { |before, after| after - before }).must_equal (0...25).map { |index| 42 + (2 * index) }
   end
 
   describe "os decks" do
@@ -101,7 +104,7 @@ describe Characters::Roster do
     end
 
     it "têm a carta-símbolo e as cartas que entraram nas trocas" do
-      everyone.each do |character|
+      (everyone - Characters::Roster.trail("dm").first(20)).each do |character|
         deck = character.deck
 
         _(deck.card_names).must_include character.signature
@@ -110,14 +113,14 @@ describe Characters::Roster do
           _(deck.main.fetch(swap["entra"])).must_be :>=, swap["quantidade"]
         end
       end
-      _(everyone.select { |character| character.era == "gx" && character.deck.swaps.any? }.map(&:id)).must_equal %w[dark_magician_girl kaiba yugi]
+      _((roster + Characters::Roster.trail("dm").last(4)).select { |character| character.deck.swaps.any? }.map(&:id)).must_equal %w[dark_magician_girl kaiba yugi]
     end
 
     it "guardam o nome, o nível e a fonte de cada deck; os das eras novas são montados à mão" do
       everyone.each do |character|
         _(character.deck.name).must_be :present?
         _(1..10).must_include character.deck.level
-        _(character.deck.source.is_a?(Integer)).must_equal character.era == "gx"
+        _(character.deck.source.is_a?(Integer)).must_equal old.include?(character)
         _(character.description).must_be :present?
       end
     end

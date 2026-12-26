@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { request } from "../api.ts";
+import type { EraId } from "../eras/eras.ts";
 import { queryKeys } from "../queryKeys.ts";
 
 export type Progress = { owned: number; cards: number; percent: number };
@@ -8,7 +9,7 @@ export type Collection = {
   meta: {
     total: Progress;
     packs: (Progress & { id: number })[];
-    eras?: (Progress & { id: string })[];
+    eras: (Progress & { id: EraId })[];
   };
 };
 

@@ -3,17 +3,6 @@ import { expectAccessible, mockSession } from "./support.ts";
 import { mockApi } from "./layoutMocks.ts";
 import { ERA_DATA, ERA_MATCH, ERA_MATERIALS, RECIPES } from "./eraMocks.ts";
 
-test("com a chave fechada, nenhuma tela de cartas fala das novas eras", async ({ page }) => {
-  await mockSession(page, { loggedIn: true });
-  await mockApi(page);
-  for (const path of ["/cartas", "/colecao", "/decks/7", "/loja"]) {
-    await page.goto(path);
-    await expect(page.getByRole("search")).toBeAttached();
-    await expect(page.getByRole("group", { name: "Época" })).toHaveCount(0);
-    await expect(page.locator("body")).not.toContainText(/Xyz|Pêndulo|Classe|Arc-V|ZEXAL/);
-  }
-});
-
 test("as abas de época separam as cartas, e os filtros ganham Classe, escala e os tipos novos", async ({
   page,
 }) => {
@@ -23,8 +12,15 @@ test("as abas de época separam as cartas, e os filtros ganham Classe, escala e 
 
   const eras = page.getByRole("group", { name: "Época" });
   const status = page.getByRole("region", { name: "Cartas" }).getByRole("status");
-  await expect(eras.getByRole("button")).toHaveCount(5);
-  await expect(status).toHaveText("4 cartas");
+  await expect(eras.getByRole("button")).toHaveText([
+    /Todas/,
+    /DM/,
+    /GX/,
+    /5D's/,
+    /ZEXAL/,
+    /Arc-V/,
+  ]);
+  await expect(status).toHaveText("5 cartas");
   await eras.getByRole("button", { name: "Arc-V" }).click();
   await expect(status).toHaveText("1 carta");
   await expect(page).toHaveURL(/epoca=arcv/);
@@ -42,27 +38,28 @@ test("as abas de época separam as cartas, e os filtros ganham Classe, escala e 
   await expectAccessible(page);
 });
 
-test("com 125 pacotes, o filtro e a coleção separam os pacotes por época", async ({ page }) => {
+test("com 154 pacotes, o filtro e a coleção separam os pacotes por época", async ({ page }) => {
   await mockSession(page, { loggedIn: true });
   await mockApi(page, 0, ERA_DATA);
   await page.goto("/cartas");
   await page.getByRole("button", { name: "Filtros", exact: true }).click();
   const groups = page.getByLabel("Pacote").locator("optgroup");
-  await expect(groups).toHaveCount(4);
-  await expect(groups.nth(1)).toHaveAttribute("label", "5D's");
-  await expect(groups.nth(1).locator("option")).toHaveCount(3);
+  await expect(groups).toHaveCount(5);
+  await expect(groups.nth(2)).toHaveAttribute("label", "5D's");
+  await expect(groups.nth(2).locator("option")).toHaveCount(3);
 
   await page.goto("/colecao/pacotes");
   const eras = page.getByRole("group", { name: "Época" });
   const shelf = page.locator(".pack-shelf").getByRole("listitem");
   await expect(eras.getByRole("button")).toHaveText([
     /14,3%$/,
-    /30,5%$/,
+    /33,7%$/,
+    /26,2%$/,
     /5,5%$/,
     /1,2%$/,
     /0,2%$/,
   ]);
-  await expect(shelf).toHaveCount(7);
+  await expect(shelf).toHaveCount(9);
   await eras.getByRole("button", { name: "5D's 5,5%" }).click();
   await expect(shelf).toHaveCount(3);
   await expect(page).toHaveURL(/epoca=5ds/);
@@ -102,11 +99,11 @@ test("os textos chegam por época: os do começo antes do toque, os da época no
     if (url.pathname === "/api/cards/details") asked.push(url.search);
   });
   await page.goto("/cartas");
-  await expect.poll(() => asked).toEqual(["?era=gx"]);
+  await expect.poll(() => asked).toEqual(["?era=dm"]);
 
   await page.getByRole("button", { name: /Dragão Pêndulo/ }).click();
   await expect(page.locator("article.detail")).toContainText("Uma vez por turno");
-  expect(asked).toEqual(["?era=gx", "?era=arcv"]);
+  expect(asked).toEqual(["?era=dm", "?era=arcv"]);
 });
 
 test("a carta Pêndulo mostra a escala, a época e os dois textos; a Xyz mostra Classe", async ({
@@ -137,7 +134,7 @@ test("a coleção conta cada época, e o deck diz a época mais nova e separa o 
   await mockApi(page, 0, ERA_DATA);
   await page.goto("/colecao");
   const progress = page.locator(".era-progress li");
-  await expect(progress).toHaveCount(4);
+  await expect(progress).toHaveCount(5);
   await expect(progress.last()).toHaveText("Arc-V0,2%");
   const title = await page.getByRole("heading", { level: 1 }).boundingBox();
   const summary = await page.locator(".progress").boundingBox();
@@ -281,21 +278,22 @@ test("ao desanexar, a pergunta mostra cada matéria e de qual zona ela sai", asy
   await expect(dialog).toContainText("Mago Negro (matéria na sua zona de monstro, 3ª da esquerda)");
 });
 
-test("com as novas eras abertas, o início conta a novidade até o jogador fechar", async ({
+test("a novidade da era DM aparece mesmo para quem já fechou a anterior, até a pessoa fechar", async ({
   page,
 }) => {
-  await mockSession(page, { loggedIn: false, new_eras: true });
+  await mockSession(page);
   await mockApi(page, 0, ERA_DATA);
   await page.goto("/");
   await expect(page.locator("body")).toContainText("do primeiro anime até o Arc-V");
-  const news = page.getByRole("region", { name: "Chegaram o 5D's, o ZEXAL e o Arc-V" });
+  const news = page.getByRole("region", { name: "Chegou a era DM" });
   await expect(news).toHaveCount(0);
 
-  await mockSession(page, { loggedIn: true, new_eras: true });
+  await mockSession(page, { loggedIn: true });
+  await page.evaluate(() => localStorage.setItem("gx-novidade-das-epocas", "vista"));
   await page.reload();
   await expect(news.getByRole("link", { name: "Ver os rivais novos" })).toHaveAttribute(
     "href",
-    "/personagens?epoca=5ds",
+    "/personagens?epoca=dm",
   );
   await expectAccessible(page);
   await news.getByRole("button", { name: "Fechar" }).click();
@@ -313,7 +311,7 @@ test("cada época tem a própria trilha de personagens, e o deck velho mostra o 
   await page.goto("/personagens");
 
   const eras = page.getByRole("group", { name: "Época" });
-  await expect(eras.getByRole("button", { name: "DM e GX 0 de 1" })).toHaveAttribute(
+  await expect(eras.getByRole("button", { name: "DM 1 de 2" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
@@ -332,13 +330,14 @@ test("cada época tem a própria trilha de personagens, e o deck velho mostra o 
     /1 deck$/,
     /0 decks$/,
     /0 decks$/,
+    /0 decks$/,
     /1 deck$/,
   ]);
   await expect(dialog.getByRole("radio")).toHaveCount(1);
   await expect(dialog.getByRole("radio", { name: /Arc-V · \+2\.250 DP/ })).toBeChecked();
-  await deckEras.getByRole("button", { name: "DM e GX 1 deck" }).click();
+  await deckEras.getByRole("button", { name: "DM 1 deck" }).click();
   await expect(
-    dialog.getByRole("radio", { name: /DM e GX · \+5\.625 DP \(3 épocas atrás\)/ }),
+    dialog.getByRole("radio", { name: /DM · \+6\.750 DP \(4 épocas atrás\)/ }),
   ).toBeChecked();
   await deckEras.getByRole("button", { name: "5D's 0 decks" }).click();
   await expect(dialog.getByRole("button", { name: "Começar o duelo" })).toHaveCount(0);
@@ -349,16 +348,6 @@ test("cada época tem a própria trilha de personagens, e o deck velho mostra o 
   await expectAccessible(page);
 });
 
-test("com a chave fechada, a tela dos personagens não fala de época", async ({ page }) => {
-  await mockSession(page, { loggedIn: true });
-  await mockApi(page);
-  await page.goto("/personagens");
-
-  await expect(page.getByRole("button", { name: /^Duelar/ }).first()).toBeVisible();
-  await expect(page.getByRole("group", { name: "Época" })).toHaveCount(0);
-  await expect(page.locator("body")).not.toContainText(/época/i);
-});
-
 test("a loja separa os pacotes por época, e o do topo diz quem vencer", async ({ page }) => {
   await mockSession(page, { loggedIn: true });
   await mockApi(page, 0, ERA_DATA);
@@ -367,11 +356,11 @@ test("a loja separa os pacotes por época, e o do topo diz quem vencer", async (
   const eras = page.getByRole("group", { name: "Época" });
   const status = page.getByRole("search").getByRole("status");
   const tiles = page.locator(".pack-tile");
-  await expect(status).toHaveText("7 pacotes");
-  await expect(tiles.first().locator(".pack-era")).toHaveText("DM e GX");
+  await expect(status).toHaveText("9 pacotes");
+  await expect(tiles.first().locator(".pack-era")).toHaveText("DM");
 
   await eras.getByRole("button", { name: "5D's" }).click();
-  await expect(status).toHaveText("3 de 7 pacotes");
+  await expect(status).toHaveText("3 de 9 pacotes");
   await expect(page).toHaveURL(/epoca=5ds/);
   await expect(page.locator(".pack-era")).toHaveCount(0);
   await expect(tiles.filter({ hasText: "Jardim de Espinhos" })).toContainText("Vença Akiza.");
@@ -379,7 +368,7 @@ test("a loja separa os pacotes por época, e o do topo diz quem vencer", async (
 
   await page.getByRole("button", { name: "Limpar filtros" }).click();
   await page.getByLabel("Buscar pacote ou carta").fill("utopia");
-  await expect(status).toHaveText("2 de 7 pacotes");
+  await expect(status).toHaveText("2 de 9 pacotes");
   await expect(tiles.first()).toContainText("Tem Número 39: Utopia");
 });
 
@@ -409,14 +398,20 @@ test("as missões Fora de época ficam num grupo só delas, e os desafios novos 
 test("quem copiar sai separado por época, com quantos a pessoa venceu em cada uma (GXP-354)", async ({
   page,
 }) => {
-  await mockSession(page, { loggedIn: true, new_eras: true });
+  await mockSession(page, { loggedIn: true });
   await mockApi(page, 0, { ...ERA_DATA, ...RECIPES });
   await page.goto("/decks");
   await page.getByRole("button", { name: "Copiar deck de personagem" }).click();
 
   const dialog = page.getByRole("dialog");
   const eras = dialog.getByRole("group", { name: "Época" });
-  await expect(eras.getByRole("button")).toHaveText([/0 de 1$/, /2 de 3$/, /0 de 1$/, /1 de 2$/]);
+  await expect(eras.getByRole("button")).toHaveText([
+    /0 de 1$/,
+    /0 de 1$/,
+    /2 de 3$/,
+    /0 de 1$/,
+    /1 de 2$/,
+  ]);
   await expect(dialog).toHaveAccessibleName("Copiar o deck de Trudge");
   await expect(dialog.getByRole("radio")).toHaveCount(2);
   await dialog.getByRole("radio", { name: /^Leo/ }).check();
@@ -438,21 +433,11 @@ test("quem copiar sai separado por época, com quantos a pessoa venceu em cada u
   await expectAccessible(page);
 });
 
-test("com a chave fechada, as missões e os desafios são só os de hoje", async ({ page }) => {
-  await mockSession(page, { loggedIn: true });
-  await mockApi(page);
-  await page.goto("/desafios");
-
-  await expect(page.getByRole("region", { name: "Missões", exact: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Fora de época" })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Do começo" })).toHaveCount(0);
-});
-
 test("no conversor, a época escolhida muda as cartas que podem sair e vai no pedido", async ({
   page,
 }) => {
   const sent: unknown[] = [];
-  await mockSession(page, { loggedIn: true, new_eras: true });
+  await mockSession(page, { loggedIn: true });
   await mockApi(page, 0, ERA_DATA);
   await page.route("**/api/shop/converter/groups/10?*", (route) => {
     const zexal = route.request().url().endsWith("era=zexal");
