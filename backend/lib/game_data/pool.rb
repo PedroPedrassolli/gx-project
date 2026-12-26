@@ -28,6 +28,7 @@ module GameData
     def new_cards(seeds) = rows(seeds, "novas_eras.yml")
     def new_packs(seeds) = rows(seeds, "novos_pacotes.yml")
     def dm_cards(seeds) = rows(seeds, "cartas_do_dm.yml").to_set
+    def dm_shelf(seeds) = rows(seeds, "pacotes_por_epoca.yml").index_by { |pack| pack["nome"] }
 
     def rows(seeds, name)
       file = File.join(seeds, name)

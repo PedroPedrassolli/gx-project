@@ -139,6 +139,29 @@ class Catalog::ImporterTest < ActiveSupport::TestCase
     _(eras.call).must_equal [ [], [] ]
   end
 
+  it "com o pacotes_por_epoca.yml, marca o que só existe com a era DM aberta: cartas que saem, cartas que entram, pacotes e capas" do
+    Dir.mktmpdir do |directory|
+      FileUtils.cp_r(Rails.root.join("test/fixtures/files/catalogo/."), directory)
+      File.write(File.join(directory, "cartas_do_dm.yml"), [ "Night Assailant", "Trap Hole" ].to_yaml)
+      File.write(File.join(directory, "pacotes_por_epoca.yml"), [
+        { "nome" => "Pack A", "era" => "dm", "capa" => "Night Assailant", "recebe" => [ "Pack B", "Pack A" ] },
+        { "nome" => "Pack B", "era" => "dm", "sai" => true },
+        { "nome" => "Muralha", "era" => "gx", "capa" => "Clear Wall", "ordem" => 1, "preco" => 50, "regra" => { "regra" => "sempre" }, "recebe" => [ "Pack A", "Everything" ] }
+      ].to_yaml)
+      Catalog::Importer.new(directory).run
+    end
+    cards = ->(name) { pack(name).pack_cards.map { |item| [ item.card.name, item.rarity, item.dm_era ] }.sort }
+
+    _(cards.call("Pack A")).must_equal [ [ "Clear Wall", "rare", false ], [ "Night Assailant", "ultra_rare", nil ], [ "Trap Hole", "common", true ] ]
+    _(cards.call("Muralha")).must_equal [ [ "Ancient Gear", "super_rare", true ], [ "Clear Wall", "rare", true ] ]
+    _(cards.call("Everything").map(&:last).uniq).must_equal [ nil ]
+    _([ "Pack A", "Pack B", "Muralha", "Flag" ].map { |name| pack(name).then { |item| [ item.era, item.dm_era, item.dm_cover, item.dm_sources ] } }).must_equal [
+      [ "dm", nil, 110, [ "Pack B", "Pack A" ] ], [ "dm", false, nil, [] ], [ "gx", true, Card.find_by!(name: "Clear Wall").engine_code, [ "Pack A", "Everything" ] ], [ "gx", nil, nil, [] ]
+    ]
+    _(pack("Muralha").slice(:position, :price, :cards_per_pack, :availability, :upcoming))
+      .must_equal({ "position" => 1, "price" => 50, "cards_per_pack" => 5, "availability" => { "regra" => "sempre" }, "upcoming" => false })
+  end
+
   it "grava a banlist e os grupos do conversor, pulando o que não está no pool" do
     importer.run
 

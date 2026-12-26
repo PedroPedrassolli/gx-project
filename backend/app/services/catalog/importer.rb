@@ -6,6 +6,7 @@ module Catalog
                  "semi_limitada" => "semi_limited" }.freeze
     MIX = 4
     DEFAULT_BANLIST = "Padrão do jogo".freeze
+    DM_CARDS_PER_PACK = 5
 
     def initialize(directory = Rails.root.join("db/seeds/jogo"))
       @directory = Pathname(directory)
@@ -99,32 +100,64 @@ module Catalog
     def import_packs
       availability = load("disponibilidade.yml")
       rows = packs.map { |pack| pack_row(pack, availability.fetch(pack["nome"]), contents(pack)) } +
-             new_packs.map { |pack| pack_row(pack, pack["regra"], pack["cartas"]).merge(upcoming: true) }
+             new_packs.map { |pack| pack_row(pack, pack["regra"], pack["cartas"]).merge(upcoming: true) } +
+             dm_packs.map { |pack| dm_pack_row(pack) }
       Pack.upsert_all(rows, unique_by: :name, record_timestamps: true)
       Pack.where.not(name: rows.pluck(:name)).destroy_all
       pack_ids = Pack.pluck(:name, :id).to_h
-      insert(PackCard, packs.flat_map { |pack| pack_card_rows(pack, pack_ids.fetch(pack["nome"])) } +
-                       new_packs.flat_map { |pack| new_pack_card_rows(pack, pack_ids.fetch(pack["nome"])) })
+      insert(PackCard, rows.flat_map { |row| shelf_rows(row[:name]).map { |card| { pack_id: pack_ids.fetch(row[:name]), **card } } })
     end
 
     def packs = @packs ||= load("pacotes.yml")
     def new_packs = @new_packs ||= GameData::Pool.new_packs(@directory)
+    def dm_shelf = @dm_shelf ||= GameData::Pool.dm_shelf(@directory)
+    def dm_packs = dm_shelf.except(*(packs + new_packs).pluck("nome")).values
 
     def pack_row(pack, availability, cards)
       { name: pack["nome"], position: pack["ordem"], price: pack["preco"], cards_per_pack: pack["cartas_por_pacote"], availability:,
-        source_revision: pack["fonte"], era: pack_era(pack, cards), upcoming: false }
+        source_revision: pack["fonte"], era: pack_era(pack, cards), upcoming: false, dm_era: (false if dm_shelf.dig(pack["nome"], "sai")), **dm_columns(pack["nome"]) }
     end
 
-    def pack_era(pack, cards) = cards.count { |card| dm_cards.include?(card["nome"]) } * 2 >= cards.size ? "dm" : pack["era"] || "gx"
-
-    def new_pack_card_rows(pack, pack_id)
-      pack["cartas"].map { |item| { pack_id:, card_id: @card_ids.fetch(item["passcode"]), rarity: RARITIES.fetch(item["raridade"]) } }
+    def dm_pack_row(pack)
+      { name: pack["nome"], position: pack["ordem"], price: pack["preco"], cards_per_pack: DM_CARDS_PER_PACK, availability: pack["regra"],
+        source_revision: nil, era: pack["era"], upcoming: false, dm_era: true, **dm_columns(pack["nome"]) }
     end
 
-    def pack_card_rows(pack, pack_id)
-      contents(pack).filter_map { |item| [ card_id(item), item["raridade"] ] }
-                    .select(&:first).uniq(&:first)
-                    .map { |card_id, rarity| { pack_id:, card_id:, rarity: RARITIES.fetch(rarity) } }
+    def dm_columns(name)
+      { dm_cover: cover_code(dm_shelf.dig(name, "capa")), dm_sources: dm_shelf.dig(name, "recebe").to_a }
+    end
+
+    def cover_code(name) = name && codes_by_name.fetch(name)
+
+    def codes_by_name = @codes_by_name ||= Card.where(engine_code: @card_ids.keys).order(upcoming: :desc).pluck(:name, :engine_code).to_h
+
+    def pack_era(pack, cards)
+      return dm_shelf.dig(pack["nome"], "era") if dm_shelf.key?(pack["nome"])
+
+      cards.count { |card| dm_cards.include?(card["nome"]) } * 2 >= cards.size ? "dm" : pack["era"] || "gx"
+    end
+
+    def shelf_rows(name)
+      own = pack_cards.fetch(name, {})
+      shelf = dm_shelf[name]
+      return own.map { |card_id, rarity| { card_id:, rarity:, dm_era: nil } } unless shelf
+
+      received = shelf["recebe"].to_a.flat_map { |source| pack_cards.fetch(source).to_a }.uniq(&:first)
+                                .select { |card_id, _rarity| of_era?(card_id, shelf["era"]) && !own.key?(card_id) }
+      own.map { |card_id, rarity| { card_id:, rarity:, dm_era: (false unless of_era?(card_id, shelf["era"])) } } +
+        received.map { |card_id, rarity| { card_id:, rarity:, dm_era: true } }
+    end
+
+    def of_era?(card_id, era) = card_eras.fetch(card_id) == era
+
+    def card_eras = @card_eras ||= Card.pluck(:id, :era).to_h
+
+    def pack_cards = @pack_cards ||= packs.to_h { |pack| [ pack["nome"], old_cards(pack) ] }.merge(new_packs.to_h { |pack| [ pack["nome"], new_pack_cards(pack) ] })
+
+    def new_pack_cards(pack) = pack["cartas"].to_h { |item| [ @card_ids.fetch(item["passcode"]), RARITIES.fetch(item["raridade"]) ] }
+
+    def old_cards(pack)
+      contents(pack).filter_map { |item| [ card_id(item), RARITIES.fetch(item["raridade"]) ] }.select(&:first).uniq(&:first).to_h
     end
 
     def contents(pack)
