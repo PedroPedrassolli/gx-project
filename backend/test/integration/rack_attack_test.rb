@@ -9,6 +9,12 @@ class RackAttackTest < ActionDispatch::IntegrationTest
 
   def log_in(email) = post(api_session_path, params: { email:, password: "errada123" }, as: :json)
 
+  def signed_cookie(id)
+    jar = ActionDispatch::Request.new(Rails.application.env_config.dup).cookie_jar
+    jar.signed[:session_id] = id
+    jar[:session_id]
+  end
+
   def at_noon(&) = travel_to(Time.zone.local(2026, 11, 8, 12), &)
 
   it "barra o 6º login no mesmo e-mail dentro de 1 minuto, com mensagem em português" do
@@ -103,8 +109,12 @@ class RackAttackTest < ActionDispatch::IntegrationTest
       send_report.call
       _(response.status).must_equal 429
 
-      cookies["session_id"] = "qualquer"
-      6.times { send_report.call }
+      cookies["session_id"] = "inventado"
+      send_report.call
+      _(response.status).must_equal 429
+
+      cookies["session_id"] = signed_cookie("conta-1")
+      5.times { send_report.call }
       _(response.status).must_equal 422
       send_report.call
       _(response.status).must_equal 429
@@ -220,7 +230,7 @@ class RackAttackTest < ActionDispatch::IntegrationTest
 
   it "barra o 6º reenvio da confirmação da mesma conta na hora, mesmo vindo de outro IP" do
     at_noon do
-      cookies["session_id"] = "conta-1"
+      cookies["session_id"] = signed_cookie("conta-1")
       5.times { |n| post api_email_verification_path, headers: { "X-Real-IP" => "200.1.1.#{n}" }, as: :json }
       _(response.status).must_equal 401
 
@@ -256,8 +266,10 @@ class RackAttackTest < ActionDispatch::IntegrationTest
     end
 
     missing = writes.uniq.reject do |verb, path|
-      env = Rack::MockRequest.env_for(path, method: verb, "HTTP_X_REAL_IP" => "200.1.1.1", "HTTP_COOKIE" => "session_id=conta-1",
-                                            input: "{}", "CONTENT_TYPE" => "application/json")
+      env = Rails.application.env_config.merge(
+        Rack::MockRequest.env_for(path, method: verb, "HTTP_X_REAL_IP" => "200.1.1.1", input: "{}", "CONTENT_TYPE" => "application/json",
+                                        "HTTP_COOKIE" => "session_id=#{CGI.escape(signed_cookie("conta-1"))}")
+      )
       keys = Rack::Attack.throttles.values.filter_map { |throttle| throttle.block.call(Rack::Attack::Request.new(env)) }
       keys.include?("200.1.1.1") && keys.include?("conta-1")
     end
@@ -272,7 +284,7 @@ class RackAttackTest < ActionDispatch::IntegrationTest
       delete api_me_path, params: { password: "errada123" }, headers: { "X-Real-IP" => "200.1.1.1" }, as: :json
       _(response.status).must_equal 429
 
-      cookies["session_id"] = "conta-1"
+      cookies["session_id"] = signed_cookie("conta-1")
       5.times { |n| delete api_me_path, params: { password: "errada123" }, headers: { "X-Real-IP" => "200.2.2.#{n}" }, as: :json }
       delete api_me_path, params: { password: "errada123" }, headers: { "X-Real-IP" => "200.3.3.3" }, as: :json
       _(response.status).must_equal 429
@@ -281,7 +293,7 @@ class RackAttackTest < ActionDispatch::IntegrationTest
 
   it "a 241ª escrita da mesma conta no minuto é barrada mesmo de outro IP, e o limite estourado vai para o log" do
     at_noon do
-      cookies["session_id"] = "conta-1"
+      cookies["session_id"] = signed_cookie("conta-1")
       240.times { |n| post seen_api_collection_path, headers: { "X-Real-IP" => "200.1.#{n / 200}.#{n % 200}" }, as: :json }
       _(response.status).must_equal 401
 
